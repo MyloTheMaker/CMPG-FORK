@@ -109,7 +109,7 @@ def claws(curve):
             "clawTop": {"rotation": (scaled(curve, TOP), None, None)}}
 
 
-LEFT, TOP = -1, 1
+LEFT, TOP = 1, 1
 
 ANIMATIONS = {
     "shoot": ("once", {"gun": {"rotation": (RECOIL_X, RECOIL_Y, None)},
