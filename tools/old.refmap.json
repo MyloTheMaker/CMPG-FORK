@@ -1,0 +1,68 @@
+{
+  "mappings": {
+    "net/cpgs/mixin/PortalPhotonGradientSpinParticleColorMixin": {
+      "Lnet/portalmod/common/sorted/portal/PortalPhotonParticle;setPosition(DDD)V": "Lnet/portalmod/common/sorted/portal/PortalPhotonParticle;func_187109_b(DDD)V"
+    },
+    "net/cpgs/mixin/PortalModOptionsScreenPortalColorMixin": {
+      "init": "Lnet/portalmod/client/screens/PortalModOptionsScreen;func_231160_c_()V"
+    },
+    "net/cpgs/mixin/FirstPersonScaleSkinSelectorMixin": {
+      "mouseReleased": "Lnet/portalmod/common/sorted/portalgun/skins/SkinSelectorScreen;func_231048_c_(DDI)Z",
+      "init": "Lnet/portalmod/common/sorted/portalgun/skins/SkinSelectorScreen;func_231160_c_()V",
+      "mouseClicked": "Lnet/portalmod/common/sorted/portalgun/skins/SkinSelectorScreen;func_231044_a_(DDI)Z",
+      "render": "Lnet/portalmod/common/sorted/portalgun/skins/SkinSelectorScreen;func_230430_a_(Lcom/mojang/blaze3d/matrix/MatrixStack;IIF)V"
+    },
+    "net/cpgs/mixin/MinecraftSkinCycleMixin": {
+      "runTick": "Lnet/minecraft/client/Minecraft;func_71407_l()V"
+    },
+    "net/cpgs/mixin/SkinSelectorTintCycleMixin": {
+      "mouseReleased": "Lnet/portalmod/common/sorted/portalgun/skins/SkinSelectorScreen;func_231048_c_(DDI)Z",
+      "init": "Lnet/portalmod/common/sorted/portalgun/skins/SkinSelectorScreen;func_231160_c_()V",
+      "mouseClicked": "Lnet/portalmod/common/sorted/portalgun/skins/SkinSelectorScreen;func_231044_a_(DDI)Z"
+    },
+    "net/cpgs/mixin/SkinSelectorScreenMixin": {
+      "init": "Lnet/portalmod/common/sorted/portalgun/skins/SkinSelectorScreen;func_231160_c_()V",
+      "mouseClicked": "Lnet/portalmod/common/sorted/portalgun/skins/SkinSelectorScreen;func_231044_a_(DDI)Z",
+      "render": "Lnet/portalmod/common/sorted/portalgun/skins/SkinSelectorScreen;func_230430_a_(Lcom/mojang/blaze3d/matrix/MatrixStack;IIF)V"
+    },
+    "net/cpgs/mixin/SkinSelectorRandomCycleMixin": {
+      "init": "Lnet/portalmod/common/sorted/portalgun/skins/SkinSelectorScreen;func_231160_c_()V",
+      "mouseClicked": "Lnet/portalmod/common/sorted/portalgun/skins/SkinSelectorScreen;func_231044_a_(DDI)Z",
+      "render": "Lnet/portalmod/common/sorted/portalgun/skins/SkinSelectorScreen;func_230430_a_(Lcom/mojang/blaze3d/matrix/MatrixStack;IIF)V"
+    }
+  },
+  "data": {
+    "searge": {
+      "net/cpgs/mixin/PortalPhotonGradientSpinParticleColorMixin": {
+        "Lnet/portalmod/common/sorted/portal/PortalPhotonParticle;setPosition(DDD)V": "Lnet/portalmod/common/sorted/portal/PortalPhotonParticle;func_187109_b(DDD)V"
+      },
+      "net/cpgs/mixin/PortalModOptionsScreenPortalColorMixin": {
+        "init": "Lnet/portalmod/client/screens/PortalModOptionsScreen;func_231160_c_()V"
+      },
+      "net/cpgs/mixin/FirstPersonScaleSkinSelectorMixin": {
+        "mouseReleased": "Lnet/portalmod/common/sorted/portalgun/skins/SkinSelectorScreen;func_231048_c_(DDI)Z",
+        "init": "Lnet/portalmod/common/sorted/portalgun/skins/SkinSelectorScreen;func_231160_c_()V",
+        "mouseClicked": "Lnet/portalmod/common/sorted/portalgun/skins/SkinSelectorScreen;func_231044_a_(DDI)Z",
+        "render": "Lnet/portalmod/common/sorted/portalgun/skins/SkinSelectorScreen;func_230430_a_(Lcom/mojang/blaze3d/matrix/MatrixStack;IIF)V"
+      },
+      "net/cpgs/mixin/MinecraftSkinCycleMixin": {
+        "runTick": "Lnet/minecraft/client/Minecraft;func_71407_l()V"
+      },
+      "net/cpgs/mixin/SkinSelectorTintCycleMixin": {
+        "mouseReleased": "Lnet/portalmod/common/sorted/portalgun/skins/SkinSelectorScreen;func_231048_c_(DDI)Z",
+        "init": "Lnet/portalmod/common/sorted/portalgun/skins/SkinSelectorScreen;func_231160_c_()V",
+        "mouseClicked": "Lnet/portalmod/common/sorted/portalgun/skins/SkinSelectorScreen;func_231044_a_(DDI)Z"
+      },
+      "net/cpgs/mixin/SkinSelectorScreenMixin": {
+        "init": "Lnet/portalmod/common/sorted/portalgun/skins/SkinSelectorScreen;func_231160_c_()V",
+        "mouseClicked": "Lnet/portalmod/common/sorted/portalgun/skins/SkinSelectorScreen;func_231044_a_(DDI)Z",
+        "render": "Lnet/portalmod/common/sorted/portalgun/skins/SkinSelectorScreen;func_230430_a_(Lcom/mojang/blaze3d/matrix/MatrixStack;IIF)V"
+      },
+      "net/cpgs/mixin/SkinSelectorRandomCycleMixin": {
+        "init": "Lnet/portalmod/common/sorted/portalgun/skins/SkinSelectorScreen;func_231160_c_()V",
+        "mouseClicked": "Lnet/portalmod/common/sorted/portalgun/skins/SkinSelectorScreen;func_231044_a_(DDI)Z",
+        "render": "Lnet/portalmod/common/sorted/portalgun/skins/SkinSelectorScreen;func_230430_a_(Lcom/mojang/blaze3d/matrix/MatrixStack;IIF)V"
+      }
+    }
+  }
+}
