@@ -1,0 +1,336 @@
+package net.cpgs.anim;
+
+import com.google.gson.JsonArray;
+import com.google.gson.JsonElement;
+import com.google.gson.JsonObject;
+import java.util.ArrayList;
+import java.util.Collections;
+import java.util.Comparator;
+import java.util.EnumMap;
+import java.util.List;
+import java.util.Locale;
+import java.util.Map;
+
+/**
+ * One animation in Blockbench's project format, played back the way Blockbench previews it.
+ * Supports position, rotation and scale with linear, smooth (catmullrom), bezier and step keyframes.
+ */
+public final class GunAnimation {
+   private static final float EPSILON = 1.0F / 1200.0F;
+   private final float length;
+   private final String loop;
+   private final List<Track> tracks;
+
+   private GunAnimation(float length, String loop, List<Track> tracks) {
+      this.length = length;
+      this.loop = loop;
+      this.tracks = tracks;
+   }
+
+   public float getLength() {
+      return this.length;
+   }
+
+   public boolean isLooping() {
+      return "loop".equals(this.loop);
+   }
+
+   public boolean isHeld() {
+      return "hold".equals(this.loop);
+   }
+
+   /** Finds the bone an animator belongs to. Returns the bone's UUID, or null if the model has no such bone. */
+   public interface BoneResolver {
+      String resolve(String animatorUuid, String animatorName);
+   }
+
+   /**
+    * @param json       a Blockbench "animations" array, or an object containing one
+    * @param legacyAxes true for projects older than format 5.0, which stored X/Y rotation and X position negated
+    */
+   public static Map<GunAction, GunAnimation> readAll(JsonElement json, boolean legacyAxes, BoneResolver bones) {
+      if (json != null && json.isJsonObject()) {
+         json = json.getAsJsonObject().get("animations");
+      }
+
+      if (json == null || !json.isJsonArray()) {
+         return Collections.emptyMap();
+      }
+
+      Map<GunAction, GunAnimation> result = new EnumMap<>(GunAction.class);
+
+      for (JsonElement element : json.getAsJsonArray()) {
+         if (element.isJsonObject()) {
+            JsonObject object = element.getAsJsonObject();
+            GunAction action = GunAction.fromAnimationName(string(object, "name", null));
+            if (action != null) {
+               GunAnimation animation = read(object, legacyAxes, bones);
+               if (animation.length > 0.0F) {
+                  result.put(action, animation);
+               }
+            }
+         }
+      }
+
+      return result;
+   }
+
+   private static GunAnimation read(JsonObject json, boolean legacyAxes, BoneResolver bones) {
+      List<Track> tracks = new ArrayList<>();
+      float lastKeyframe = 0.0F;
+      JsonElement animators = json.get("animators");
+      if (animators != null && animators.isJsonObject()) {
+         for (Map.Entry<String, JsonElement> entry : animators.getAsJsonObject().entrySet()) {
+            if (!entry.getValue().isJsonObject()) {
+               continue;
+            }
+
+            JsonObject animator = entry.getValue().getAsJsonObject();
+            JsonElement keyframes = animator.get("keyframes");
+            if (!"bone".equals(string(animator, "type", "bone")) || keyframes == null || !keyframes.isJsonArray()) {
+               continue;
+            }
+
+            String bone = bones.resolve(entry.getKey(), string(animator, "name", null));
+            if (bone == null) {
+               continue;
+            }
+
+            for (Channel channel : Channel.values()) {
+               List<Keyframe> list = readKeyframes(keyframes.getAsJsonArray(), channel, legacyAxes);
+               if (!list.isEmpty()) {
+                  lastKeyframe = Math.max(lastKeyframe, list.get(list.size() - 1).time);
+                  tracks.add(new Track(bone, channel, list));
+               }
+            }
+         }
+      }
+
+      float length = number(json.get("length"), 0.0F);
+      return new GunAnimation(length > 0.0F ? length : lastKeyframe, string(json, "loop", "once").toLowerCase(Locale.ROOT), tracks);
+   }
+
+   private static List<Keyframe> readKeyframes(JsonArray json, Channel channel, boolean legacyAxes) {
+      List<Keyframe> keyframes = new ArrayList<>();
+
+      for (JsonElement element : json) {
+         if (element.isJsonObject() && channel.key.equals(string(element.getAsJsonObject(), "channel", ""))) {
+            keyframes.add(new Keyframe(element.getAsJsonObject(), channel, legacyAxes));
+         }
+      }
+
+      keyframes.sort(Comparator.comparingDouble(keyframe -> keyframe.time));
+      return keyframes;
+   }
+
+   /** Adds this animation at the given time (seconds) on top of the pose. */
+   void addTo(GunPose pose, float time) {
+      for (Track track : this.tracks) {
+         GunPose.Bone bone = pose.getOrCreate(track.bone);
+
+         for (int axis = 0; axis < 3; axis++) {
+            float value = track.sample(time, axis, this.isLooping());
+            if (track.channel == Channel.ROTATION) {
+               bone.rotation[axis] += value;
+            } else if (track.channel == Channel.POSITION) {
+               bone.position[axis] += value;
+            } else {
+               bone.scale[axis] *= value;
+            }
+         }
+      }
+   }
+
+   private enum Channel {
+      ROTATION("rotation", 0.0F),
+      POSITION("position", 0.0F),
+      SCALE("scale", 1.0F);
+
+      final String key;
+      final float neutral;
+
+      Channel(String key, float neutral) {
+         this.key = key;
+         this.neutral = neutral;
+      }
+
+      float legacySign(int axis) {
+         return this == ROTATION && axis < 2 || this == POSITION && axis == 0 ? -1.0F : 1.0F;
+      }
+   }
+
+   private static final class Track {
+      final String bone;
+      final Channel channel;
+      final List<Keyframe> keyframes;
+
+      Track(String bone, Channel channel, List<Keyframe> keyframes) {
+         this.bone = bone;
+         this.channel = channel;
+         this.keyframes = keyframes;
+      }
+
+      float sample(float time, int axis, boolean looping) {
+         int next = 0;
+
+         while (next < this.keyframes.size() && this.keyframes.get(next).time < time - EPSILON) {
+            next++;
+         }
+
+         if (next == this.keyframes.size()) {
+            return this.keyframes.get(next - 1).post[axis];
+         }
+
+         Keyframe after = this.keyframes.get(next);
+         if (Math.abs(after.time - time) <= EPSILON) {
+            return after.time < time ? after.post[axis] : after.pre[axis];
+         }
+
+         if (next == 0) {
+            return after.pre[axis];
+         }
+
+         Keyframe before = this.keyframes.get(next - 1);
+         float alpha = (time - before.time) / (after.time - before.time);
+         if ("step".equals(before.interpolation)) {
+            return before.post[axis];
+         } else if ("catmullrom".equals(before.interpolation) || "catmullrom".equals(after.interpolation)) {
+            return this.catmullRom(next - 1, alpha, axis, looping);
+         } else if ("bezier".equals(before.interpolation) || "bezier".equals(after.interpolation)) {
+            return bezier(before, after, time, axis);
+         } else {
+            return before.post[axis] + (after.pre[axis] - before.post[axis]) * alpha;
+         }
+      }
+
+      private float catmullRom(int index, float t, int axis, boolean looping) {
+         int size = this.keyframes.size();
+         Keyframe before = this.keyframes.get(index);
+         Keyframe after = this.keyframes.get(index + 1);
+         Keyframe first = index > 0 ? this.keyframes.get(index - 1) : (looping && size >= 3 ? this.keyframes.get(size - 2) : null);
+         Keyframe last = index + 2 < size ? this.keyframes.get(index + 2) : (looping && size >= 3 ? this.keyframes.get(1) : null);
+         float p1 = before.post[axis];
+         float p2 = after.pre[axis];
+         float p0 = first != null && !before.split ? first.post[axis] : p1;
+         float p3 = last != null && !after.split ? last.pre[axis] : p2;
+         float v0 = (p2 - p0) * 0.5F;
+         float v1 = (p3 - p1) * 0.5F;
+         return (2.0F * p1 - 2.0F * p2 + v0 + v1) * t * t * t + (-3.0F * p1 + 3.0F * p2 - 2.0F * v0 - v1) * t * t + v0 * t + p1;
+      }
+
+      private static float bezier(Keyframe before, Keyframe after, float time, int axis) {
+         float gap = after.time - before.time;
+         boolean curveOut = "bezier".equals(before.interpolation);
+         boolean curveIn = "bezier".equals(after.interpolation);
+         float x1 = curveOut ? clamp(before.rightTime[axis], 0.0F, gap) : 0.0F;
+         float x2 = gap + (curveIn ? clamp(after.leftTime[axis], -gap, 0.0F) : 0.0F);
+         float y0 = before.post[axis];
+         float y3 = after.pre[axis];
+         float y1 = y0 + (curveOut ? before.rightValue[axis] : 0.0F);
+         float y2 = y3 + (curveIn ? after.leftValue[axis] : 0.0F);
+         float target = time - before.time;
+         float low = 0.0F;
+         float high = 1.0F;
+
+         for (int i = 0; i < 20; i++) {
+            float middle = (low + high) * 0.5F;
+            if (cubic(0.0F, x1, x2, gap, middle) < target) {
+               low = middle;
+            } else {
+               high = middle;
+            }
+         }
+
+         return cubic(y0, y1, y2, y3, (low + high) * 0.5F);
+      }
+
+      private static float cubic(float a, float b, float c, float d, float t) {
+         float u = 1.0F - t;
+         return u * u * u * a + 3.0F * u * u * t * b + 3.0F * u * t * t * c + t * t * t * d;
+      }
+   }
+
+   private static final class Keyframe {
+      final float time;
+      final String interpolation;
+      /** Value when approached from the left and when leaving to the right. They differ only on split keyframes. */
+      final float[] pre;
+      final float[] post;
+      final boolean split;
+      final float[] leftTime;
+      final float[] leftValue;
+      final float[] rightTime;
+      final float[] rightValue;
+
+      Keyframe(JsonObject json, Channel channel, boolean legacyAxes) {
+         this.time = number(json.get("time"), 0.0F);
+         this.interpolation = string(json, "interpolation", "linear");
+         JsonElement points = json.get("data_points");
+         JsonArray array = points != null && points.isJsonArray() ? points.getAsJsonArray() : new JsonArray();
+         JsonElement first = array.size() > 0 ? array.get(0) : json;
+         this.split = array.size() > 1;
+         this.pre = readPoint(first, channel, legacyAxes);
+         this.post = this.split ? readPoint(array.get(1), channel, legacyAxes) : this.pre;
+         this.leftTime = readHandle(json, "bezier_left_time", -0.1F, channel, false);
+         this.leftValue = readHandle(json, "bezier_left_value", 0.0F, channel, legacyAxes);
+         this.rightTime = readHandle(json, "bezier_right_time", 0.1F, channel, false);
+         this.rightValue = readHandle(json, "bezier_right_value", 0.0F, channel, legacyAxes);
+      }
+
+      private static float[] readPoint(JsonElement json, Channel channel, boolean legacyAxes) {
+         float[] result = new float[]{channel.neutral, channel.neutral, channel.neutral};
+         if (json.isJsonObject()) {
+            String[] axes = new String[]{"x", "y", "z"};
+
+            for (int axis = 0; axis < 3; axis++) {
+               float value = number(json.getAsJsonObject().get(axes[axis]), channel.neutral);
+               result[axis] = legacyAxes ? value * channel.legacySign(axis) : value;
+            }
+         }
+
+         return result;
+      }
+
+      private static float[] readHandle(JsonObject json, String name, float fallback, Channel channel, boolean legacyAxes) {
+         float[] result = new float[]{fallback, fallback, fallback};
+         JsonElement element = json.get(name);
+         if (element != null && element.isJsonArray()) {
+            for (int axis = 0; axis < 3 && axis < element.getAsJsonArray().size(); axis++) {
+               float value = number(element.getAsJsonArray().get(axis), fallback);
+               result[axis] = legacyAxes ? value * channel.legacySign(axis) : value;
+            }
+         }
+
+         return result;
+      }
+   }
+
+   private static float clamp(float value, float min, float max) {
+      return Math.max(min, Math.min(max, value));
+   }
+
+   private static String string(JsonObject json, String name, String fallback) {
+      JsonElement element = json.get(name);
+      return element != null && element.isJsonPrimitive() ? element.getAsString() : fallback;
+   }
+
+   /** Blockbench stores keyframe values as numbers or as text. Molang expressions are not supported and count as the fallback. */
+   private static float number(JsonElement element, float fallback) {
+      if (element == null || !element.isJsonPrimitive()) {
+         return fallback;
+      }
+
+      String text = element.getAsString().trim();
+      if (text.isEmpty()) {
+         return fallback;
+      }
+
+      try {
+         float value = Float.parseFloat(text);
+         return Float.isNaN(value) || Float.isInfinite(value) ? fallback : value;
+      } catch (NumberFormatException exception) {
+         System.err.println("[CPGS] Gun animations only support plain numbers, ignoring keyframe value '" + text + "'");
+         return fallback;
+      }
+   }
+}

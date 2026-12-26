@@ -1,0 +1,27 @@
+name: setup
+on: {push: {branches: [setup]}}
+permissions: {contents: write}
+jobs:
+  names:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-java@v4
+        with: {distribution: temurin, java-version: '8'}
+      - uses: gradle/actions/setup-gradle@v4
+        with: {gradle-version: '7.6.4'}
+      - run: gradle createMcpToSrg createSrgToMcp --stacktrace 2>&1 | tail -40 ; find build -type f | head
+      - run: |
+          F=$(find build/createSrgToMcp -type f | head -1); head -5 "$F"; python3 tools/remap.py "$F"
+          git rm -q --cached tools/remap.py .github/workflows/setup.yml
+          rm tools/remap.py .github/workflows/setup.yml
+          gradle wrapper --gradle-version 7.6.4
+          git config user.name github-actions; git config user.email 41898282+github-actions[bot]@users.noreply.github.com
+          git add -A; git commit -qm "Use readable Minecraft names in the source"; git push origin HEAD:refs/heads/named -f
+      - run: gradle build 2>&1 | tail -300
+  site:
+    runs-on: ubuntu-latest
+    steps:
+      - run: |
+          curl -sSL -D - -o out https://portal-skin-forge.base44.app/api-skins; ls -l out; file out; head -c 3000 out; echo
+          curl -sSL -D - https://portal-skin-forge.base44.app/robots.txt | head -40

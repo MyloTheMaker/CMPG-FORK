@@ -1,0 +1,176 @@
+{
+  "schemaVersion": 1,
+  "grants": {
+    "03f66440-d1f1-43bc-b126-812a2fde7945": [
+      "acid_bloom",
+      "ember_core",
+      "monochromatic",
+      "redstone_circuit",
+      "spectrum_spin",
+      "toxic_sunset"
+    ],
+    "0ecdc2eb-5212-404d-9cfb-4d2bdb6a6851": [
+      "femboy",
+      "harvest_circuit",
+      "portalmod_mod_playtester"
+    ],
+    "107fc896-7b95-470d-a58b-91dd2a1f983c": [
+      "femboy"
+    ],
+    "113369a6-dd5e-4ef6-8599-e99ca4c836ff": [
+      "binary_rift",
+      "femboy",
+      "portalmod_mod_playtester"
+    ],
+    "2265821a-8046-4b61-b54d-895df5c8a4ef": [
+      "portalmod_mod_playtester"
+    ],
+    "24a3aacc-0043-4f8d-9d98-68c49706b15a": [
+      "spectrum_spin"
+    ],
+    "281e27fc-0fdc-4fbf-866a-52b22f75fad5": [
+      "aurora_shear",
+      "ghost_current",
+      "portalmod_mod_playtester"
+    ],
+    "288bbed0-5847-4097-9970-5950df318ece": [
+      "solar_flare"
+    ],
+    "51281f61-4e36-4745-ad7f-d282ceca588d": [
+      "acid_bloom",
+      "aurora_shear",
+      "binary_rift",
+      "blood_moon",
+      "cyber_heat",
+      "deep_ocean",
+      "ember_core",
+      "ember_current",
+      "evil_barber_pole",
+      "frozen_pulse",
+      "ghost_current",
+      "harvest_circuit",
+      "monochromatic",
+      "nebula_reactor",
+      "plasma",
+      "prism_tide",
+      "radioactive",
+      "redstone_circuit",
+      "solar_flare",
+      "spectrum_spin",
+      "toxic_sunset",
+      "verdant_orbit"
+    ],
+    "537c3608-7e02-4198-950b-5bd3f739b6bd": [
+      "spectrum_spin"
+    ],
+    "6f888df8-4247-4952-8c61-d731d96648a8": [
+      "femboy",
+      "harvest_circuit"
+    ],
+    "732a2a7f-1702-494a-a748-3a09d1206b0f": [
+      "verdant_orbit"
+    ],
+    "76f9f727-aa5b-480c-9291-ae2954d13cdc": [
+      "acid_bloom",
+      "aurora_shear",
+      "binary_rift",
+      "blood_moon",
+      "cyber_heat",
+      "deep_ocean",
+      "ember_core",
+      "ember_current",
+      "evil_barber_pole",
+      "frozen_pulse",
+      "ghost_current",
+      "harvest_circuit",
+      "monochromatic",
+      "nebula_reactor",
+      "plasma",
+      "portalmod_mod_playtester",
+      "prism_tide",
+      "radioactive",
+      "redstone_circuit",
+      "solar_flare",
+      "spectrum_spin",
+      "toxic_sunset",
+      "verdant_orbit"
+    ],
+    "855b10d7-24e3-48ba-9783-80741e4766a8": [
+      "acid_bloom",
+      "aurora_shear",
+      "binary_rift",
+      "blood_moon",
+      "cyber_heat",
+      "deep_ocean",
+      "ember_core",
+      "ember_current",
+      "evil_barber_pole",
+      "rm_fluid_portal",
+      "frozen_pulse",
+      "ghost_current",
+      "harvest_circuit",
+      "luminous_reactor",
+      "midnight_current",
+      "monochromatic",
+      "nebula_reactor",
+      "plasma",
+      "prism_tide",
+      "radioactive",
+      "rainbow",
+      "redstone_circuit",
+      "solar_flare",
+      "spectrum_spin",
+      "toxic_sunset",
+      "verdant_orbit"
+    ],
+    "86754eaa-3e84-409c-94af-ec9181ee1e14": [
+      "binary_rift",
+      "blood_moon",
+      "deep_ocean"
+    ],
+    "930d6000-5575-42aa-b28c-075634b3313a": [
+      "acid_bloom",
+      "aurora_shear",
+      "binary_rift",
+      "blood_moon",
+      "cyber_heat",
+      "deep_ocean",
+      "ember_core",
+      "ember_current",
+      "evil_barber_pole",
+      "rm_fluid_portal",
+      "frozen_pulse",
+      "ghost_current",
+      "harvest_circuit",
+      "monochromatic",
+      "nebula_reactor",
+      "plasma",
+      "portalmod_mod_playtester",
+      "prism_tide",
+      "radioactive",
+      "rainbow",
+      "redstone_circuit",
+      "solar_flare",
+      "spectrum_spin",
+      "toxic_sunset",
+      "verdant_orbit"
+    ],
+    "934a1d0a-ce3c-4d48-9ab3-5dcf3ca81935": [
+      "harvest_circuit",
+      "margesimpsonspecial",
+      "plasma"
+    ],
+    "a2472d92-22e8-44e4-ab37-2aaaafd7c7bd": [
+      "ember_core"
+    ],
+    "bf5f8706-2834-42f1-aeaa-eb4a2eb2354a": [
+      "portalmod_mod_playtester"
+    ],
+    "e6643fc5-8b9f-4fff-8fda-d03b6555f849": [
+      "ember_core",
+      "radioactive",
+      "deep_ocean",
+      "monochromatic"
+    ]
+  }
+}

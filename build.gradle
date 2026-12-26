@@ -1,0 +1,61 @@
+buildscript {
+    repositories {
+        maven { url = 'https://maven.minecraftforge.net' }
+        maven { url = 'https://repo.spongepowered.org/repository/maven-public/' }
+        mavenCentral()
+    }
+    dependencies {
+        classpath 'net.minecraftforge.gradle:ForgeGradle:5.1.+'
+        classpath 'org.spongepowered:mixingradle:0.7-SNAPSHOT'
+    }
+}
+
+apply plugin: 'net.minecraftforge.gradle'
+apply plugin: 'org.spongepowered.mixin'
+
+group = 'net.cpgs'
+version = mod_version
+archivesBaseName = 'CustomizablePortalGunSkins-Fork'
+
+java.toolchain.languageVersion = JavaLanguageVersion.of(8)
+
+minecraft {
+    mappings channel: 'official', version: '1.16.5'
+}
+
+mixin {
+    add sourceSets.main, 'cpgs.refmap.json'
+}
+
+repositories {
+    exclusiveContent {
+        forRepository { maven { url = 'https://api.modrinth.com/maven' } }
+        filter { includeGroup 'maven.modrinth' }
+    }
+}
+
+dependencies {
+    minecraft 'net.minecraftforge:forge:1.16.5-36.2.42'
+    // PortalMod is only compiled against. It is not part of this repository or of the built jar.
+    compileOnly fg.deobf("maven.modrinth:portalmod:${portalmod_version}")
+    annotationProcessor 'org.spongepowered:mixin:0.8.5:processor'
+}
+
+tasks.withType(JavaCompile).configureEach {
+    options.encoding = 'UTF-8'
+    options.compilerArgs += ['-Xmaxerrs', '1000', '-nowarn']
+}
+
+jar {
+    from('LICENSE.md')
+    manifest {
+        attributes([
+            'Specification-Title'   : 'Customizable Portal Gun Skins',
+            'Specification-Version' : '1',
+            'Implementation-Title'  : 'Customizable Portal Gun Skins (Fork)',
+            'Implementation-Version': project.version,
+            'MixinConfigs'          : 'cpgs.mixins.json'
+        ])
+    }
+}
+jar.finalizedBy('reobfJar')
