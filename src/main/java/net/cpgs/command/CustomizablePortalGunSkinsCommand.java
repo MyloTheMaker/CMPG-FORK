@@ -52,13 +52,13 @@ public final class CustomizablePortalGunSkinsCommand {
 
    public static void register(CommandDispatcher<CommandSource> var0) {
       var0.register(
-         (LiteralArgumentBuilder)((LiteralArgumentBuilder)Commands.func_197057_a("customizableportalgunskins").requires(var0x -> var0x.func_197034_c(2)))
+         (LiteralArgumentBuilder)((LiteralArgumentBuilder)Commands.literal("customizableportalgunskins").requires(var0x -> var0x.hasPermission(2)))
             .then(
-               Commands.func_197056_a("targets", EntityArgument.func_197094_d())
+               Commands.argument("targets", EntityArgument.players())
                   .then(
-                     Commands.func_197056_a("skin_id", StringArgumentType.word())
+                     Commands.argument("skin_id", StringArgumentType.word())
                         .suggests(CustomizablePortalGunSkinsCommand::suggestSkins)
-                        .executes(var0x -> setSkin(var0x, EntityArgument.func_197090_e(var0x, "targets"), StringArgumentType.getString(var0x, "skin_id")))
+                        .executes(var0x -> setSkin(var0x, EntityArgument.getPlayers(var0x, "targets"), StringArgumentType.getString(var0x, "skin_id")))
                   )
             )
       );
@@ -74,12 +74,12 @@ public final class CustomizablePortalGunSkinsCommand {
          ServerSkinManager var4 = ServerSkinManager.getInstance();
 
          for (ServerPlayerEntity var6 : var1) {
-            var4.setSkinAndTintForPlayer(var6.func_110124_au(), var3, 0);
-            PacketInit.INSTANCE.send(PacketDistributor.ALL.noArg(), new SSetPlayerSkinPacket(var6.func_110124_au(), var3, 0));
+            var4.setSkinAndTintForPlayer(var6.getUUID(), var3, 0);
+            PacketInit.INSTANCE.send(PacketDistributor.ALL.noArg(), new SSetPlayerSkinPacket(var6.getUUID(), var3, 0));
          }
 
          ((CommandSource)var0.getSource())
-            .func_197030_a(new StringTextComponent("Set portal gun skin '" + var3 + "' for " + var1.size() + " player(s)."), true);
+            .sendSuccess(new StringTextComponent("Set portal gun skin '" + var3 + "' for " + var1.size() + " player(s)."), true);
          return var1.size();
       }
    }
@@ -88,7 +88,7 @@ public final class CustomizablePortalGunSkinsCommand {
       ServerSkinManager var2 = ServerSkinManager.getInstance();
       ensureSkinCatalogLoaded(var2);
       Stream var3 = var2.getSkinCatalog().keySet().stream().filter(var0x -> var0x != null && !isExclusive(var0x));
-      return ISuggestionProvider.func_197013_a(var3, var1);
+      return ISuggestionProvider.suggest(var3, var1);
    }
 
    private static boolean isExclusive(String var0) {

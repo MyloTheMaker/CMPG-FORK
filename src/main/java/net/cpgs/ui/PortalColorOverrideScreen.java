@@ -26,22 +26,22 @@ public class PortalColorOverrideScreen extends Screen {
       this.lastScreen = var1;
    }
 
-   protected void func_231160_c_() {
-      int var1 = this.field_230708_k_ / 2;
-      int var2 = Math.max(48, this.field_230709_l_ / 2 - 58);
+   protected void init() {
+      int var1 = this.width / 2;
+      int var2 = Math.max(48, this.height / 2 - 58);
       int var3 = var1 - 120;
       int var4 = var1 + 45;
       this.primaryPicker = new ColorPickerWidget(var3, var2, 75, 57);
       this.secondaryPicker = new ColorPickerWidget(var4, var2, 75, 57);
       setPickerColor(this.primaryPicker, new Colour(PortalColorOverrideSettings.getPrimaryRgb()));
       setPickerColor(this.secondaryPicker, new Colour(PortalColorOverrideSettings.getSecondaryRgb()));
-      this.func_230481_d_(this.primaryPicker);
-      this.func_230481_d_(this.secondaryPicker);
-      this.primaryHexField = new TextFieldWidget(this.field_230712_o_, var3, var2 + 69, 75, 14, new StringTextComponent("Primary Hex Code"));
-      this.primaryHexField.func_146203_f(7);
-      this.primaryHexField.func_200675_a(PortalColorOverrideScreen::isHexText);
-      this.primaryHexField.func_146180_a(PortalColorOverrideSettings.toHex(PortalColorOverrideSettings.getPrimaryRgb()));
-      this.primaryHexField.func_212954_a(var1x -> {
+      this.addWidget(this.primaryPicker);
+      this.addWidget(this.secondaryPicker);
+      this.primaryHexField = new TextFieldWidget(this.font, var3, var2 + 69, 75, 14, new StringTextComponent("Primary Hex Code"));
+      this.primaryHexField.setMaxLength(7);
+      this.primaryHexField.setFilter(PortalColorOverrideScreen::isHexText);
+      this.primaryHexField.setValue(PortalColorOverrideSettings.toHex(PortalColorOverrideSettings.getPrimaryRgb()));
+      this.primaryHexField.setResponder(var1x -> {
          if (!this.syncingHexFields) {
             Colour var2x = parseHexColour(var1x);
             if (var2x != null && this.primaryPicker != null) {
@@ -50,12 +50,12 @@ public class PortalColorOverrideScreen extends Screen {
             }
          }
       });
-      this.func_230480_a_(this.primaryHexField);
-      this.secondaryHexField = new TextFieldWidget(this.field_230712_o_, var4, var2 + 69, 75, 14, new StringTextComponent("Secondary Hex Code"));
-      this.secondaryHexField.func_146203_f(7);
-      this.secondaryHexField.func_200675_a(PortalColorOverrideScreen::isHexText);
-      this.secondaryHexField.func_146180_a(PortalColorOverrideSettings.toHex(PortalColorOverrideSettings.getSecondaryRgb()));
-      this.secondaryHexField.func_212954_a(var1x -> {
+      this.addButton(this.primaryHexField);
+      this.secondaryHexField = new TextFieldWidget(this.font, var4, var2 + 69, 75, 14, new StringTextComponent("Secondary Hex Code"));
+      this.secondaryHexField.setMaxLength(7);
+      this.secondaryHexField.setFilter(PortalColorOverrideScreen::isHexText);
+      this.secondaryHexField.setValue(PortalColorOverrideSettings.toHex(PortalColorOverrideSettings.getSecondaryRgb()));
+      this.secondaryHexField.setResponder(var1x -> {
          if (!this.syncingHexFields) {
             Colour var2x = parseHexColour(var1x);
             if (var2x != null && this.secondaryPicker != null) {
@@ -64,21 +64,21 @@ public class PortalColorOverrideScreen extends Screen {
             }
          }
       });
-      this.func_230480_a_(this.secondaryHexField);
-      int var5 = Math.min(this.field_230709_l_ - 58, var2 + 108);
-      this.func_230480_a_(new Button(var1 - 155, var5, 150, 20, new StringTextComponent(overlayLabel(PortalColorOverrideSettings.isEnabled())), var1x -> {
+      this.addButton(this.secondaryHexField);
+      int var5 = Math.min(this.height - 58, var2 + 108);
+      this.addButton(new Button(var1 - 155, var5, 150, 20, new StringTextComponent(overlayLabel(PortalColorOverrideSettings.isEnabled())), var1x -> {
          boolean var2x = PortalColorOverrideSettings.toggleEnabled();
-         var1x.func_238482_a_(new StringTextComponent(overlayLabel(var2x)));
+         var1x.setMessage(new StringTextComponent(overlayLabel(var2x)));
       }));
-      this.func_230480_a_(new Button(var1 + 5, var5, 150, 20, new StringTextComponent("Done"), var1x -> this.field_230706_i_.func_147108_a(this.lastScreen)));
-      this.func_230480_a_(
+      this.addButton(new Button(var1 + 5, var5, 150, 20, new StringTextComponent("Done"), var1x -> this.minecraft.setScreen(this.lastScreen)));
+      this.addButton(
          new Button(
             var1 - 155,
             var5 + 26,
             310,
             20,
             new StringTextComponent("Portal Skins"),
-            var1x -> this.field_230706_i_.func_147108_a(new PortalSkinSelectionScreen(this))
+            var1x -> this.minecraft.setScreen(new PortalSkinSelectionScreen(this))
          )
       );
    }
@@ -87,70 +87,70 @@ public class PortalColorOverrideScreen extends Screen {
       return "Portal Overlay: " + (var0 ? "On" : "Off");
    }
 
-   public void func_230430_a_(MatrixStack var1, int var2, int var3, float var4) {
-      this.func_231165_f_(0);
-      func_238472_a_(var1, this.field_230712_o_, this.field_230704_d_, this.field_230708_k_ / 2, 20, 16777215);
-      int var5 = this.field_230708_k_ / 2 - 120;
-      int var6 = this.field_230708_k_ / 2 + 45;
-      int var7 = Math.max(36, this.field_230709_l_ / 2 - 73);
-      this.field_230712_o_.func_243246_a(var1, new StringTextComponent("Primary"), (float)var5, (float)var7, 16777215);
-      this.field_230712_o_.func_243246_a(var1, new StringTextComponent("Secondary"), (float)var6, (float)var7, 16777215);
+   public void render(MatrixStack var1, int var2, int var3, float var4) {
+      this.renderDirtBackground(0);
+      drawCenteredString(var1, this.font, this.title, this.width / 2, 20, 16777215);
+      int var5 = this.width / 2 - 120;
+      int var6 = this.width / 2 + 45;
+      int var7 = Math.max(36, this.height / 2 - 73);
+      this.font.drawShadow(var1, new StringTextComponent("Primary"), (float)var5, (float)var7, 16777215);
+      this.font.drawShadow(var1, new StringTextComponent("Secondary"), (float)var6, (float)var7, 16777215);
       if (this.primaryPicker != null) {
-         this.primaryPicker.func_230430_a_(var1, var2, var3, var4);
+         this.primaryPicker.render(var1, var2, var3, var4);
       }
 
       if (this.secondaryPicker != null) {
-         this.secondaryPicker.func_230430_a_(var1, var2, var3, var4);
+         this.secondaryPicker.render(var1, var2, var3, var4);
       }
 
       this.syncHexFieldsFromPickers();
-      super.func_230430_a_(var1, var2, var3, var4);
+      super.render(var1, var2, var3, var4);
    }
 
-   public boolean func_231044_a_(double var1, double var3, int var5) {
+   public boolean mouseClicked(double var1, double var3, int var5) {
       this.clearTextFocus();
-      if (this.primaryHexField != null && this.primaryHexField.func_231044_a_(var1, var3, var5)) {
-         this.primaryHexField.func_146195_b(true);
-         this.func_231035_a_(this.primaryHexField);
+      if (this.primaryHexField != null && this.primaryHexField.mouseClicked(var1, var3, var5)) {
+         this.primaryHexField.setFocus(true);
+         this.setFocused(this.primaryHexField);
          return true;
-      } else if (this.secondaryHexField != null && this.secondaryHexField.func_231044_a_(var1, var3, var5)) {
-         this.secondaryHexField.func_146195_b(true);
-         this.func_231035_a_(this.secondaryHexField);
+      } else if (this.secondaryHexField != null && this.secondaryHexField.mouseClicked(var1, var3, var5)) {
+         this.secondaryHexField.setFocus(true);
+         this.setFocused(this.secondaryHexField);
          return true;
-      } else if (this.primaryPicker != null && this.primaryPicker.func_231044_a_(var1, var3, var5)) {
+      } else if (this.primaryPicker != null && this.primaryPicker.mouseClicked(var1, var3, var5)) {
          this.saveOverrideFromPickers();
          this.syncHexFieldsFromPickers();
          return true;
-      } else if (this.secondaryPicker != null && this.secondaryPicker.func_231044_a_(var1, var3, var5)) {
+      } else if (this.secondaryPicker != null && this.secondaryPicker.mouseClicked(var1, var3, var5)) {
          this.saveOverrideFromPickers();
          this.syncHexFieldsFromPickers();
          return true;
       } else {
-         return super.func_231044_a_(var1, var3, var5);
+         return super.mouseClicked(var1, var3, var5);
       }
    }
 
-   public boolean func_231046_a_(int var1, int var2, int var3) {
-      if (this.primaryHexField != null && this.primaryHexField.func_212955_f()) {
-         return this.primaryHexField.func_231046_a_(var1, var2, var3);
+   public boolean keyPressed(int var1, int var2, int var3) {
+      if (this.primaryHexField != null && this.primaryHexField.canConsumeInput()) {
+         return this.primaryHexField.keyPressed(var1, var2, var3);
       } else {
-         return this.secondaryHexField != null && this.secondaryHexField.func_212955_f()
-            ? this.secondaryHexField.func_231046_a_(var1, var2, var3)
-            : super.func_231046_a_(var1, var2, var3);
+         return this.secondaryHexField != null && this.secondaryHexField.canConsumeInput()
+            ? this.secondaryHexField.keyPressed(var1, var2, var3)
+            : super.keyPressed(var1, var2, var3);
       }
    }
 
-   public boolean func_231042_a_(char var1, int var2) {
-      if (this.primaryHexField != null && this.primaryHexField.func_212955_f()) {
-         return this.primaryHexField.func_231042_a_(var1, var2);
+   public boolean charTyped(char var1, int var2) {
+      if (this.primaryHexField != null && this.primaryHexField.canConsumeInput()) {
+         return this.primaryHexField.charTyped(var1, var2);
       } else {
-         return this.secondaryHexField != null && this.secondaryHexField.func_212955_f()
-            ? this.secondaryHexField.func_231042_a_(var1, var2)
-            : super.func_231042_a_(var1, var2);
+         return this.secondaryHexField != null && this.secondaryHexField.canConsumeInput()
+            ? this.secondaryHexField.charTyped(var1, var2)
+            : super.charTyped(var1, var2);
       }
    }
 
-   public boolean func_231048_c_(double var1, double var3, int var5) {
+   public boolean mouseReleased(double var1, double var3, int var5) {
       if (this.primaryPicker != null) {
          this.primaryPicker.mouseReleasedAnywhere(var5);
       }
@@ -160,38 +160,38 @@ public class PortalColorOverrideScreen extends Screen {
       }
 
       this.syncHexFieldsFromPickers();
-      return super.func_231048_c_(var1, var3, var5);
+      return super.mouseReleased(var1, var3, var5);
    }
 
-   public void func_212927_b(double var1, double var3) {
+   public void mouseMoved(double var1, double var3) {
       if (this.primaryPicker != null) {
-         this.primaryPicker.func_212927_b(var1, var3);
+         this.primaryPicker.mouseMoved(var1, var3);
       }
 
       if (this.secondaryPicker != null) {
-         this.secondaryPicker.func_212927_b(var1, var3);
+         this.secondaryPicker.mouseMoved(var1, var3);
       }
 
       this.saveOverrideFromPickers();
       this.syncHexFieldsFromPickers();
    }
 
-   public boolean func_231045_a_(double var1, double var3, int var5, double var6, double var8) {
-      this.func_212927_b(var1, var3);
-      return super.func_231045_a_(var1, var3, var5, var6, var8);
+   public boolean mouseDragged(double var1, double var3, int var5, double var6, double var8) {
+      this.mouseMoved(var1, var3);
+      return super.mouseDragged(var1, var3, var5, var6, var8);
    }
 
-   public void func_231175_as__() {
-      this.field_230706_i_.func_147108_a(this.lastScreen);
+   public void onClose() {
+      this.minecraft.setScreen(this.lastScreen);
    }
 
    private void clearTextFocus() {
       if (this.primaryHexField != null) {
-         this.primaryHexField.func_146195_b(false);
+         this.primaryHexField.setFocus(false);
       }
 
       if (this.secondaryHexField != null) {
-         this.secondaryHexField.func_146195_b(false);
+         this.secondaryHexField.setFocus(false);
       }
    }
 
@@ -205,17 +205,17 @@ public class PortalColorOverrideScreen extends Screen {
       this.syncingHexFields = true;
 
       try {
-         if (this.primaryPicker != null && this.primaryHexField != null && !this.primaryHexField.func_212955_f()) {
+         if (this.primaryPicker != null && this.primaryHexField != null && !this.primaryHexField.canConsumeInput()) {
             String var1 = PortalColorOverrideSettings.toHex(this.primaryPicker.getTint().getRGBValue());
-            if (!var1.equals(this.primaryHexField.func_146179_b())) {
-               this.primaryHexField.func_146180_a(var1);
+            if (!var1.equals(this.primaryHexField.getValue())) {
+               this.primaryHexField.setValue(var1);
             }
          }
 
-         if (this.secondaryPicker != null && this.secondaryHexField != null && !this.secondaryHexField.func_212955_f()) {
+         if (this.secondaryPicker != null && this.secondaryHexField != null && !this.secondaryHexField.canConsumeInput()) {
             String var5 = PortalColorOverrideSettings.toHex(this.secondaryPicker.getTint().getRGBValue());
-            if (!var5.equals(this.secondaryHexField.func_146179_b())) {
-               this.secondaryHexField.func_146180_a(var5);
+            if (!var5.equals(this.secondaryHexField.getValue())) {
+               this.secondaryHexField.setValue(var5);
             }
          }
       } finally {

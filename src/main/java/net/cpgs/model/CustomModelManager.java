@@ -88,12 +88,12 @@ public final class CustomModelManager {
                   return false;
                } else {
                   flush(var2);
-                  IVertexBuilder var13 = var2.getBuffer(RenderType.func_228640_c_(var12));
-                  var1.func_227860_a_();
+                  IVertexBuilder var13 = var2.getBuffer(RenderType.entityCutoutNoCull(var12));
+                  var1.pushPose();
 
                   try {
-                     var1.func_227863_a_(Vector3f.field_229183_f_.func_229187_a_(180.0F));
-                     var1.func_227861_a_(0.0, -1.5, 0.0);
+                     var1.mulPose(Vector3f.ZP.rotationDegrees(180.0F));
+                     var1.translate(0.0, -1.5, 0.0);
                      applyCatalogTransform(var10, var1);
                      ThirdPersonModelFit.apply(var11, var1, var6, var7);
                      ExtraModelTransformSettings.apply(var10.skinId, var1, var6, var7);
@@ -102,7 +102,7 @@ public final class CustomModelManager {
                      GunPose pose = var6 ? GunAnimationState.getPose(var11.getAnimations(), gun) : null;
                      var11.renderWithAccent(var1, var13, var8, var9, var3 == null ? Colour.WHITE : var3, var4, var5, var6, var7, var14, var15, pose);
                   } finally {
-                     var1.func_227865_b_();
+                     var1.popPose();
                   }
 
                   flush(var2);
@@ -121,9 +121,9 @@ public final class CustomModelManager {
    private static void flush(IRenderTypeBuffer var0) {
       try {
          if (var0 instanceof Impl) {
-            ((Impl)var0).func_228461_a_();
+            ((Impl)var0).endBatch();
          } else {
-            Minecraft.func_71410_x().func_228019_au_().func_228487_b_().func_228461_a_();
+            Minecraft.getInstance().renderBuffers().bufferSource().endBatch();
          }
       } catch (Throwable var2) {
       }
@@ -162,23 +162,23 @@ public final class CustomModelManager {
 
    private static void applyCatalogTransform(CustomModelEntry var0, MatrixStack var1) {
       if (var0.translateX != 0.0F || var0.translateY != 0.0F || var0.translateZ != 0.0F) {
-         var1.func_227861_a_((double)var0.translateX, (double)var0.translateY, (double)var0.translateZ);
+         var1.translate((double)var0.translateX, (double)var0.translateY, (double)var0.translateZ);
       }
 
       if (var0.rotateX != 0.0F) {
-         var1.func_227863_a_(Vector3f.field_229179_b_.func_229187_a_(var0.rotateX));
+         var1.mulPose(Vector3f.XP.rotationDegrees(var0.rotateX));
       }
 
       if (var0.rotateY != 0.0F) {
-         var1.func_227863_a_(Vector3f.field_229181_d_.func_229187_a_(var0.rotateY));
+         var1.mulPose(Vector3f.YP.rotationDegrees(var0.rotateY));
       }
 
       if (var0.rotateZ != 0.0F) {
-         var1.func_227863_a_(Vector3f.field_229183_f_.func_229187_a_(var0.rotateZ));
+         var1.mulPose(Vector3f.ZP.rotationDegrees(var0.rotateZ));
       }
 
       if (var0.scaleX != 1.0F || var0.scaleY != 1.0F || var0.scaleZ != 1.0F) {
-         var1.func_227862_a_(var0.scaleX, var0.scaleY, var0.scaleZ);
+         var1.scale(var0.scaleX, var0.scaleY, var0.scaleZ);
       }
    }
 
@@ -213,7 +213,7 @@ public final class CustomModelManager {
 
             NativeImage var7;
             try {
-               var7 = NativeImage.func_195713_a(var8);
+               var7 = NativeImage.read(var8);
             } catch (Throwable var12) {
                if (var8 != null) {
                   try {
@@ -234,7 +234,7 @@ public final class CustomModelManager {
                "customizableportalgunskins",
                "custom_model/" + sanitize(var0.skinId) + "/" + Integer.toHexString(var3.hashCode()) + "_" + Long.toHexString(var4)
             );
-            Minecraft.func_71410_x().func_110434_K().func_229263_a_(var13, new DynamicTexture(var7));
+            Minecraft.getInstance().getTextureManager().register(var13, new DynamicTexture(var7));
             TEXTURE_CACHE.put(var3, new CustomModelManager.TextureRecord(var4, var13));
             return var13;
          }

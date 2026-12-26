@@ -19,7 +19,7 @@ import org.spongepowered.asm.mixin.injection.callback.CallbackInfo;
 )
 public abstract class PortalModOptionsScreenPortalColorMixin extends Screen {
    private PortalModOptionsScreenPortalColorMixin() {
-      super(StringTextComponent.field_240750_d_);
+      super(StringTextComponent.EMPTY);
    }
 
    @Inject(
@@ -32,11 +32,11 @@ public abstract class PortalModOptionsScreenPortalColorMixin extends Screen {
       byte var3 = 20;
       byte var4 = 50;
       int var5 = var3 + 5;
-      int var6 = this.field_230708_k_ / 2 - var2 - 5;
+      int var6 = this.width / 2 - var2 - 5;
       int var7 = var4 + var5 * 4;
-      this.func_230480_a_(new Button(var6, var7, var2, var3, new StringTextComponent("Portal Colors"), var1x -> {
+      this.addButton(new Button(var6, var7, var2, var3, new StringTextComponent("Portal Colors"), var1x -> {
          this.cpgs$saveOptions();
-         Minecraft.func_71410_x().func_147108_a(new PortalColorOverrideScreen(this));
+         Minecraft.getInstance().setScreen(new PortalColorOverrideScreen(this));
       }));
    }
 

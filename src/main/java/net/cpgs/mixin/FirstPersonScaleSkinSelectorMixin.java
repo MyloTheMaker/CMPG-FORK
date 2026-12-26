@@ -36,8 +36,8 @@ public abstract class FirstPersonScaleSkinSelectorMixin extends Screen {
       at = {@At("RETURN")}
    )
    private void cpgs$scaleAddFirstPersonScaleSlider(CallbackInfo var1) {
-      int var2 = (this.field_230708_k_ - 328) / 2;
-      int var3 = (this.field_230709_l_ - 172) / 2;
+      int var2 = (this.width - 328) / 2;
+      int var3 = (this.height - 172) / 2;
       String var4 = this.cpgs$scaleSelectedSkinId();
       this.cpgs$firstPersonTransformSliders = new FirstPersonScaleSlider[]{
          new FirstPersonScaleSlider(var2 + 214, var3 + 157, 97, 18, var4, 0),
@@ -57,7 +57,7 @@ public abstract class FirstPersonScaleSkinSelectorMixin extends Screen {
       };
 
       for (FirstPersonScaleSlider var8 : this.cpgs$firstPersonTransformSliders) {
-         this.func_230480_a_(var8);
+         this.addButton(var8);
       }
 
       this.cpgs$scaleUpdateFirstPersonScaleSlider();
@@ -71,7 +71,7 @@ public abstract class FirstPersonScaleSkinSelectorMixin extends Screen {
       this.cpgs$scaleUpdateFirstPersonScaleSlider();
       if (this.cpgs$firstPersonTransformSliders != null) {
          for (FirstPersonScaleSlider var9 : this.cpgs$firstPersonTransformSliders) {
-            var9.func_230430_a_(var1, var2, var3, var4);
+            var9.render(var1, var2, var3, var4);
          }
       }
    }
@@ -93,9 +93,9 @@ public abstract class FirstPersonScaleSkinSelectorMixin extends Screen {
    private void cpgs$scaleMouseClicked(double var1, double var3, int var5, CallbackInfoReturnable<Boolean> var6) {
       if (this.cpgs$firstPersonTransformSliders != null) {
          for (FirstPersonScaleSlider var10 : this.cpgs$firstPersonTransformSliders) {
-            if (this.cpgs$scaleSliderAvailable(var10) && var10.func_231044_a_(var1, var3, var5)) {
+            if (this.cpgs$scaleSliderAvailable(var10) && var10.mouseClicked(var1, var3, var5)) {
                this.cpgs$draggingFirstPersonTransformSlider = var10;
-               this.func_231035_a_(var10);
+               this.setFocused(var10);
                var6.setReturnValue(Boolean.TRUE);
                return;
             }
@@ -103,11 +103,11 @@ public abstract class FirstPersonScaleSkinSelectorMixin extends Screen {
       }
    }
 
-   public boolean func_231045_a_(double var1, double var3, int var5, double var6, double var8) {
+   public boolean mouseDragged(double var1, double var3, int var5, double var6, double var8) {
       FirstPersonScaleSlider var10 = this.cpgs$draggingFirstPersonTransformSlider;
       return var10 != null && this.cpgs$scaleSliderAvailable(var10)
-         ? var10.func_231045_a_(var1, var3, var5, var6, var8)
-         : super.func_231045_a_(var1, var3, var5, var6, var8);
+         ? var10.mouseDragged(var1, var3, var5, var6, var8)
+         : super.mouseDragged(var1, var3, var5, var6, var8);
    }
 
    @Inject(
@@ -120,7 +120,7 @@ public abstract class FirstPersonScaleSkinSelectorMixin extends Screen {
       if (var7 != null) {
          this.cpgs$draggingFirstPersonTransformSlider = null;
          if (this.cpgs$scaleSliderAvailable(var7)) {
-            var7.func_231048_c_(var1, var3, var5);
+            var7.mouseReleased(var1, var3, var5);
          }
 
          var6.setReturnValue(Boolean.TRUE);
@@ -142,7 +142,7 @@ public abstract class FirstPersonScaleSkinSelectorMixin extends Screen {
 
    @Unique
    private boolean cpgs$scaleSliderAvailable(FirstPersonScaleSlider var1) {
-      return var1 != null && var1.field_230694_p_ && var1.field_230693_o_;
+      return var1 != null && var1.visible && var1.active;
    }
 
    @Unique

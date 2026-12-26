@@ -76,22 +76,22 @@ public final class ExtraModelTransformSettings {
             float var5 = getFirstPersonRotation(var0, 1);
             float var6 = getFirstPersonRotation(var0, 2);
             if (var4 != 0.0F) {
-               var1.func_227863_a_(Vector3f.field_229179_b_.func_229187_a_(var4));
+               var1.mulPose(Vector3f.XP.rotationDegrees(var4));
             }
 
             if (var5 != 0.0F) {
-               var1.func_227863_a_(Vector3f.field_229181_d_.func_229187_a_(var5));
+               var1.mulPose(Vector3f.YP.rotationDegrees(var5));
             }
 
             if (var6 != 0.0F) {
-               var1.func_227863_a_(Vector3f.field_229183_f_.func_229187_a_(var6));
+               var1.mulPose(Vector3f.ZP.rotationDegrees(var6));
             }
          } else if (!var3 && !isGuiItemRender()) {
             float var7 = getThirdPersonTranslation(var0, 0);
             float var8 = getThirdPersonTranslation(var0, 1);
             float var9 = getThirdPersonTranslation(var0, 2);
             if (var7 != 0.0F || var8 != 0.0F || var9 != 0.0F) {
-               var1.func_227861_a_((double)var7, (double)var8, (double)var9);
+               var1.translate((double)var7, (double)var8, (double)var9);
             }
          }
       }

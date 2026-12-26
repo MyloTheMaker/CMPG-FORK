@@ -60,8 +60,8 @@ public abstract class SkinSelectorRandomCycleMixin extends Screen {
       remap = true
    )
    private void cpgsrandom$addButtons(CallbackInfo var1) {
-      int var2 = (this.field_230708_k_ - 328) / 2;
-      int var3 = (this.field_230709_l_ - 172) / 2;
+      int var2 = (this.width - 328) / 2;
+      int var3 = (this.height - 172) / 2;
       byte var4 = 8;
       int var5 = (328 - var4) / 2;
       int var6 = Math.max(2, var3 - 37);
@@ -69,8 +69,8 @@ public abstract class SkinSelectorRandomCycleMixin extends Screen {
       this.cpgsrandom$cycleButton = new Button(
          var2 + var5 + var4, var6, var5, 16, new StringTextComponent(this.cpgsrandom$cycleLabel()), var1x -> this.cpgsrandom$toggleCycle()
       );
-      this.func_230480_a_(this.cpgsrandom$randomButton);
-      this.func_230480_a_(this.cpgsrandom$cycleButton);
+      this.addButton(this.cpgsrandom$randomButton);
+      this.addButton(this.cpgsrandom$cycleButton);
    }
 
    @Inject(
@@ -82,11 +82,11 @@ public abstract class SkinSelectorRandomCycleMixin extends Screen {
       this.cpgsrandom$syncCyclingSelection();
       this.cpgsrandom$updateCycleButton();
       if (this.cpgsrandom$randomButton != null) {
-         this.cpgsrandom$randomButton.func_230430_a_(var1, var2, var3, var4);
+         this.cpgsrandom$randomButton.render(var1, var2, var3, var4);
       }
 
       if (this.cpgsrandom$cycleButton != null) {
-         this.cpgsrandom$cycleButton.func_230430_a_(var1, var2, var3, var4);
+         this.cpgsrandom$cycleButton.render(var1, var2, var3, var4);
       }
    }
 
@@ -104,7 +104,7 @@ public abstract class SkinSelectorRandomCycleMixin extends Screen {
 
    @Unique
    private boolean cpgsrandom$clickButton(Button var1, double var2, double var4, int var6, CallbackInfoReturnable<Boolean> var7) {
-      if (var1 != null && var1.func_231044_a_(var2, var4, var6)) {
+      if (var1 != null && var1.mouseClicked(var2, var4, var6)) {
          var7.setReturnValue(Boolean.TRUE);
          return true;
       } else {
@@ -182,7 +182,7 @@ public abstract class SkinSelectorRandomCycleMixin extends Screen {
    @Unique
    private void cpgsrandom$updateCycleButton() {
       if (this.cpgsrandom$cycleButton != null) {
-         this.cpgsrandom$cycleButton.func_238482_a_(new StringTextComponent(this.cpgsrandom$cycleLabel()));
+         this.cpgsrandom$cycleButton.setMessage(new StringTextComponent(this.cpgsrandom$cycleLabel()));
       }
    }
 

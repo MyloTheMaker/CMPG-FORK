@@ -166,6 +166,6 @@ public final class PortalColorOverrideSettings {
    }
 
    private static File file() {
-      return new File(new File(Minecraft.func_71410_x().field_71412_D, "portalmod"), "portal_color_override.properties");
+      return new File(new File(Minecraft.getInstance().gameDirectory, "portalmod"), "portal_color_override.properties");
    }
 }

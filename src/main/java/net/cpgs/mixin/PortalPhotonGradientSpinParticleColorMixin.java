@@ -29,15 +29,15 @@ public abstract class PortalPhotonGradientSpinParticleColorMixin {
       method = {"calculatePos"},
       at = @At(
          value = "INVOKE",
-         target = "Lnet/portalmod/common/sorted/portal/PortalPhotonParticle;setPosition(DDD)V",
+         target = "Lnet/portalmod/common/sorted/portal/PortalPhotonParticle;setPos(DDD)V",
          remap = true
       )
    )
    private void cpgs$setPosAndSyncGradientSpinParticleColor(PortalPhotonParticle var1, double var2, double var4, double var6) {
-      var1.func_187109_b(var2, var4, var6);
+      var1.setPos(var2, var4, var6);
       Color var8 = cpgs$animatedParticleColorAtWorldPosition(this.portal, var2, var4, var6);
       if (var8 != null) {
-         ((Particle)this).func_70538_b((float)var8.getRed() / 255.0F, (float)var8.getGreen() / 255.0F, (float)var8.getBlue() / 255.0F);
+         ((Particle)this).setColor((float)var8.getRed() / 255.0F, (float)var8.getGreen() / 255.0F, (float)var8.getBlue() / 255.0F);
       }
    }
 
@@ -68,7 +68,7 @@ public abstract class PortalPhotonGradientSpinParticleColorMixin {
       if (var0 == null) {
          return null;
       } else {
-         Vec3 var7 = new Vec3(var1, var3, var5).sub(var0.func_213303_ch()).transform(var0.getSourceBasis().getChangeOfBasisToCanonicalMatrix());
+         Vec3 var7 = new Vec3(var1, var3, var5).sub(var0.position()).transform(var0.getSourceBasis().getChangeOfBasisToCanonicalMatrix());
          return cpgs$animatedParticleColorAtLocalPosition(var0, -var7.x, -var7.y);
       }
    }

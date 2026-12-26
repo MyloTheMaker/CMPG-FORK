@@ -199,13 +199,13 @@ public final class CustomPortalGunModel {
    public void render(
       MatrixStack var1, IVertexBuilder var2, int var3, int var4, Colour var5, boolean var6, boolean var7, boolean var8, float var9, float[] var10
    ) {
-      Entry var11 = var1.func_227866_c_();
-      Matrix4f var12 = var11.func_227870_a_();
-      Matrix3f var13 = var11.func_227872_b_();
+      Entry var11 = var1.last();
+      Matrix4f var12 = var11.pose();
+      Matrix3f var13 = var11.normal();
 
       for (CustomPortalGunModel.Element var15 : this.elements) {
          Colour var16 = var15.portalColored && var5 != null ? var5 : Colour.WHITE;
-         int var17 = var15.portalColored && var6 ? LightTexture.func_228451_a_(15, 15) : var3;
+         int var17 = var15.portalColored && var6 ? LightTexture.pack(15, 15) : var3;
 
          for (java.util.Map.Entry var19 : var15.faces.entrySet()) {
             this.renderFace(
@@ -235,11 +235,11 @@ public final class CustomPortalGunModel {
       if (var14 != null) {
          float[][] var15 = new float[4][3];
          float[] var16 = buildCoordinateMap(var1.from, var1.to);
-         FaceDirection var17 = FaceDirection.func_179027_a(var14);
+         FaceDirection var17 = FaceDirection.fromFacing(var14);
 
          for (int var18 = 0; var18 < 4; var18++) {
-            VertexInformation var19 = var17.func_179025_a(var18);
-            float[] var20 = new float[]{var16[var19.field_179184_a], var16[var19.field_179182_b], var16[var19.field_179183_c]};
+            VertexInformation var19 = var17.getVertexInfo(var18);
+            float[] var20 = new float[]{var16[var19.xFace], var16[var19.yFace], var16[var19.zFace]};
             float[] var21 = rotateElementVertex(var20, var1);
             var21 = applyGroupTransforms(var21, var1.groupTransforms, pose);
             if (this.blockbenchModel && var10) {
@@ -277,13 +277,13 @@ public final class CustomPortalGunModel {
             BlockFaceUV var24 = new BlockFaceUV(var3.uv, var3.rotationDegrees);
 
             for (int var25 = 0; var25 < 4; var25++) {
-               var4.func_227888_a_(var5, var15[var25][0], var15[var25][1], var15[var25][2])
-                  .func_225586_a_(var9.getIntR(), var9.getIntG(), var9.getIntB(), var9.getIntA())
-                  .func_225583_a_(var24.func_178348_a(var25) / (float)this.uvWidth, var24.func_178346_b(var25) / (float)this.uvHeight)
-                  .func_225585_a_(var8 & 65535, var8 >> 16 & 65535)
-                  .func_225587_b_(var7 & 65535, var7 >> 16 & 65535)
-                  .func_227887_a_(var6, var23[0], var23[1], var23[2])
-                  .func_181675_d();
+               var4.vertex(var5, var15[var25][0], var15[var25][1], var15[var25][2])
+                  .color(var9.getIntR(), var9.getIntG(), var9.getIntB(), var9.getIntA())
+                  .uv(var24.getU(var25) / (float)this.uvWidth, var24.getV(var25) / (float)this.uvHeight)
+                  .overlayCoords(var8 & 65535, var8 >> 16 & 65535)
+                  .uv2(var7 & 65535, var7 >> 16 & 65535)
+                  .normal(var6, var23[0], var23[1], var23[2])
+                  .endVertex();
             }
          }
       }
@@ -652,12 +652,12 @@ public final class CustomPortalGunModel {
 
    private static float[] buildCoordinateMap(float[] var0, float[] var1) {
       float[] var2 = new float[Direction.values().length];
-      var2[Direction.WEST.func_176745_a()] = var0[0];
-      var2[Direction.DOWN.func_176745_a()] = var0[1];
-      var2[Direction.NORTH.func_176745_a()] = var0[2];
-      var2[Direction.EAST.func_176745_a()] = var1[0];
-      var2[Direction.UP.func_176745_a()] = var1[1];
-      var2[Direction.SOUTH.func_176745_a()] = var1[2];
+      var2[Direction.WEST.get3DDataValue()] = var0[0];
+      var2[Direction.DOWN.get3DDataValue()] = var0[1];
+      var2[Direction.NORTH.get3DDataValue()] = var0[2];
+      var2[Direction.EAST.get3DDataValue()] = var1[0];
+      var2[Direction.UP.get3DDataValue()] = var1[1];
+      var2[Direction.SOUTH.get3DDataValue()] = var1[2];
       return var2;
    }
 
@@ -806,9 +806,9 @@ public final class CustomPortalGunModel {
             for (int var6 = 0; var6 < 2; var6++) {
                for (int var7 = 0; var7 < 2; var7++) {
                   float[] var8 = new float[]{
-                     var4[var5 == 0 ? Direction.WEST.func_176745_a() : Direction.EAST.func_176745_a()],
-                     var4[var6 == 0 ? Direction.DOWN.func_176745_a() : Direction.UP.func_176745_a()],
-                     var4[var7 == 0 ? Direction.NORTH.func_176745_a() : Direction.SOUTH.func_176745_a()]
+                     var4[var5 == 0 ? Direction.WEST.get3DDataValue() : Direction.EAST.get3DDataValue()],
+                     var4[var6 == 0 ? Direction.DOWN.get3DDataValue() : Direction.UP.get3DDataValue()],
+                     var4[var7 == 0 ? Direction.NORTH.get3DDataValue() : Direction.SOUTH.get3DDataValue()]
                   };
                   float[] var9 = rotateElementVertex(var8, var3);
                   var9 = applyGroupTransforms(var9, var3.groupTransforms);
@@ -834,9 +834,9 @@ public final class CustomPortalGunModel {
             for (int var9 = 0; var9 < 2; var9++) {
                for (int var10 = 0; var10 < 2; var10++) {
                   float[] var11 = new float[]{
-                     var7[var8 == 0 ? Direction.WEST.func_176745_a() : Direction.EAST.func_176745_a()],
-                     var7[var9 == 0 ? Direction.DOWN.func_176745_a() : Direction.UP.func_176745_a()],
-                     var7[var10 == 0 ? Direction.NORTH.func_176745_a() : Direction.SOUTH.func_176745_a()]
+                     var7[var8 == 0 ? Direction.WEST.get3DDataValue() : Direction.EAST.get3DDataValue()],
+                     var7[var9 == 0 ? Direction.DOWN.get3DDataValue() : Direction.UP.get3DDataValue()],
+                     var7[var10 == 0 ? Direction.NORTH.get3DDataValue() : Direction.SOUTH.get3DDataValue()]
                   };
                   float[] var12 = rotateElementVertex(var11, var6);
                   var12 = applyGroupTransforms(var12, var6.groupTransforms);
@@ -869,9 +869,9 @@ public final class CustomPortalGunModel {
             for (int var13 = 0; var13 < 2; var13++) {
                for (int var14 = 0; var14 < 2; var14++) {
                   float[] var15 = new float[]{
-                     var11[var12 == 0 ? Direction.WEST.func_176745_a() : Direction.EAST.func_176745_a()],
-                     var11[var13 == 0 ? Direction.DOWN.func_176745_a() : Direction.UP.func_176745_a()],
-                     var11[var14 == 0 ? Direction.NORTH.func_176745_a() : Direction.SOUTH.func_176745_a()]
+                     var11[var12 == 0 ? Direction.WEST.get3DDataValue() : Direction.EAST.get3DDataValue()],
+                     var11[var13 == 0 ? Direction.DOWN.get3DDataValue() : Direction.UP.get3DDataValue()],
+                     var11[var14 == 0 ? Direction.NORTH.get3DDataValue() : Direction.SOUTH.get3DDataValue()]
                   };
                   float[] var16 = rotateElementVertex(var15, var10);
                   var16 = applyGroupTransforms(var16, var10.groupTransforms);
@@ -930,7 +930,7 @@ public final class CustomPortalGunModel {
    }
 
    private static void applyDepthBias(float[][] var0, float[] var1, int var2, Direction var3) {
-      float var4 = 4.5E-4F + (float)var2 * 3.5E-5F + (float)var3.func_176745_a() * 6.0E-6F;
+      float var4 = 4.5E-4F + (float)var2 * 3.5E-5F + (float)var3.get3DDataValue() * 6.0E-6F;
 
       for (int var5 = 0; var5 < var0.length; var5++) {
          var0[var5][0] = var0[var5][0] + var1[0] * var4;
@@ -974,9 +974,9 @@ public final class CustomPortalGunModel {
    public void renderWithAccent(
       MatrixStack var1, IVertexBuilder var2, int var3, int var4, Colour var5, Colour var6, boolean var7, boolean var8, boolean var9, float var10, float[] var11, GunPose pose
    ) {
-      Entry var12 = var1.func_227866_c_();
-      Matrix4f var13 = var12.func_227870_a_();
-      Matrix3f var14 = var12.func_227872_b_();
+      Entry var12 = var1.last();
+      Matrix4f var13 = var12.pose();
+      Matrix3f var14 = var12.normal();
 
       for (CustomPortalGunModel.Element var16 : this.elements) {
          Colour var10000;
@@ -995,7 +995,7 @@ public final class CustomPortalGunModel {
          }
 
          Colour var17 = var10000;
-         int var18 = var16.portalColored && var7 ? LightTexture.func_228451_a_(15, 15) : var3;
+         int var18 = var16.portalColored && var7 ? LightTexture.pack(15, 15) : var3;
 
          for (java.util.Map.Entry var20 : var16.faces.entrySet()) {
             this.renderFace(

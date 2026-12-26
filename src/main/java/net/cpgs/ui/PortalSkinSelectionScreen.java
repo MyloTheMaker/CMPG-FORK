@@ -59,33 +59,33 @@ public class PortalSkinSelectionScreen extends Screen {
       this.lastScreen = var1;
    }
 
-   protected void func_231160_c_() {
+   protected void init() {
       PortalSkinCatalog.ensureLoaded();
       this.modeFilterIndex = 0;
       this.listRegion = new Rectangle(this.getX() + 8, this.getY() + 18, 189, 142);
       this.scrollbarRegion = new Rectangle(this.listRegion.x + this.listRegion.width + 1, this.listRegion.y + 1, 7, this.listRegion.height - 2);
       this.initEntries(this.currentPreferredSkinId());
       PortalSkinCatalog.refreshNow();
-      this.modeFilterButton = (Button)this.func_230480_a_(
+      this.modeFilterButton = (Button)this.addButton(
          new Button(this.getX(), this.getY() - 24, 108, 20, new StringTextComponent(this.modeFilterLabel()), var1x -> this.advanceModeFilter())
       );
       int var1 = this.getY() + 172 + 1;
       byte var2 = 79;
       byte var3 = 4;
-      this.func_230480_a_(new Button(this.getX(), var1, var2, 20, new StringTextComponent("Clear"), var1x -> {
+      this.addButton(new Button(this.getX(), var1, var2, 20, new StringTextComponent("Clear"), var1x -> {
          PortalSkinSettings.clear();
          this.initEntries("");
          RelaySkinSync.onLocalPortalColorsChanged();
       }));
-      this.func_230480_a_(
+      this.addButton(
          new Button(this.getX() + var2 + var3, var1, var2, 20, new StringTextComponent("Primary"), var1x -> this.applySelection(PortalEnd.PRIMARY))
       );
-      this.func_230480_a_(
+      this.addButton(
          new Button(this.getX() + (var2 + var3) * 2, var1, var2, 20, new StringTextComponent("Secondary"), var1x -> this.applySelection(PortalEnd.SECONDARY))
       );
-      this.func_230480_a_(
+      this.addButton(
          new Button(
-            this.getX() + (var2 + var3) * 3, var1, var2, 20, new StringTextComponent("Done"), var1x -> this.field_230706_i_.func_147108_a(this.lastScreen)
+            this.getX() + (var2 + var3) * 3, var1, var2, 20, new StringTextComponent("Done"), var1x -> this.minecraft.setScreen(this.lastScreen)
          )
       );
    }
@@ -115,14 +115,14 @@ public class PortalSkinSelectionScreen extends Screen {
          }
       }
 
-      this.scrollOffset = MathHelper.func_76131_a(this.scrollOffset, 0.0F, 1.0F);
+      this.scrollOffset = MathHelper.clamp(this.scrollOffset, 0.0F, 1.0F);
       this.shownCatalogVersion = var2;
    }
 
    private void advanceModeFilter() {
       this.modeFilterIndex = (this.modeFilterIndex + 1) % MODE_FILTER_LABELS.length;
       if (this.modeFilterButton != null) {
-         this.modeFilterButton.func_238482_a_(new StringTextComponent(this.modeFilterLabel()));
+         this.modeFilterButton.setMessage(new StringTextComponent(this.modeFilterLabel()));
       }
 
       this.scrollOffset = 0.0F;
@@ -146,17 +146,17 @@ public class PortalSkinSelectionScreen extends Screen {
       return MODE_FILTER_MODES[this.modeFilterIndex];
    }
 
-   public void func_230430_a_(MatrixStack var1, int var2, int var3, float var4) {
+   public void render(MatrixStack var1, int var2, int var3, float var4) {
       this.rebuildEntriesIfCatalogChanged();
-      this.func_230446_a_(var1);
-      Minecraft.func_71410_x().func_110434_K().func_110577_a(TEXTURE);
-      func_238463_a_(var1, this.getX(), this.getY(), 0.0F, 0.0F, 328, 172, 512, 512);
-      this.field_230712_o_.func_243248_b(var1, this.field_230704_d_, (float)this.getX() + 8.0F, (float)this.getY() + 6.0F, 4210752);
+      this.renderBackground(var1);
+      Minecraft.getInstance().getTextureManager().bind(TEXTURE);
+      blit(var1, this.getX(), this.getY(), 0.0F, 0.0F, 328, 172, 512, 512);
+      this.font.draw(var1, this.title, (float)this.getX() + 8.0F, (float)this.getY() + 6.0F, 4210752);
       this.renderSkinList(var1, var2, var3, var4);
       this.renderScrollbar(var1);
       this.renderPortalPreview(var1);
       this.renderRightPanelText(var1);
-      super.func_230430_a_(var1, var2, var3, var4);
+      super.render(var1, var2, var3, var4);
    }
 
    private void rebuildEntriesIfCatalogChanged() {
@@ -193,8 +193,8 @@ public class PortalSkinSelectionScreen extends Screen {
       RenderSystem.enableBlend();
       RenderSystem.defaultBlendFunc();
       RenderSystem.color4f(var7, var8, var9, 1.0F);
-      Minecraft.func_71410_x().func_110434_K().func_110577_a(PORTAL_TEXTURE);
-      func_238466_a_(var1, var2, var3, var4, var5, 0.0F, 0.0F, 16, 32, 16, 32);
+      Minecraft.getInstance().getTextureManager().bind(PORTAL_TEXTURE);
+      blit(var1, var2, var3, var4, var5, 0.0F, 0.0F, 16, 32, 16, 32);
       RenderSystem.color4f(1.0F, 1.0F, 1.0F, 1.0F);
       RenderSystem.disableBlend();
    }
@@ -205,7 +205,7 @@ public class PortalSkinSelectionScreen extends Screen {
       long var9 = System.currentTimeMillis();
       RenderSystem.enableBlend();
       RenderSystem.defaultBlendFunc();
-      Minecraft.func_71410_x().func_110434_K().func_110577_a(PORTAL_TEXTURE);
+      Minecraft.getInstance().getTextureManager().bind(PORTAL_TEXTURE);
 
       for (int var11 = 0; var11 < var8; var11++) {
          int var12 = var4 + var11 * var6 / var8;
@@ -222,7 +222,7 @@ public class PortalSkinSelectionScreen extends Screen {
                   float var23 = (float)(var21 >> 8 & 0xFF) / 255.0F;
                   float var24 = (float)(var21 & 0xFF) / 255.0F;
                   RenderSystem.color4f(var22, var23, var24, 1.0F);
-                  func_238466_a_(var1, var15, var12, var16 - var15, var13 - var12, (float)var14, (float)var11, 1, 1, var7, var8);
+                  blit(var1, var15, var12, var16 - var15, var13 - var12, (float)var14, (float)var11, 1, 1, var7, var8);
                }
             }
          }
@@ -284,8 +284,8 @@ public class PortalSkinSelectionScreen extends Screen {
    }
 
    private void renderSkinList(MatrixStack var1, int var2, int var3, float var4) {
-      var1.func_227860_a_();
-      var1.func_227861_a_(0.0, (double)(-this.scrollOffset * (float)this.getScrollableRange()), 0.0);
+      var1.pushPose();
+      var1.translate(0.0, (double)(-this.scrollOffset * (float)this.getScrollableRange()), 0.0);
       this.setupScissorTest(this.listRegion);
 
       for (PortalSkinSelectionScreen.PortalSkinEntry var6 : this.entries) {
@@ -293,32 +293,32 @@ public class PortalSkinSelectionScreen extends Screen {
       }
 
       RenderSystem.disableScissor();
-      var1.func_227865_b_();
+      var1.popPose();
    }
 
    private void renderRightPanelText(MatrixStack var1) {
       int var2 = this.getX() + 214;
       int var3 = this.getY() + 116;
-      int var4 = Math.max(180, this.field_230708_k_ - var2 - 12);
-      FontRenderer var5 = this.field_230712_o_;
-      var5.func_238405_a_(var1, fit("Selected: " + this.selectedName(), var5, var4), (float)var2, (float)var3, 16777215);
+      int var4 = Math.max(180, this.width - var2 - 12);
+      FontRenderer var5 = this.font;
+      var5.drawShadow(var1, fit("Selected: " + this.selectedName(), var5, var4), (float)var2, (float)var3, 16777215);
       this.renderPortalSkinLine(var1, "Primary: ", PortalSkinSettings.getSkinId(PortalEnd.PRIMARY), var2, var3 + 11, var4);
       this.renderPortalSkinLine(var1, "Secondary: ", PortalSkinSettings.getSkinId(PortalEnd.SECONDARY), var2, var3 + 22, var4);
    }
 
    private void renderPortalSkinLine(MatrixStack var1, String var2, String var3, int var4, int var5, int var6) {
-      FontRenderer var7 = this.field_230712_o_;
-      var7.func_238405_a_(var1, var2, (float)var4, (float)var5, 12632256);
-      int var8 = var7.func_78256_a(var2);
+      FontRenderer var7 = this.font;
+      var7.drawShadow(var1, var2, (float)var4, (float)var5, 12632256);
+      int var8 = var7.width(var2);
       PortalSkinDefinition var9 = var3 != null && !var3.isEmpty() ? PortalSkinCatalog.get(var3) : null;
       String var10 = var3 != null && !var3.isEmpty() ? (var9 == null ? "Unknown" : var9.name) : "None";
       int var11 = var9 == null ? 12632256 : var9.colorAt(System.currentTimeMillis());
-      var7.func_238405_a_(var1, fit(var10, var7, Math.max(0, var6 - var8)), (float)var4 + (float)var8, (float)var5, var11);
+      var7.drawShadow(var1, fit(var10, var7, Math.max(0, var6 - var8)), (float)var4 + (float)var8, (float)var5, var11);
    }
 
    private void renderScrollbar(MatrixStack var1) {
       if (this.getListHeight() > this.listRegion.height) {
-         Minecraft.func_71410_x().func_110434_K().func_110577_a(TEXTURE);
+         Minecraft.getInstance().getTextureManager().bind(TEXTURE);
          int var2 = 0;
          int var3 = 0;
          this.blitScrollbarThumbPart(var1, var2, var3, 4);
@@ -335,10 +335,10 @@ public class PortalSkinSelectionScreen extends Screen {
 
    private void blitScrollbarThumbPart(MatrixStack var1, int var2, int var3, int var4) {
       Rectangle var5 = this.getScrollbarThumbRegion();
-      func_238463_a_(var1, var5.x, var5.y + var2, 336.0F, (float)(0 + var3), 7, var4, 512, 512);
+      blit(var1, var5.x, var5.y + var2, 336.0F, (float)(0 + var3), 7, var4, 512, 512);
    }
 
-   public boolean func_231044_a_(double var1, double var3, int var5) {
+   public boolean mouseClicked(double var1, double var3, int var5) {
       if (this.getListHeight() > this.listRegion.height && this.getScrollbarThumbRegion().contains(var1, var3)) {
          this.draggingScrollbar = true;
          this.draggingScrollbarRelativeY = (float)var3 - (float)this.getScrollbarThumbRegion().y;
@@ -355,36 +355,36 @@ public class PortalSkinSelectionScreen extends Screen {
             }
          }
 
-         return super.func_231044_a_(var1, var3, var5);
+         return super.mouseClicked(var1, var3, var5);
       }
    }
 
-   public boolean func_231048_c_(double var1, double var3, int var5) {
+   public boolean mouseReleased(double var1, double var3, int var5) {
       this.draggingScrollbar = false;
-      return super.func_231048_c_(var1, var3, var5);
+      return super.mouseReleased(var1, var3, var5);
    }
 
-   public void func_212927_b(double var1, double var3) {
+   public void mouseMoved(double var1, double var3) {
       if (this.draggingScrollbar && this.getScrollbarThumbRange() > 0) {
          this.scrollOffset = ((float)var3 - (float)this.scrollbarRegion.y - this.draggingScrollbarRelativeY) / (float)this.getScrollbarThumbRange();
-         this.scrollOffset = MathHelper.func_76131_a(this.scrollOffset, 0.0F, 1.0F);
+         this.scrollOffset = MathHelper.clamp(this.scrollOffset, 0.0F, 1.0F);
       }
 
-      super.func_212927_b(var1, var3);
+      super.mouseMoved(var1, var3);
    }
 
-   public boolean func_231043_a_(double var1, double var3, double var5) {
+   public boolean mouseScrolled(double var1, double var3, double var5) {
       if (this.listRegion.contains(var1, var3) && this.listRegion.height < this.getListHeight()) {
          this.scrollOffset = this.scrollOffset - (float)var5 * 15.0F / (float)this.getScrollableRange();
-         this.scrollOffset = MathHelper.func_76131_a(this.scrollOffset, 0.0F, 1.0F);
+         this.scrollOffset = MathHelper.clamp(this.scrollOffset, 0.0F, 1.0F);
          return true;
       } else {
-         return super.func_231043_a_(var1, var3, var5);
+         return super.mouseScrolled(var1, var3, var5);
       }
    }
 
-   public void func_231175_as__() {
-      this.field_230706_i_.func_147108_a(this.lastScreen);
+   public void onClose() {
+      this.minecraft.setScreen(this.lastScreen);
    }
 
    private void applySelection(PortalEnd var1) {
@@ -415,11 +415,11 @@ public class PortalSkinSelectionScreen extends Screen {
    }
 
    private int getX() {
-      return (this.field_230708_k_ - 328) / 2;
+      return (this.width - 328) / 2;
    }
 
    private int getY() {
-      return (this.field_230709_l_ - 172) / 2;
+      return (this.height - 172) / 2;
    }
 
    private int getListHeight() {
@@ -450,18 +450,18 @@ public class PortalSkinSelectionScreen extends Screen {
    }
 
    private void setupScissorTest(Rectangle var1) {
-      MainWindow var2 = Minecraft.func_71410_x().func_228018_at_();
-      double var3 = var2.func_198100_s();
+      MainWindow var2 = Minecraft.getInstance().getWindow();
+      double var3 = var2.getGuiScale();
       RenderSystem.enableScissor(
          (int)(var3 * (double)var1.x),
-         (int)(var3 * (double)(this.field_230709_l_ - (var1.y + var1.height))),
+         (int)(var3 * (double)(this.height - (var1.y + var1.height))),
          (int)(var3 * (double)var1.width),
          (int)(var3 * (double)var1.height)
       );
    }
 
    private static String fit(String var0, FontRenderer var1, int var2) {
-      return var1.func_78256_a(var0) <= var2 ? var0 : var1.func_238412_a_(var0, var2);
+      return var1.width(var0) <= var2 ? var0 : var1.plainSubstrByWidth(var0, var2);
    }
 
    private static String hex(int var0) {
@@ -513,26 +513,26 @@ public class PortalSkinSelectionScreen extends Screen {
       private void render(MatrixStack var1, int var2, int var3, float var4, boolean var5) {
          int var6 = this.x();
          int var7 = this.y();
-         FontRenderer var8 = PortalSkinSelectionScreen.this.field_230712_o_;
+         FontRenderer var8 = PortalSkinSelectionScreen.this.font;
          if (var5) {
             RenderSystem.color4f(1.0F, 1.0F, 1.0F, 1.0F);
-            Minecraft.func_71410_x().func_110434_K().func_110577_a(PortalSkinSelectionScreen.TEXTURE);
-            AbstractGui.func_238463_a_(var1, var6, var7, 0.0F, 176.0F, 189, 30, 512, 512);
+            Minecraft.getInstance().getTextureManager().bind(PortalSkinSelectionScreen.TEXTURE);
+            AbstractGui.blit(var1, var6, var7, 0.0F, 176.0F, 189, 30, 512, 512);
          }
 
          String var9 = PortalSkinSelectionScreen.fit("§l" + this.name, var8, 175);
-         var8.func_238405_a_(var1, var9, (float)var6 + 7.0F, (float)var7 + 7.0F, 16777215);
+         var8.drawShadow(var1, var9, (float)var6 + 7.0F, (float)var7 + 7.0F, 16777215);
          if (this.hasColors) {
             float var10 = (float)var6 + 7.0F;
 
             for (int var11 = 0; var11 < this.colors.length; var11++) {
                if (var11 > 0) {
-                  var10 += (float)var8.func_78256_a(" ");
+                  var10 += (float)var8.width(" ");
                }
 
                String var12 = PortalSkinSelectionScreen.hex(this.colors[var11]);
-               var8.func_238405_a_(var1, var12, var10, (float)var7 + 17.0F, this.colors[var11]);
-               var10 += (float)var8.func_78256_a(var12);
+               var8.drawShadow(var1, var12, var10, (float)var7 + 17.0F, this.colors[var11]);
+               var10 += (float)var8.width(var12);
             }
          }
       }

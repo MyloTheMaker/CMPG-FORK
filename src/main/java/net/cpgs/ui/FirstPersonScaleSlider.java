@@ -38,15 +38,15 @@ public final class FirstPersonScaleSlider extends AbstractSlider {
       this.skinId = normalize(var5);
       this.mode = var6;
       this.seenResetGeneration = resetGeneration;
-      this.func_230979_b_();
+      this.updateMessage();
    }
 
    public void setSkin(String var1) {
       String var2 = normalize(var1);
       if (!var2.equals(this.skinId)) {
          this.skinId = var2;
-         this.field_230683_b_ = toSliderValue(var2, this.mode);
-         this.func_230979_b_();
+         this.value = toSliderValue(var2, this.mode);
+         this.updateMessage();
       }
    }
 
@@ -64,60 +64,60 @@ public final class FirstPersonScaleSlider extends AbstractSlider {
          var3 = var1;
       }
 
-      this.field_230694_p_ = var2;
-      this.field_230693_o_ = var3;
+      this.visible = var2;
+      this.active = var3;
       this.syncAfterReset();
    }
 
-   public boolean func_231044_a_(double var1, double var3, int var5) {
-      if (this.mode == 13 && this.field_230694_p_ && this.isMouseInside(var1, var3)) {
+   public boolean mouseClicked(double var1, double var3, int var5) {
+      if (this.mode == 13 && this.visible && this.isMouseInside(var1, var3)) {
          this.resetCurrentSkin();
          return true;
-      } else if (this.mode == 10 && this.field_230694_p_ && this.isMouseInside(var1, var3)) {
+      } else if (this.mode == 10 && this.visible && this.isMouseInside(var1, var3)) {
          extraShown = !extraShown;
-         this.func_230979_b_();
+         this.updateMessage();
          return true;
       } else {
-         return this.isHeader() ? false : super.func_231044_a_(var1, var3, var5);
+         return this.isHeader() ? false : super.mouseClicked(var1, var3, var5);
       }
    }
 
-   public boolean func_231045_a_(double var1, double var3, int var5, double var6, double var8) {
-      return this.mode != 10 && this.mode != 13 && !this.isHeader() ? super.func_231045_a_(var1, var3, var5, var6, var8) : false;
+   public boolean mouseDragged(double var1, double var3, int var5, double var6, double var8) {
+      return this.mode != 10 && this.mode != 13 && !this.isHeader() ? super.mouseDragged(var1, var3, var5, var6, var8) : false;
    }
 
-   protected void func_230441_a_(MatrixStack var1, Minecraft var2, int var3, int var4) {
+   protected void renderBg(MatrixStack var1, Minecraft var2, int var3, int var4) {
       if (this.isSliderMode()) {
-         super.func_230441_a_(var1, var2, var3, var4);
+         super.renderBg(var1, var2, var3, var4);
       }
    }
 
-   public void func_230430_a_(MatrixStack var1, int var2, int var3, float var4) {
+   public void render(MatrixStack var1, int var2, int var3, float var4) {
       this.syncAfterReset();
-      super.func_230430_a_(var1, var2, var3, var4);
+      super.render(var1, var2, var3, var4);
    }
 
-   protected void func_230979_b_() {
+   protected void updateMessage() {
       if (this.mode == 0) {
-         this.func_238482_a_(new StringTextComponent("Size " + String.format(Locale.ROOT, "%.2fx", this.getScale())));
+         this.setMessage(new StringTextComponent("Size " + String.format(Locale.ROOT, "%.2fx", this.getScale())));
       } else if (this.mode == 13) {
-         this.func_238482_a_(new StringTextComponent("Reset All"));
+         this.setMessage(new StringTextComponent("Reset All"));
       } else if (this.mode == 10) {
-         this.func_238482_a_(new StringTextComponent("More Sliders"));
+         this.setMessage(new StringTextComponent("More Sliders"));
       } else if (this.mode == 11) {
-         this.func_238482_a_(new StringTextComponent("Third Person"));
+         this.setMessage(new StringTextComponent("Third Person"));
       } else if (this.mode == 12) {
-         this.func_238482_a_(new StringTextComponent("Rotation"));
+         this.setMessage(new StringTextComponent("Rotation"));
       } else if (this.isRotationMode()) {
-         this.func_238482_a_(new StringTextComponent(this.labelPrefix() + " " + String.format(Locale.ROOT, "%+.2f", this.getRotation())));
+         this.setMessage(new StringTextComponent(this.labelPrefix() + " " + String.format(Locale.ROOT, "%+.2f", this.getRotation())));
       } else if (this.isThirdPersonTranslationMode()) {
-         this.func_238482_a_(new StringTextComponent(this.labelPrefix() + " " + String.format(Locale.ROOT, "%+.2f", this.getThirdPersonTranslation())));
+         this.setMessage(new StringTextComponent(this.labelPrefix() + " " + String.format(Locale.ROOT, "%+.2f", this.getThirdPersonTranslation())));
       } else {
-         this.func_238482_a_(new StringTextComponent(this.labelPrefix() + " " + String.format(Locale.ROOT, "%+.2f", this.getTranslation())));
+         this.setMessage(new StringTextComponent(this.labelPrefix() + " " + String.format(Locale.ROOT, "%+.2f", this.getTranslation())));
       }
    }
 
-   protected void func_230972_a_() {
+   protected void applyValue() {
       if (this.mode == 0) {
          FirstPersonScaleSettings.setScale(this.skinId, this.getScale());
       } else if (this.isFirstPersonTranslationMode()) {
@@ -130,29 +130,29 @@ public final class FirstPersonScaleSlider extends AbstractSlider {
    }
 
    private boolean isMouseInside(double var1, double var3) {
-      return var1 >= (double)this.field_230690_l_
-         && var3 >= (double)this.field_230691_m_
-         && var1 < (double)(this.field_230690_l_ + this.field_230688_j_)
-         && var3 < (double)(this.field_230691_m_ + this.field_230689_k_);
+      return var1 >= (double)this.x
+         && var3 >= (double)this.y
+         && var1 < (double)(this.x + this.width)
+         && var3 < (double)(this.y + this.height);
    }
 
    private float getScale() {
-      float var1 = 0.25F + (float)this.field_230683_b_ * 3.75F;
+      float var1 = 0.25F + (float)this.value * 3.75F;
       return (float)Math.round(var1 * 20.0F) / 20.0F;
    }
 
    private float getTranslation() {
-      float var1 = -8.0F + (float)this.field_230683_b_ * 16.0F;
+      float var1 = -8.0F + (float)this.value * 16.0F;
       return (float)Math.round(var1 * 20.0F) / 20.0F;
    }
 
    private float getThirdPersonTranslation() {
-      float var1 = -0.3F + (float)this.field_230683_b_ * 0.6F;
+      float var1 = -0.3F + (float)this.value * 0.6F;
       return (float)Math.round(var1 * 100.0F) / 100.0F;
    }
 
    private float getRotation() {
-      float var1 = -10.0F + (float)this.field_230683_b_ * 20.0F;
+      float var1 = -10.0F + (float)this.value * 20.0F;
       return (float)Math.round(var1 * 4.0F) / 4.0F;
    }
 
@@ -168,9 +168,9 @@ public final class FirstPersonScaleSlider extends AbstractSlider {
 
    private void syncAfterReset() {
       if (this.seenResetGeneration != resetGeneration) {
-         this.field_230683_b_ = toSliderValue(this.skinId, this.mode);
+         this.value = toSliderValue(this.skinId, this.mode);
          this.seenResetGeneration = resetGeneration;
-         this.func_230979_b_();
+         this.updateMessage();
       }
    }
 

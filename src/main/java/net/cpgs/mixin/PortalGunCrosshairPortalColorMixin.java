@@ -90,15 +90,15 @@ public abstract class PortalGunCrosshairPortalColorMixin {
          float var12 = (float)(var11 >> 16 & 0xFF) / 255.0F;
          float var13 = (float)(var11 >> 8 & 0xFF) / 255.0F;
          float var14 = (float)(var11 & 0xFF) / 255.0F;
-         BufferBuilder var15 = Tessellator.func_178181_a().func_178180_c();
-         var15.func_181668_a(7, DefaultVertexFormats.field_227851_o_);
+         BufferBuilder var15 = Tessellator.getInstance().getBuilder();
+         var15.begin(7, DefaultVertexFormats.POSITION_COLOR_TEX);
          cpgs$vertex(var15, var0, var1, var4, var5, var12, var13, var14, var6, var9);
          cpgs$vertex(var15, var0, var2, var4, var5, var12, var13, var14, var7, var9);
          cpgs$vertex(var15, var0, var2, var3, var5, var12, var13, var14, var7, var8);
          cpgs$vertex(var15, var0, var1, var3, var5, var12, var13, var14, var6, var8);
-         var15.func_178977_d();
+         var15.end();
          RenderSystem.enableAlphaTest();
-         WorldVertexBufferUploader.func_181679_a(var15);
+         WorldVertexBufferUploader.end(var15);
          var10.cancel();
       }
    }
@@ -115,7 +115,7 @@ public abstract class PortalGunCrosshairPortalColorMixin {
 
    @Unique
    private static void cpgs$vertex(BufferBuilder var0, Matrix4f var1, int var2, int var3, int var4, float var5, float var6, float var7, float var8, float var9) {
-      IVertexBuilder var10 = var0.func_227888_a_(var1, (float)var2, (float)var3, (float)var4);
-      var10.func_227885_a_(var5, var6, var7, 1.0F).func_225583_a_(var8, var9).func_181675_d();
+      IVertexBuilder var10 = var0.vertex(var1, (float)var2, (float)var3, (float)var4);
+      var10.color(var5, var6, var7, 1.0F).uv(var8, var9).endVertex();
    }
 }

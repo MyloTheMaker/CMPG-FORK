@@ -109,19 +109,19 @@ public abstract class SkinSelectorScreenMixin extends Screen {
       at = {@At("RETURN")}
    )
    private void cpgs$addSearchField(CallbackInfo var1) {
-      int var2 = (this.field_230708_k_ - 328) / 2;
-      int var3 = (this.field_230709_l_ - 172) / 2;
-      this.cpgs$searchField = new TextFieldWidget(Minecraft.func_71410_x().field_71466_p, var2 + 8, var3 + 160, 189, 10, new StringTextComponent("Search"));
-      this.cpgs$searchField.func_146203_f(80);
-      this.cpgs$searchField.func_146180_a(this.cpgs$query);
+      int var2 = (this.width - 328) / 2;
+      int var3 = (this.height - 172) / 2;
+      this.cpgs$searchField = new TextFieldWidget(Minecraft.getInstance().font, var2 + 8, var3 + 160, 189, 10, new StringTextComponent("Search"));
+      this.cpgs$searchField.setMaxLength(80);
+      this.cpgs$searchField.setValue(this.cpgs$query);
       this.cpgs$updateSuggestion();
-      this.cpgs$searchField.func_212954_a(var1x -> {
+      this.cpgs$searchField.setResponder(var1x -> {
          this.cpgs$query = var1x == null ? "" : var1x;
          this.cpgs$updateSuggestion();
          this.scrollOffset = 0.0F;
          this.cpgs$initSkinList();
       });
-      this.func_230480_a_(this.cpgs$searchField);
+      this.addButton(this.cpgs$searchField);
       this.cpgs$loadFavorites();
       FeaturedSkinCatalog.ensureLoaded();
       this.cpgs$featuredVersion = FeaturedSkinCatalog.version();
@@ -144,13 +144,13 @@ public abstract class SkinSelectorScreenMixin extends Screen {
       this.cpgs$favoriteButton = new Button(var2 + 218, var3 + 113, 20, 20, new StringTextComponent("♡"), var1x -> this.cpgs$toggleFavorite());
       this.cpgs$defaultButton = new Button(var2, var3 + 173, 99, 20, new StringTextComponent("Default"), var1x -> this.cpgs$selectDefaultSkin());
       this.cpgs$templateButton = new Button(var2 + 240, var9, 88, 16, new StringTextComponent("Gun Template"), var1x -> this.cpgs$downloadTemplate());
-      this.func_230480_a_(this.cpgs$templateButton);
-      this.func_230480_a_(this.cpgs$allTabButton);
-      this.func_230480_a_(this.cpgs$featuredTabButton);
-      this.func_230480_a_(this.cpgs$modelsTabButton);
-      this.func_230480_a_(this.cpgs$favoritesTabButton);
-      this.func_230480_a_(this.cpgs$favoriteButton);
-      this.func_230480_a_(this.cpgs$defaultButton);
+      this.addButton(this.cpgs$templateButton);
+      this.addButton(this.cpgs$allTabButton);
+      this.addButton(this.cpgs$featuredTabButton);
+      this.addButton(this.cpgs$modelsTabButton);
+      this.addButton(this.cpgs$favoritesTabButton);
+      this.addButton(this.cpgs$favoriteButton);
+      this.addButton(this.cpgs$defaultButton);
       this.cpgs$updateButtons();
    }
 
@@ -167,35 +167,35 @@ public abstract class SkinSelectorScreenMixin extends Screen {
       }
 
       if (this.cpgs$searchField != null) {
-         this.cpgs$searchField.func_230430_a_(var1, var2, var3, var4);
+         this.cpgs$searchField.render(var1, var2, var3, var4);
       }
 
       if (this.cpgs$allTabButton != null) {
-         this.cpgs$allTabButton.func_230430_a_(var1, var2, var3, var4);
+         this.cpgs$allTabButton.render(var1, var2, var3, var4);
       }
 
       if (this.cpgs$featuredTabButton != null) {
-         this.cpgs$featuredTabButton.func_230430_a_(var1, var2, var3, var4);
+         this.cpgs$featuredTabButton.render(var1, var2, var3, var4);
       }
 
       if (this.cpgs$modelsTabButton != null) {
-         this.cpgs$modelsTabButton.func_230430_a_(var1, var2, var3, var4);
+         this.cpgs$modelsTabButton.render(var1, var2, var3, var4);
       }
 
       if (this.cpgs$favoritesTabButton != null) {
-         this.cpgs$favoritesTabButton.func_230430_a_(var1, var2, var3, var4);
+         this.cpgs$favoritesTabButton.render(var1, var2, var3, var4);
       }
 
       if (this.cpgs$favoriteButton != null) {
-         this.cpgs$favoriteButton.func_230430_a_(var1, var2, var3, var4);
+         this.cpgs$favoriteButton.render(var1, var2, var3, var4);
       }
 
       if (this.cpgs$defaultButton != null) {
-         this.cpgs$defaultButton.func_230430_a_(var1, var2, var3, var4);
+         this.cpgs$defaultButton.render(var1, var2, var3, var4);
       }
 
       if (this.cpgs$templateButton != null) {
-         this.cpgs$templateButton.func_230430_a_(var1, var2, var3, var4);
+         this.cpgs$templateButton.render(var1, var2, var3, var4);
       }
    }
 
@@ -206,8 +206,8 @@ public abstract class SkinSelectorScreenMixin extends Screen {
    )
    private void cpgs$mouseClicked(double var1, double var3, int var5, CallbackInfoReturnable<Boolean> var6) {
       if (this.cpgs$searchField != null) {
-         if (!this.cpgs$searchField.func_231047_b_(var1, var3)) {
-            this.cpgs$searchField.func_146195_b(false);
+         if (!this.cpgs$searchField.isMouseOver(var1, var3)) {
+            this.cpgs$searchField.setFocus(false);
             if (!this.cpgs$clickButton(this.cpgs$allTabButton, var1, var3, var5, var6)
                && !this.cpgs$clickButton(this.cpgs$featuredTabButton, var1, var3, var5, var6)
                && !this.cpgs$clickButton(this.cpgs$modelsTabButton, var1, var3, var5, var6)
@@ -218,9 +218,9 @@ public abstract class SkinSelectorScreenMixin extends Screen {
                }
             }
          } else {
-            boolean var7 = this.cpgs$searchField.func_231044_a_(var1, var3, var5);
-            this.func_231035_a_(this.cpgs$searchField);
-            this.cpgs$searchField.func_146195_b(true);
+            boolean var7 = this.cpgs$searchField.mouseClicked(var1, var3, var5);
+            this.setFocused(this.cpgs$searchField);
+            this.cpgs$searchField.setFocus(true);
             var6.setReturnValue(var7 || var5 == 0);
          }
       }
@@ -232,14 +232,14 @@ public abstract class SkinSelectorScreenMixin extends Screen {
       cancellable = true
    )
    private void cpgs$keyPressed(int var1, int var2, int var3, CallbackInfoReturnable<Boolean> var4) {
-      if (this.cpgs$searchField != null && this.cpgs$searchField.func_212955_f()) {
+      if (this.cpgs$searchField != null && this.cpgs$searchField.canConsumeInput()) {
          if (var1 == 256) {
-            this.cpgs$searchField.func_146195_b(false);
+            this.cpgs$searchField.setFocus(false);
             var4.setReturnValue(Boolean.TRUE);
             return;
          }
 
-         var4.setReturnValue(this.cpgs$searchField.func_231046_a_(var1, var2, var3));
+         var4.setReturnValue(this.cpgs$searchField.keyPressed(var1, var2, var3));
       }
    }
 
@@ -249,8 +249,8 @@ public abstract class SkinSelectorScreenMixin extends Screen {
       cancellable = true
    )
    private void cpgs$charTyped(char var1, int var2, CallbackInfoReturnable<Boolean> var3) {
-      if (this.cpgs$searchField != null && this.cpgs$searchField.func_212955_f()) {
-         var3.setReturnValue(this.cpgs$searchField.func_231042_a_(var1, var2));
+      if (this.cpgs$searchField != null && this.cpgs$searchField.canConsumeInput()) {
+         var3.setReturnValue(this.cpgs$searchField.charTyped(var1, var2));
       }
    }
 
@@ -265,7 +265,7 @@ public abstract class SkinSelectorScreenMixin extends Screen {
          SelectorSelectionHelper.syncCurrentSelection(this);
          this.cpgs$updateButtons();
       } else {
-         this.func_231039_at__().removeIf(var0 -> var0 instanceof SkinEntryWidget);
+         this.children().removeIf(var0 -> var0 instanceof SkinEntryWidget);
          this.skinEntryList.clear();
          int var3 = 0;
 
@@ -280,7 +280,7 @@ public abstract class SkinSelectorScreenMixin extends Screen {
                   this.listRegion.x, this.listRegion.y + 30 * var3++, this.listRegion.width, 30, (SkinSelectorScreen)this, this.skinPreviewWidget, var5
                );
                this.skinEntryList.add(var6);
-               this.func_230481_d_(var6);
+               this.addWidget(var6);
             }
          }
 
@@ -316,17 +316,17 @@ public abstract class SkinSelectorScreenMixin extends Screen {
       if (CustomGunFolder.saveTemplate()) {
          CustomGunFolder.syncInGame();
          this.cpgs$selectTab(false, false, false);
-         this.cpgs$searchField.func_146180_a(CustomGunFolder.TEMPLATE_SKIN);
-         this.cpgs$templateButton.func_238482_a_(new StringTextComponent("Saved!"));
+         this.cpgs$searchField.setValue(CustomGunFolder.TEMPLATE_SKIN);
+         this.cpgs$templateButton.setMessage(new StringTextComponent("Saved!"));
          CustomGunFolder.open();
       } else {
-         this.cpgs$templateButton.func_238482_a_(new StringTextComponent("Save failed"));
+         this.cpgs$templateButton.setMessage(new StringTextComponent("Save failed"));
       }
    }
 
    @Unique
    private boolean cpgs$clickButton(Button var1, double var2, double var4, int var6, CallbackInfoReturnable<Boolean> var7) {
-      if (var1 != null && var1.func_231044_a_(var2, var4, var6)) {
+      if (var1 != null && var1.mouseClicked(var2, var4, var6)) {
          var7.setReturnValue(Boolean.TRUE);
          return true;
       } else {
@@ -354,7 +354,7 @@ public abstract class SkinSelectorScreenMixin extends Screen {
    @Unique
    private void cpgs$updateSuggestion() {
       if (this.cpgs$searchField != null) {
-         this.cpgs$searchField.func_195612_c(this.cpgs$query != null && !this.cpgs$query.isEmpty() ? "" : "Search");
+         this.cpgs$searchField.setSuggestion(this.cpgs$query != null && !this.cpgs$query.isEmpty() ? "" : "Search");
       }
    }
 
@@ -362,7 +362,7 @@ public abstract class SkinSelectorScreenMixin extends Screen {
    private void cpgs$clearSearch() {
       this.cpgs$query = "";
       if (this.cpgs$searchField != null) {
-         this.cpgs$searchField.func_146180_a("");
+         this.cpgs$searchField.setValue("");
       }
 
       this.cpgs$updateSuggestion();
@@ -413,28 +413,28 @@ public abstract class SkinSelectorScreenMixin extends Screen {
    @Unique
    private void cpgs$updateButtons() {
       if (this.cpgs$allTabButton != null) {
-         this.cpgs$allTabButton.func_238482_a_(new StringTextComponent("All"));
+         this.cpgs$allTabButton.setMessage(new StringTextComponent("All"));
       }
 
       if (this.cpgs$featuredTabButton != null) {
-         this.cpgs$featuredTabButton.func_238482_a_(new StringTextComponent("Featured"));
+         this.cpgs$featuredTabButton.setMessage(new StringTextComponent("Featured"));
       }
 
       if (this.cpgs$modelsTabButton != null) {
-         this.cpgs$modelsTabButton.func_238482_a_(new StringTextComponent("Models"));
+         this.cpgs$modelsTabButton.setMessage(new StringTextComponent("Models"));
       }
 
       if (this.cpgs$favoritesTabButton != null) {
-         this.cpgs$favoritesTabButton.func_238482_a_(new StringTextComponent("Favorites"));
+         this.cpgs$favoritesTabButton.setMessage(new StringTextComponent("Favorites"));
       }
 
       if (this.cpgs$favoriteButton != null) {
          boolean var1 = this.selectedSkin != null && this.selectedSkin.getSkin() != null;
-         this.cpgs$favoriteButton.field_230693_o_ = var1;
+         this.cpgs$favoriteButton.active = var1;
          if (var1 && this.cpgs$favorites.contains(this.selectedSkin.getSkin().skin_id)) {
-            this.cpgs$favoriteButton.func_238482_a_(new StringTextComponent("♥"));
+            this.cpgs$favoriteButton.setMessage(new StringTextComponent("♥"));
          } else {
-            this.cpgs$favoriteButton.func_238482_a_(new StringTextComponent("♡"));
+            this.cpgs$favoriteButton.setMessage(new StringTextComponent("♡"));
          }
       }
    }
@@ -474,7 +474,7 @@ public abstract class SkinSelectorScreenMixin extends Screen {
 
    @Unique
    private File cpgs$favoritesFile() {
-      return new File(new File(Minecraft.func_71410_x().field_71412_D, "portalmod"), "skin_search_favorites.txt");
+      return new File(new File(Minecraft.getInstance().gameDirectory, "portalmod"), "skin_search_favorites.txt");
    }
 
    @Unique

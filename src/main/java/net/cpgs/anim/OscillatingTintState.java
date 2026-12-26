@@ -159,7 +159,7 @@ public final class OscillatingTintState {
    }
 
    private static File file() {
-      return new File(new File(Minecraft.func_71410_x().field_71412_D, "portalmod"), "animated_skin_tints.properties");
+      return new File(new File(Minecraft.getInstance().gameDirectory, "portalmod"), "animated_skin_tints.properties");
    }
 
    private static Colour lerp(int var0, int var1, float var2) {

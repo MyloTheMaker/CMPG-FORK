@@ -51,22 +51,22 @@ public abstract class SkinSelectorTintCycleMixin extends Screen {
       remap = true
    )
    private void cpgs$initEndPicker(CallbackInfo var1) {
-      int var2 = (this.field_230708_k_ - 328) / 2;
-      int var3 = (this.field_230709_l_ - 172) / 2;
+      int var2 = (this.width - 328) / 2;
+      int var3 = (this.height - 172) / 2;
       this.cpgs$endColorPicker = new ColorPickerWidget(var2 + 333, var3 + 113, 75, 57);
-      this.cpgs$cycleSpeedField = new TextFieldWidget(this.field_230712_o_, var2 + 333, var3 + 45, 75, 14, new StringTextComponent("Cycle Speed"));
-      this.cpgs$cycleSpeedField.func_146203_f(8);
-      this.cpgs$cycleSpeedField.func_200675_a(SkinSelectorTintCycleMixin::cpgs$isCycleSpeedText);
-      this.cpgs$cycleSpeedField.func_146180_a(OscillatingTintState.getCycleSecondsText());
-      this.cpgs$cycleSpeedField.func_212954_a(var0 -> {
+      this.cpgs$cycleSpeedField = new TextFieldWidget(this.font, var2 + 333, var3 + 45, 75, 14, new StringTextComponent("Cycle Speed"));
+      this.cpgs$cycleSpeedField.setMaxLength(8);
+      this.cpgs$cycleSpeedField.setFilter(SkinSelectorTintCycleMixin::cpgs$isCycleSpeedText);
+      this.cpgs$cycleSpeedField.setValue(OscillatingTintState.getCycleSecondsText());
+      this.cpgs$cycleSpeedField.setResponder(var0 -> {
          OscillatingTintState.setCycleSecondsFromText(var0);
          OscillatingTintState.save();
       });
-      this.func_230480_a_(this.cpgs$cycleSpeedField);
-      this.cpgs$startHexField = new TextFieldWidget(this.field_230712_o_, var2 + 222, var3 + 196, 75, 14, new StringTextComponent("Start Hex Code"));
-      this.cpgs$startHexField.func_146203_f(7);
-      this.cpgs$startHexField.func_200675_a(SkinSelectorTintCycleMixin::cpgs$isHexText);
-      this.cpgs$startHexField.func_212954_a(var1x -> {
+      this.addButton(this.cpgs$cycleSpeedField);
+      this.cpgs$startHexField = new TextFieldWidget(this.font, var2 + 222, var3 + 196, 75, 14, new StringTextComponent("Start Hex Code"));
+      this.cpgs$startHexField.setMaxLength(7);
+      this.cpgs$startHexField.setFilter(SkinSelectorTintCycleMixin::cpgs$isHexText);
+      this.cpgs$startHexField.setResponder(var1x -> {
          if (this.cpgs$selectedSkinTintable() && this.colorPickerWidget != null) {
             Colour var2x = cpgs$parseHexColour(var1x);
             if (var2x != null) {
@@ -76,11 +76,11 @@ public abstract class SkinSelectorTintCycleMixin extends Screen {
             }
          }
       });
-      this.func_230480_a_(this.cpgs$startHexField);
-      this.cpgs$endHexField = new TextFieldWidget(this.field_230712_o_, var2 + 337, var3 + 196, 75, 14, new StringTextComponent("End Hex Code"));
-      this.cpgs$endHexField.func_146203_f(7);
-      this.cpgs$endHexField.func_200675_a(SkinSelectorTintCycleMixin::cpgs$isHexText);
-      this.cpgs$endHexField.func_212954_a(var1x -> {
+      this.addButton(this.cpgs$startHexField);
+      this.cpgs$endHexField = new TextFieldWidget(this.font, var2 + 337, var3 + 196, 75, 14, new StringTextComponent("End Hex Code"));
+      this.cpgs$endHexField.setMaxLength(7);
+      this.cpgs$endHexField.setFilter(SkinSelectorTintCycleMixin::cpgs$isHexText);
+      this.cpgs$endHexField.setResponder(var1x -> {
          if (this.cpgs$selectedSkinTintable() && this.cpgs$endColorPicker != null) {
             Colour var2x = cpgs$parseHexColour(var1x);
             if (var2x != null) {
@@ -90,7 +90,7 @@ public abstract class SkinSelectorTintCycleMixin extends Screen {
             }
          }
       });
-      this.func_230480_a_(this.cpgs$endHexField);
+      this.addButton(this.cpgs$endHexField);
       this.cpgs$sameColorButton = new Button(var2 + 333, var3 + 72, 75, 20, new StringTextComponent("Same Color"), var1x -> {
          if (this.cpgs$selectedSkinTintable() && this.colorPickerWidget != null && this.cpgs$endColorPicker != null) {
             this.cpgs$setPickerColor(this.cpgs$endColorPicker, this.colorPickerWidget.getTint());
@@ -112,27 +112,27 @@ public abstract class SkinSelectorTintCycleMixin extends Screen {
       boolean var6 = this.cpgs$selectedSkinTintable();
       this.cpgs$setTintControlsVisible(var6);
       if (var6 && this.cpgs$endColorPicker != null) {
-         int var7 = (this.field_230708_k_ - 328) / 2;
-         int var8 = (this.field_230709_l_ - 172) / 2;
-         this.field_230712_o_.func_238405_a_(var1, "Cycle Speed", (float)(var7 + 340), (float)(var8 + 33), 16777215);
+         int var7 = (this.width - 328) / 2;
+         int var8 = (this.height - 172) / 2;
+         this.font.drawShadow(var1, "Cycle Speed", (float)(var7 + 340), (float)(var8 + 33), 16777215);
          if (this.cpgs$cycleSpeedField != null) {
-            this.cpgs$cycleSpeedField.func_230430_a_(var1, var2, var3, var4);
+            this.cpgs$cycleSpeedField.render(var1, var2, var3, var4);
          }
 
          if (this.cpgs$sameColorButton != null) {
-            this.cpgs$sameColorButton.func_230430_a_(var1, var2, var3, var4);
+            this.cpgs$sameColorButton.render(var1, var2, var3, var4);
          }
 
-         this.cpgs$endColorPicker.func_230430_a_(var1, var2, var3, var4);
-         this.field_230712_o_.func_238405_a_(var1, "Start Color", (float)(var7 + 220), (float)(var8 + 174), 16777215);
-         this.field_230712_o_.func_238405_a_(var1, "End Color", (float)(var7 + 338), (float)(var8 + 174), 16777215);
+         this.cpgs$endColorPicker.render(var1, var2, var3, var4);
+         this.font.drawShadow(var1, "Start Color", (float)(var7 + 220), (float)(var8 + 174), 16777215);
+         this.font.drawShadow(var1, "End Color", (float)(var7 + 338), (float)(var8 + 174), 16777215);
          this.cpgs$syncHexFieldsFromPickers();
          if (this.cpgs$startHexField != null) {
-            this.cpgs$startHexField.func_230430_a_(var1, var2, var3, var4);
+            this.cpgs$startHexField.render(var1, var2, var3, var4);
          }
 
          if (this.cpgs$endHexField != null) {
-            this.cpgs$endHexField.func_230430_a_(var1, var2, var3, var4);
+            this.cpgs$endHexField.render(var1, var2, var3, var4);
          }
 
          this.cpgs$pushSelectedColors();
@@ -158,32 +158,32 @@ public abstract class SkinSelectorTintCycleMixin extends Screen {
    )
    private void cpgs$mouseClicked(double var1, double var3, int var5, CallbackInfoReturnable<Boolean> var6) {
       if (this.cpgs$cycleSpeedField != null) {
-         this.cpgs$cycleSpeedField.func_146195_b(false);
+         this.cpgs$cycleSpeedField.setFocus(false);
       }
 
       if (this.cpgs$startHexField != null) {
-         this.cpgs$startHexField.func_146195_b(false);
+         this.cpgs$startHexField.setFocus(false);
       }
 
       if (this.cpgs$endHexField != null) {
-         this.cpgs$endHexField.func_146195_b(false);
+         this.cpgs$endHexField.setFocus(false);
       }
 
-      if (this.cpgs$selectedSkinTintable() && this.cpgs$cycleSpeedField != null && this.cpgs$cycleSpeedField.func_231044_a_(var1, var3, var5)) {
-         this.cpgs$cycleSpeedField.func_146195_b(true);
-         this.func_231035_a_(this.cpgs$cycleSpeedField);
+      if (this.cpgs$selectedSkinTintable() && this.cpgs$cycleSpeedField != null && this.cpgs$cycleSpeedField.mouseClicked(var1, var3, var5)) {
+         this.cpgs$cycleSpeedField.setFocus(true);
+         this.setFocused(this.cpgs$cycleSpeedField);
          var6.setReturnValue(true);
-      } else if (this.cpgs$selectedSkinTintable() && this.cpgs$startHexField != null && this.cpgs$startHexField.func_231044_a_(var1, var3, var5)) {
-         this.cpgs$startHexField.func_146195_b(true);
-         this.func_231035_a_(this.cpgs$startHexField);
+      } else if (this.cpgs$selectedSkinTintable() && this.cpgs$startHexField != null && this.cpgs$startHexField.mouseClicked(var1, var3, var5)) {
+         this.cpgs$startHexField.setFocus(true);
+         this.setFocused(this.cpgs$startHexField);
          var6.setReturnValue(true);
-      } else if (this.cpgs$selectedSkinTintable() && this.cpgs$endHexField != null && this.cpgs$endHexField.func_231044_a_(var1, var3, var5)) {
-         this.cpgs$endHexField.func_146195_b(true);
-         this.func_231035_a_(this.cpgs$endHexField);
+      } else if (this.cpgs$selectedSkinTintable() && this.cpgs$endHexField != null && this.cpgs$endHexField.mouseClicked(var1, var3, var5)) {
+         this.cpgs$endHexField.setFocus(true);
+         this.setFocused(this.cpgs$endHexField);
          var6.setReturnValue(true);
-      } else if (this.cpgs$selectedSkinTintable() && this.cpgs$sameColorButton != null && this.cpgs$sameColorButton.func_231044_a_(var1, var3, var5)) {
+      } else if (this.cpgs$selectedSkinTintable() && this.cpgs$sameColorButton != null && this.cpgs$sameColorButton.mouseClicked(var1, var3, var5)) {
          var6.setReturnValue(true);
-      } else if (this.cpgs$selectedSkinTintable() && this.cpgs$endColorPicker != null && this.cpgs$endColorPicker.func_231044_a_(var1, var3, var5)) {
+      } else if (this.cpgs$selectedSkinTintable() && this.cpgs$endColorPicker != null && this.cpgs$endColorPicker.mouseClicked(var1, var3, var5)) {
          var6.setReturnValue(true);
       }
    }
@@ -195,12 +195,12 @@ public abstract class SkinSelectorTintCycleMixin extends Screen {
       remap = true
    )
    private void cpgs$keyPressed(int var1, int var2, int var3, CallbackInfoReturnable<Boolean> var4) {
-      if (this.cpgs$selectedSkinTintable() && this.cpgs$cycleSpeedField != null && this.cpgs$cycleSpeedField.func_212955_f()) {
-         var4.setReturnValue(this.cpgs$cycleSpeedField.func_231046_a_(var1, var2, var3));
-      } else if (this.cpgs$selectedSkinTintable() && this.cpgs$startHexField != null && this.cpgs$startHexField.func_212955_f()) {
-         var4.setReturnValue(this.cpgs$startHexField.func_231046_a_(var1, var2, var3));
-      } else if (this.cpgs$selectedSkinTintable() && this.cpgs$endHexField != null && this.cpgs$endHexField.func_212955_f()) {
-         var4.setReturnValue(this.cpgs$endHexField.func_231046_a_(var1, var2, var3));
+      if (this.cpgs$selectedSkinTintable() && this.cpgs$cycleSpeedField != null && this.cpgs$cycleSpeedField.canConsumeInput()) {
+         var4.setReturnValue(this.cpgs$cycleSpeedField.keyPressed(var1, var2, var3));
+      } else if (this.cpgs$selectedSkinTintable() && this.cpgs$startHexField != null && this.cpgs$startHexField.canConsumeInput()) {
+         var4.setReturnValue(this.cpgs$startHexField.keyPressed(var1, var2, var3));
+      } else if (this.cpgs$selectedSkinTintable() && this.cpgs$endHexField != null && this.cpgs$endHexField.canConsumeInput()) {
+         var4.setReturnValue(this.cpgs$endHexField.keyPressed(var1, var2, var3));
       }
    }
 
@@ -211,12 +211,12 @@ public abstract class SkinSelectorTintCycleMixin extends Screen {
       remap = true
    )
    private void cpgs$charTyped(char var1, int var2, CallbackInfoReturnable<Boolean> var3) {
-      if (this.cpgs$selectedSkinTintable() && this.cpgs$cycleSpeedField != null && this.cpgs$cycleSpeedField.func_212955_f()) {
-         var3.setReturnValue(this.cpgs$cycleSpeedField.func_231042_a_(var1, var2));
-      } else if (this.cpgs$selectedSkinTintable() && this.cpgs$startHexField != null && this.cpgs$startHexField.func_212955_f()) {
-         var3.setReturnValue(this.cpgs$startHexField.func_231042_a_(var1, var2));
-      } else if (this.cpgs$selectedSkinTintable() && this.cpgs$endHexField != null && this.cpgs$endHexField.func_212955_f()) {
-         var3.setReturnValue(this.cpgs$endHexField.func_231042_a_(var1, var2));
+      if (this.cpgs$selectedSkinTintable() && this.cpgs$cycleSpeedField != null && this.cpgs$cycleSpeedField.canConsumeInput()) {
+         var3.setReturnValue(this.cpgs$cycleSpeedField.charTyped(var1, var2));
+      } else if (this.cpgs$selectedSkinTintable() && this.cpgs$startHexField != null && this.cpgs$startHexField.canConsumeInput()) {
+         var3.setReturnValue(this.cpgs$startHexField.charTyped(var1, var2));
+      } else if (this.cpgs$selectedSkinTintable() && this.cpgs$endHexField != null && this.cpgs$endHexField.canConsumeInput()) {
+         var3.setReturnValue(this.cpgs$endHexField.charTyped(var1, var2));
       }
    }
 
@@ -241,7 +241,7 @@ public abstract class SkinSelectorTintCycleMixin extends Screen {
    )
    private void cpgs$mouseDragged(double var1, double var3, CallbackInfo var5) {
       if (this.cpgs$selectedSkinTintable() && this.cpgs$endColorPicker != null) {
-         this.cpgs$endColorPicker.func_212927_b(var1, var3);
+         this.cpgs$endColorPicker.mouseMoved(var1, var3);
          this.cpgs$pushSelectedColors();
          this.cpgs$syncHexFieldsFromPickers();
       }
@@ -263,49 +263,49 @@ public abstract class SkinSelectorTintCycleMixin extends Screen {
    @Unique
    private void cpgs$setTintControlsVisible(boolean var1) {
       if (this.cpgs$cycleSpeedField != null) {
-         this.cpgs$cycleSpeedField.field_230693_o_ = var1;
-         this.cpgs$cycleSpeedField.field_230694_p_ = var1;
+         this.cpgs$cycleSpeedField.active = var1;
+         this.cpgs$cycleSpeedField.visible = var1;
          if (!var1) {
-            this.cpgs$cycleSpeedField.func_146195_b(false);
+            this.cpgs$cycleSpeedField.setFocus(false);
          }
       }
 
       if (this.cpgs$startHexField != null) {
-         this.cpgs$startHexField.field_230693_o_ = var1;
-         this.cpgs$startHexField.field_230694_p_ = var1;
+         this.cpgs$startHexField.active = var1;
+         this.cpgs$startHexField.visible = var1;
          if (!var1) {
-            this.cpgs$startHexField.func_146195_b(false);
+            this.cpgs$startHexField.setFocus(false);
          }
       }
 
       if (this.cpgs$endHexField != null) {
-         this.cpgs$endHexField.field_230693_o_ = var1;
-         this.cpgs$endHexField.field_230694_p_ = var1;
+         this.cpgs$endHexField.active = var1;
+         this.cpgs$endHexField.visible = var1;
          if (!var1) {
-            this.cpgs$endHexField.func_146195_b(false);
+            this.cpgs$endHexField.setFocus(false);
          }
       }
 
       if (this.cpgs$sameColorButton != null) {
-         this.cpgs$sameColorButton.field_230693_o_ = var1;
-         this.cpgs$sameColorButton.field_230694_p_ = var1;
+         this.cpgs$sameColorButton.active = var1;
+         this.cpgs$sameColorButton.visible = var1;
       }
    }
 
    @Unique
    private void cpgs$syncHexFieldsFromPickers() {
       if (this.cpgs$selectedSkinTintable()) {
-         if (this.colorPickerWidget != null && this.cpgs$startHexField != null && !this.cpgs$startHexField.func_212955_f()) {
+         if (this.colorPickerWidget != null && this.cpgs$startHexField != null && !this.cpgs$startHexField.canConsumeInput()) {
             String var1 = cpgs$toHexText(this.colorPickerWidget.getTint());
-            if (!var1.equals(this.cpgs$startHexField.func_146179_b())) {
-               this.cpgs$startHexField.func_146180_a(var1);
+            if (!var1.equals(this.cpgs$startHexField.getValue())) {
+               this.cpgs$startHexField.setValue(var1);
             }
          }
 
-         if (this.cpgs$endColorPicker != null && this.cpgs$endHexField != null && !this.cpgs$endHexField.func_212955_f()) {
+         if (this.cpgs$endColorPicker != null && this.cpgs$endHexField != null && !this.cpgs$endHexField.canConsumeInput()) {
             String var2 = cpgs$toHexText(this.cpgs$endColorPicker.getTint());
-            if (!var2.equals(this.cpgs$endHexField.func_146179_b())) {
-               this.cpgs$endHexField.func_146180_a(var2);
+            if (!var2.equals(this.cpgs$endHexField.getValue())) {
+               this.cpgs$endHexField.setValue(var2);
             }
          }
       }

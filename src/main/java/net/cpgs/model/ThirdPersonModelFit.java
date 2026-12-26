@@ -29,13 +29,13 @@ final class ThirdPersonModelFit {
          boolean var9 = var4.scale < 0.999F;
          if (var8 || var9) {
             if (var8) {
-               var1.func_227861_a_((double)var5, (double)var6, (double)var7);
+               var1.translate((double)var5, (double)var6, (double)var7);
             }
 
             if (var9) {
-               var1.func_227861_a_((double)var4.centerX, (double)var4.centerY, (double)var4.centerZ);
-               var1.func_227862_a_(var4.scale, var4.scale, var4.scale);
-               var1.func_227861_a_((double)(-var4.centerX), (double)(-var4.centerY), (double)(-var4.centerZ));
+               var1.translate((double)var4.centerX, (double)var4.centerY, (double)var4.centerZ);
+               var1.scale(var4.scale, var4.scale, var4.scale);
+               var1.translate((double)(-var4.centerX), (double)(-var4.centerY), (double)(-var4.centerZ));
             }
          }
       }

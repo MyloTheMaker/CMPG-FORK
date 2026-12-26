@@ -78,7 +78,7 @@ public final class CustomGunFolder {
    /** Same as {@link #sync} while the game is running. Changed models, animations and textures reload by themselves. */
    public static void syncInGame() {
       ClientSkinManager manager = ClientSkinManager.getInstance();
-      if (sync(Minecraft.func_71410_x().field_71412_D.toPath(), manager.getSkinsFolder().toPath())) {
+      if (sync(Minecraft.getInstance().gameDirectory.toPath(), manager.getSkinsFolder().toPath())) {
          try {
             Method load = SkinManager.class.getDeclaredMethod("loadSkinCatalog");
             Method upload = ClientSkinManager.class.getDeclaredMethod("uploadAllSkins", boolean.class);
@@ -94,7 +94,7 @@ public final class CustomGunFolder {
 
    /** Saves the template that comes with the mod. An existing copy is kept, because the player may have edited it. */
    public static boolean saveTemplate() {
-      Path target = Minecraft.func_71410_x().field_71412_D.toPath().resolve(FOLDER).resolve(TEMPLATE_SKIN);
+      Path target = Minecraft.getInstance().gameDirectory.toPath().resolve(FOLDER).resolve(TEMPLATE_SKIN);
       if (Files.isRegularFile(target.resolve(CATALOG))) {
          return true;
       }
@@ -114,7 +114,7 @@ public final class CustomGunFolder {
    }
 
    public static void open() {
-      Util.func_110647_a().func_195641_a(Minecraft.func_71410_x().field_71412_D.toPath().resolve(FOLDER).toFile());
+      Util.getPlatform().openFile(Minecraft.getInstance().gameDirectory.toPath().resolve(FOLDER).toFile());
    }
 
    private static void syncFolder(Path pack, Path cache, JsonArray guns) throws IOException {
