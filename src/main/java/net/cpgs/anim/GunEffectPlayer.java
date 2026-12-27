@@ -41,6 +41,7 @@ public final class GunEffectPlayer {
       Map<GunAction, GunAnimation> animations = CustomModelManager.getAnimations(skin);
       int lastPortal = gun.hasTag() ? gun.getTag().getInt("LastPortal") : 0;
       state.playEffects(animations, lastPortal, before, now, effect -> play(effect, player, local, skin));
+      GunToggles.playEffects(CustomModelManager.getToggles(skin), skin, local ? null : player.getUUID(), before, now, effect -> play(effect, player, local, skin));
    }
 
    private static void play(GunEffect effect, PlayerEntity player, boolean local, String skin) {

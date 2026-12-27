@@ -6,6 +6,8 @@ import java.util.List;
 import java.util.Map;
 import java.util.UUID;
 import net.cpgs.model.CustomModelManager;
+import net.cpgs.relay.RelaySkinSync;
+import net.cpgs.ui.GunToggleScreen;
 import net.minecraft.client.Minecraft;
 import net.minecraft.client.entity.player.AbstractClientPlayerEntity;
 import net.minecraft.client.settings.KeyBinding;
@@ -13,6 +15,7 @@ import net.minecraft.entity.player.PlayerEntity;
 import net.minecraft.item.ItemStack;
 import net.minecraft.util.SoundEvent;
 import net.minecraft.util.math.vector.Vector3d;
+import net.minecraft.util.text.TranslationTextComponent;
 import net.minecraftforge.api.distmarker.Dist;
 import net.minecraftforge.event.TickEvent;
 import net.minecraftforge.event.entity.living.LivingEvent;
@@ -33,6 +36,7 @@ import net.portalmod.core.init.SoundInit;
 public final class GunStateTracker {
    private static final String KEY_CATEGORY = "key.category.portalmod";
    private static final KeyBinding INSPECT_KEY = new KeyBinding("key.customizableportalgunskins.inspect", 86, KEY_CATEGORY);
+   public static final KeyBinding TOGGLES_KEY = new KeyBinding("key.customizableportalgunskins.toggles", 66, KEY_CATEGORY);
    private static final Map<UUID, Tracked> PLAYERS = new HashMap<>();
    private static final List<Shot> SHOTS = new ArrayList<>();
    private static Object level;
@@ -98,6 +102,25 @@ public final class GunStateTracker {
       }
    }
 
+   private static void checkToggles(Minecraft minecraft) {
+      String skin = ClientSkinManager.getInstance().getSelectedSkinForPlayer(null);
+      List<GunToggle> toggles = CustomModelManager.getToggles(skin);
+      RelaySkinSync.setLocalToggles(skin, toggles.isEmpty() ? null : GunToggles.mask(skin, toggles));
+      boolean pressed = false;
+
+      while (TOGGLES_KEY.consumeClick()) {
+         pressed = true;
+      }
+
+      if (pressed && minecraft.screen == null && !heldGun(minecraft.player).isEmpty()) {
+         if (toggles.isEmpty()) {
+            minecraft.player.displayClientMessage(new TranslationTextComponent("message.customizableportalgunskins.no_toggles"), true);
+         } else {
+            minecraft.setScreen(new GunToggleScreen(skin));
+         }
+      }
+   }
+
    // ------------------------------------------------------------------ everybody
 
    @SubscribeEvent
@@ -128,6 +151,7 @@ public final class GunStateTracker {
       PLAYERS.keySet().retainAll(present);
       SHOTS.removeIf(shot -> now - shot.time > 8000L);
       checkInspectKey(minecraft, now);
+      checkToggles(minecraft);
    }
 
    /** Called for every positioned sound the server sends. */
@@ -382,7 +406,10 @@ public final class GunStateTracker {
 
       @SubscribeEvent
       public static void onClientSetup(FMLClientSetupEvent event) {
-         event.enqueueWork(() -> ClientRegistry.registerKeyBinding(INSPECT_KEY));
+         event.enqueueWork(() -> {
+            ClientRegistry.registerKeyBinding(INSPECT_KEY);
+            ClientRegistry.registerKeyBinding(TOGGLES_KEY);
+         });
       }
    }
 }

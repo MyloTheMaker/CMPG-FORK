@@ -27,6 +27,7 @@ The animator (`index.html`) saves one zip per gun, named `<name>-<id>.zip`.
   "sounds": ["zap"],
   "particles": true,
   "animations": [{"name": "shoot", "length": 0.7, "loop": "once"}],
+  "toggles": ["flip_panels"],
   "files": {
     "model": "models/k3v9x0q7ab.bbmodel",
     "animations": "models/k3v9x0q7ab_animations.json",

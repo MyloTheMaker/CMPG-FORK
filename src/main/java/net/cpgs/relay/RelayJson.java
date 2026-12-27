@@ -11,6 +11,7 @@ final class RelayJson {
    private static final Pattern OBJECT_PATTERN = Pattern.compile("\\{[^{}]*\\}");
    private static final String PORTAL_COLOR_PREFIX = "__cpgs_portal_v1_";
    private static final String PORTAL_SHOT_PREFIX = "__cpgs_pshot_v1_";
+   private static final String TOGGLES_PREFIX = "__cpgs_ptogg_v1_";
    private static final String PORTAL_SKIN_PREFIX = "__cpgs_pskin_v1_";
 
    private RelayJson() {
@@ -111,6 +112,26 @@ final class RelayJson {
             }
          }
       } else {
+         return null;
+      }
+   }
+
+   /** Sent like the portal skins, so versions of the mod that do not know it ignore it. */
+   static String togglesMessage(UUID owner, String skin, int mask) {
+      UUID key = UUID.nameUUIDFromBytes(("cpgs:gun-toggles:" + owner).getBytes(StandardCharsets.UTF_8));
+      return skinMessage(key, TOGGLES_PREFIX + compactUuid(owner) + "_" + Integer.toHexString(mask) + "_" + skin, 0);
+   }
+
+   static RelayJson.TogglesPayload togglesPayload(String text) {
+      String[] parts = text == null || !text.startsWith(TOGGLES_PREFIX) ? new String[0] : text.substring(TOGGLES_PREFIX.length()).split("_", 3);
+      UUID owner = parts.length == 3 ? expandUuid(parts[0]) : null;
+      if (owner == null) {
+         return null;
+      }
+
+      try {
+         return new RelayJson.TogglesPayload(owner, Integer.parseUnsignedInt(parts[1], 16), parts[2]);
+      } catch (NumberFormatException exception) {
          return null;
       }
    }
@@ -403,6 +424,18 @@ final class RelayJson {
          this.x = var4;
          this.y = var6;
          this.z = var8;
+      }
+   }
+
+   static final class TogglesPayload {
+      final UUID ownerUuid;
+      final int mask;
+      final String skinId;
+
+      TogglesPayload(UUID ownerUuid, int mask, String skinId) {
+         this.ownerUuid = ownerUuid;
+         this.mask = mask;
+         this.skinId = skinId;
       }
    }
 

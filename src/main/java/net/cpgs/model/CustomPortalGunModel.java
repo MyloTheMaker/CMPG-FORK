@@ -18,6 +18,7 @@ import java.util.Map;
 import net.cpgs.anim.GunAction;
 import net.cpgs.anim.GunAnimation;
 import net.cpgs.anim.GunPose;
+import net.cpgs.anim.GunToggle;
 import net.cpgs.sound.GunSounds;
 import net.minecraft.client.renderer.FaceDirection;
 import net.minecraft.client.renderer.LightTexture;
@@ -51,6 +52,7 @@ public final class CustomPortalGunModel {
    private final float blockbenchPreviewCenterYOffset;
    private final CustomPortalGunModel.DisplayTransform firstPersonDisplayTransform;
    private final Map<GunAction, GunAnimation> animations;
+   private final List<GunToggle> toggles = new ArrayList<>();
    private final List<GlowTexture> glowTextures = new ArrayList<>();
    /** Name in the animations to the key in {@link GunSounds}. */
    private final Map<String, String> sounds = new LinkedHashMap<>();
@@ -86,6 +88,10 @@ public final class CustomPortalGunModel {
       this.animations = animations;
    }
 
+   public List<GunToggle> getToggles() {
+      return this.toggles;
+   }
+
    public Map<GunAction, GunAnimation> getAnimations() {
       return this.animations;
    }
@@ -94,7 +100,7 @@ public final class CustomPortalGunModel {
     * Animations saved inside the .bbmodel win, so saving the project in Blockbench is enough. The separate
     * animations file of the skin pack format is used when the project itself has no gun animations.
     */
-   private static Map<GunAction, GunAnimation> readAnimations(JsonObject model, File animationsFile) {
+   private static Map<GunAction, GunAnimation> readAnimations(JsonObject model, File animationsFile, List<GunToggle> toggles) {
       Map<String, String> bones = new LinkedHashMap<>();
       collectBones(array(model, "groups"), bones);
       collectBones(array(model, "outliner"), bones);
@@ -116,17 +122,21 @@ public final class CustomPortalGunModel {
 
       try {
          Map<GunAction, GunAnimation> embedded = GunAnimation.readAll(model.get("animations"), legacyAxes, resolver);
-         if (!embedded.isEmpty() || animationsFile == null || !animationsFile.isFile()) {
+         toggles.addAll(GunToggle.readAll(model.get("animations"), legacyAxes, resolver));
+         if (!embedded.isEmpty() || !toggles.isEmpty() || animationsFile == null || !animationsFile.isFile()) {
             return embedded;
          }
 
          try (java.io.Reader reader = new java.io.InputStreamReader(
                new java.io.FileInputStream(animationsFile), java.nio.charset.StandardCharsets.UTF_8
             )) {
-            return GunAnimation.readAll(new JsonParser().parse(reader), legacyAxes, resolver);
+            JsonElement separate = new JsonParser().parse(reader);
+            toggles.addAll(GunToggle.readAll(separate, legacyAxes, resolver));
+            return GunAnimation.readAll(separate, legacyAxes, resolver);
          }
       } catch (IOException | RuntimeException exception) {
          System.err.println("[CPGS] Could not read portal gun animations: " + exception);
+         toggles.clear();
          return Collections.emptyMap();
       }
    }
@@ -168,8 +178,9 @@ public final class CustomPortalGunModel {
       int[] var3 = var15 ? readBlockbenchTextureSize(var1) : new int[]{16, 16};
       String var4 = readSuggestedTexturePath(var1);
       CustomPortalGunModel.DisplayTransform var5 = var15 ? readFirstPersonDisplayTransform(var1) : CustomPortalGunModel.DisplayTransform.NONE;
-      Map<GunAction, GunAnimation> animations = var15 ? readAnimations(var1, animationsFile) : Collections.emptyMap();
-      Map var6 = var15 ? readGroups(var1, !animations.isEmpty()) : Collections.emptyMap();
+      List<GunToggle> toggles = new ArrayList<>();
+      Map<GunAction, GunAnimation> animations = var15 ? readAnimations(var1, animationsFile, toggles) : Collections.emptyMap();
+      Map var6 = var15 ? readGroups(var1, !animations.isEmpty() || !toggles.isEmpty()) : Collections.emptyMap();
       ArrayList var7 = new ArrayList();
       JsonArray var8 = array(var1, "elements");
       if (var8 != null) {
@@ -195,6 +206,7 @@ public final class CustomPortalGunModel {
       CustomPortalGunModel model = new CustomPortalGunModel(
          var7, var3[0], var3[1], var4, var15, var16, var17[0], var17[1], var18[0], new float[]{var18[1], var18[2], var18[3]}, var18[4], var5, animations
       );
+      model.toggles.addAll(toggles);
       if (var15) {
          model.readGlowTextures(var1);
          model.readSounds(var1);

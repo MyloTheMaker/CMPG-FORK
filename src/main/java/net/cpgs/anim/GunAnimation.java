@@ -65,7 +65,8 @@ public final class GunAnimation {
       for (JsonElement element : json.getAsJsonArray()) {
          if (element.isJsonObject()) {
             JsonObject object = element.getAsJsonObject();
-            GunAction action = GunAction.fromAnimationName(string(object, "name", null));
+            String name = string(object, "name", null);
+            GunAction action = GunToggle.isToggle(name) ? null : GunAction.fromAnimationName(name);
             if (action != null) {
                GunAnimation animation = read(object, legacyAxes, bones);
                if (animation.length > 0.0F) {
@@ -78,7 +79,7 @@ public final class GunAnimation {
       return result;
    }
 
-   private static GunAnimation read(JsonObject json, boolean legacyAxes, BoneResolver bones) {
+   static GunAnimation read(JsonObject json, boolean legacyAxes, BoneResolver bones) {
       List<Track> tracks = new ArrayList<>();
       List<GunEffect> effects = new ArrayList<>();
       float lastKeyframe = 0.0F;
@@ -170,17 +171,22 @@ public final class GunAnimation {
 
    /** Adds this animation at the given time (seconds) on top of the pose. */
    void addTo(GunPose pose, float time) {
+      this.addTo(pose, time, 1.0F);
+   }
+
+   /** @param weight 1 for all of it, less to fade it out */
+   void addTo(GunPose pose, float time, float weight) {
       for (Track track : this.tracks) {
          GunPose.Bone bone = pose.getOrCreate(track.bone);
 
          for (int axis = 0; axis < 3; axis++) {
             float value = track.sample(time, axis, this.isLooping());
             if (track.channel == Channel.ROTATION) {
-               bone.rotation[axis] += value;
+               bone.rotation[axis] += value * weight;
             } else if (track.channel == Channel.POSITION) {
-               bone.position[axis] += value;
+               bone.position[axis] += value * weight;
             } else {
-               bone.scale[axis] *= value;
+               bone.scale[axis] *= weight == 1.0F ? value : 1.0F + (value - 1.0F) * weight;
             }
          }
       }

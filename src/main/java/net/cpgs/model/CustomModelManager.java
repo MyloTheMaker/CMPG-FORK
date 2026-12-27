@@ -16,12 +16,14 @@ import java.util.HashMap;
 import java.util.HashSet;
 import java.util.LinkedHashMap;
 import java.util.Locale;
+import java.util.List;
 import java.util.Map;
 import java.util.Set;
 import net.cpgs.anim.GunAction;
 import net.cpgs.anim.GunAnimation;
 import net.cpgs.anim.GunPose;
 import net.cpgs.anim.GunRenderContext;
+import net.cpgs.anim.GunToggle;
 import net.cpgs.config.ExtraModelTransformSettings;
 import net.cpgs.config.FirstPersonScaleSettings;
 import net.minecraft.client.Minecraft;
@@ -62,6 +64,22 @@ public final class CustomModelManager {
       return Collections.emptyMap();
    }
 
+   /** What can be switched on this skin, empty for most of them. */
+   public static List<GunToggle> getToggles(String skinId) {
+      if (!isBlank(skinId)) {
+         try {
+            CustomModelEntry entry = getEntry(skinId);
+            if (entry != null) {
+               return getModel(entry).getToggles();
+            }
+         } catch (IOException | RuntimeException exception) {
+            warnOnce("animations:" + skinId, "Could not load animations for skin '" + skinId + "'", exception);
+         }
+      }
+
+      return Collections.emptyList();
+   }
+
    public static boolean render(
       String var0,
       MatrixStack var1,
@@ -97,7 +115,7 @@ public final class CustomModelManager {
                      ExtraModelTransformSettings.apply(var10.skinId, var1, var6, var7);
                      float var14 = var6 ? FirstPersonScaleSettings.getScale(var10.skinId) * var10.firstPersonScale : 1.0F;
                      float[] var15 = var6 ? FirstPersonScaleSettings.getTranslation(var10.skinId) : new float[]{0.0F, 0.0F, 0.0F};
-                     GunPose pose = GunRenderContext.getPose(var11.getAnimations());
+                     GunPose pose = GunRenderContext.getPose(var11.getAnimations(), var11.getToggles(), var10.skinId);
                      var11.renderWithAccent(var1, var13, var8, var9, var3 == null ? Colour.WHITE : var3, var4, var5, var6, var7, var14, var15, pose);
 
                      for (GlowTexture glow : var11.getGlowTextures()) {

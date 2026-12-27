@@ -24,6 +24,7 @@ input[type=range]{accent-color:var(--blue);width:100%}input[type=checkbox]{accen
 h2{font-size:16px;font-weight:700;margin:0}p{margin:0}small,.dim{color:var(--dim);font-size:14px}
 [hidden]{display:none!important}
 @media (prefers-reduced-motion:reduce){*,*::before,*::after{animation:none!important;transition:none!important}}
+.addtoggle{display:flex;gap:6px;padding:6px 8px 12px}.addtoggle input{flex:1;min-width:0}
 </style>
 <script type="importmap">{"imports":{"three":"https://cdn.jsdelivr.net/npm/three@0.170.0/build/three.module.min.js","three/addons/":"https://cdn.jsdelivr.net/npm/three@0.170.0/examples/jsm/","fflate":"https://cdn.jsdelivr.net/npm/fflate@0.8.2/esm/browser.js","mediabunny":"https://cdn.jsdelivr.net/npm/mediabunny@1.66.5/dist/bundles/mediabunny.min.mjs"}}</script>
 </head>
@@ -189,6 +190,11 @@ const ACTIONS = [
   ['Moving', [['idle', 'standing still'], ['fidget', 'now and then while standing still'], ['walk', 'walking'], ['walk_back', 'walking backwards'], ['strafe_left', 'walking left'], ['strafe_right', 'walking right'], ['sprint', 'sprinting'], ['sneak', 'sneaking'], ['sneak_walk', 'moving while sneaking'], ['water', 'floating in water'], ['swim', 'swimming'], ['climb', 'on a ladder'], ['fly', 'creative flight'], ['glide', 'using an elytra'], ['ride', 'riding something'], ['jump', 'jumping'], ['fall', 'falling'], ['land', 'landing'], ['land_hard', 'landing after a long fall']]],
   ['Always on top', [['overlay', 'always, for gears and lights'], ['overlay_primary', 'the light shows the first portal'], ['overlay_secondary', 'the light shows the second portal'], ['low_health', 'at 30% health or less']]]];
 const NAMES = ACTIONS.flatMap(g => g[1].map(a => a[0]));
+/** Toggles: “toggle.lights” runs forwards when it is switched on and backwards when it is switched off, “toggle.lights.on” loops in between. */
+const isToggle = n => n.startsWith('toggle.'), toggleIds = () => [...new Set(Object.keys(P.anims).filter(isToggle).map(n => n.split('.')[1]))].sort();
+const toggleNames = () => Object.keys(P.anims).filter(isToggle).sort(), allNames = () => [...NAMES, ...toggleNames()];
+const toggleName = name => { const m = /^toggle[ ._:-]+(.+?)([ ._:-]+on)?$/i.exec(String(name ?? '').trim()); if (!m) return null; const id = m[1].toLowerCase().replace(/[^\p{L}\p{N}]+/gu, '_').replace(/^_|_$/g, ''); return id ? `toggle.${id}${m[2] ? '.on' : ''}` : null; };
+const startOf = n => isToggle(n) ? n.endsWith('.on') ? {loop: 'loop', length: 2} : {loop: 'hold', length: .6} : MOTIONS[n];
 
 /** Jobs a part can have. Each turns the ready-made motions into tracks for that part. */
 const JOBS = {
@@ -575,7 +581,7 @@ function animate(names, power) {
   const size = clamp(bounds.getSize(new THREE.Vector3()).z / 35, .25, 3); let index = 0;
   if (!Object.values(P.parts).some(p => p.job)) guessJobs();
   for (const name of names) {
-    const M = MOTIONS[name], tracks = {}; index = 0;
+    const M = MOTIONS[name], tracks = {}; if (!M) continue; index = 0;
     for (const n of order) { const part = P.parts[n.uuid]; if (!part?.job) continue; const T = jobTracks(n, part, name, power, part.job === 'claw' ? index++ : 0, size); if (Object.keys(T).length) tracks[n.uuid] = T; }
     const effects = P.anims[name]?.effects; P.anims[name] = {loop: M.loop, length: M.length, tracks, ...(effects?.length ? {effects} : {})};
   }
@@ -666,7 +672,7 @@ function playEffect(k) {
 }
 
 /** The open animation, made on first use. */
-function anim() { return P.anims[cur] ??= {loop: MOTIONS[cur]?.loop ?? 'once', length: MOTIONS[cur]?.length ?? 1, tracks: {}}; }
+function anim() { return P.anims[cur] ??= {loop: startOf(cur)?.loop ?? 'once', length: startOf(cur)?.length ?? 1, tracks: {}}; }
 function valueAt(id, ch) { const T = raw(cur)[id]?.[ch]; return T ? [...sample(T, time, [0, 0, 0])] : ch === 'scale' ? [1, 1, 1] : [0, 0, 0]; }
 function setKey(id, ch, v) {
   const list = (anim().tracks[id] ??= {})[ch] ??= [], t = round(Math.min(time, anim().length), 3), old = list.find(k => Math.abs(k.t - t) < .008);
@@ -695,6 +701,15 @@ function drawAnims() {
     const has = Object.keys(P.anims[name]?.tracks ?? {}).length > 0 || P.anims[name]?.effects?.length > 0, b = make('button', {title: 'Plays when: ' + when, onclick: () => open(name)}, make('b', {className: has ? 'has' : ''}), make('span', {textContent: name}), make('em', {textContent: has ? P.anims[name].length + ' s' : ''}));
     b.setAttribute('aria-current', name === cur); return b;
   })]));
+  const ids = toggleIds(), field = make('input', {id: 'newToggle', placeholder: 'Name, such as Lights', maxLength: 24}), add = make('button', {id: 'addToggle', textContent: 'Add a toggle', onclick: () => {
+    let name = toggleName('toggle.' + field.value); if (!name) return note('Type a name for the toggle first.'); if (name.endsWith('.on') || NAMES.includes(name.slice(7))) name = name.replace(/\.on$/, '') + '_mode';
+    if (P.anims[name]) return open(name); if (ids.length >= 32) return note('A gun can have 32 toggles.');
+    P.anims[name] = {...startOf(name), tracks: {}}; commit(); open(name); note('Show the gun switched on: go to the end and move the parts. It plays backwards when it is switched off.');
+  }}); field.onkeydown = e => { if (e.key === 'Enter') add.click(); };
+  $('anims').append(make('h3', {textContent: 'Toggle wheel'}), ...ids.flatMap(id => [[`toggle.${id}`, id.replace(/_/g, ' '), 'it is switched on. Backwards when it is switched off'], [`toggle.${id}.on`, id.replace(/_/g, ' ') + ', while on', 'it is on, again and again. Not needed']].map(([name, label, when]) => {
+    const a = P.anims[name], has = a && (Object.keys(a.tracks).length > 0 || a.effects?.length > 0), b = make('button', {title: 'Plays when: ' + when, onclick: () => open(name)}, make('b', {className: has ? 'has' : ''}), make('span', {textContent: label}), make('em', {textContent: has ? a.length + ' s' : ''}));
+    b.setAttribute('aria-current', name === cur); return b;
+  })), make('div', {className: 'addtoggle'}, field, add));
 }
 function drawParts() {
   $('parts').replaceChildren(...order.map(n => {
@@ -714,7 +729,7 @@ function drawRight() {
   out.push(make('h2', {textContent: n.name}));
   out.push(pickList('job', 'Job', JOBS, p.job ?? '', v => { setP({job: v, axis: '', flip: false}); if (v === 'loose' && !p.move?.type) setM({type: 'spring', stiff: .5, wobble: .5, amount: 1}); note(v && v !== 'loose' ? 'Press “Animate for me” to use the new job.' : 'Job changed.'); }), make('small', {textContent: JOBS[p.job ?? ''][1]}));
   if (['claw', 'spinner', 'gear', 'front', 'reach', 'trigger'].includes(p.job)) out.push(pickList('jobAxis', 'Direction', AX, p.axis ?? '', v => setP({axis: v})), make('label', {className: 'check'}, make('input', {id: 'flip', type: 'checkbox', checked: !!p.flip, onchange: e => setP({flip: e.target.checked})}), 'Other way round'));
-  if (p.job && p.job !== 'loose') out.push(slider('power', 'Strength', p.power ?? 1, .1, 2.5, .1, v => p.power = v), make('button', {id: 'again', textContent: `Animate “${cur}” again`, onclick: () => { animate([cur], +$('autoPower').value); commit(); time = 0; playing = false; play(); }}));
+  if (p.job && p.job !== 'loose' && !isToggle(cur)) out.push(slider('power', 'Strength', p.power ?? 1, .1, 2.5, .1, v => p.power = v), make('button', {id: 'again', textContent: `Animate “${cur}” again`, onclick: () => { animate([cur], +$('autoPower').value); commit(); time = 0; playing = false; play(); }}));
   out.push(make('label', {className: 'check'}, make('input', {id: 'glows', type: 'checkbox', checked: !!p.glow, disabled: !n.own.length, onchange: e => { p.glow = e.target.checked; commit(true); note(p.glow ? 'This part is now bright in the dark. “Night” shows it.' : 'This part no longer glows.'); }}), 'Glows in the dark'));
   const f = make('fieldset', {}, pickList('move', 'Behaviour', MOVES, m.type ?? '', v => { if (v === 'tremble') P.anims.overlay ??= {loop: 'loop', length: 4, tracks: {}}; setP({move: v ? {stiff: .5, wobble: .5, amount: 1, ...m, type: v} : null}); }), make('small', {textContent: MOVES[m.type ?? ''][1]}));
   const S = (key, label, d, a = 0, b = 1, st = .05) => slider('m_' + key, label, m[key] ?? d, a, b, st, v => m[key] = v);
@@ -738,7 +753,7 @@ function drawRight() {
   box.replaceChildren(...out);
 }
 function drawTools() {
-  const a = P.anims[cur]; $('len').value = a?.length ?? MOTIONS[cur]?.length ?? 1; $('loop').value = a?.loop ?? MOTIONS[cur]?.loop ?? 'once';
+  const a = P.anims[cur]; $('len').value = a?.length ?? startOf(cur)?.length ?? 1; $('loop').value = a?.loop ?? startOf(cur)?.loop ?? 'once';
   const s = selectedKeys(), kinds = new Set(s.map(k => k[2].e)); $('ease').disabled = !s.length; $('ease').value = kinds.size === 1 ? [...kinds][0] : '';
   $('delKey').disabled = !s.length; $('addKey').disabled = !sel; $('clearAnim').disabled = !a; $('light').textContent = 'Light: ' + light;
   $('mix').setAttribute('aria-pressed', mixing); $('night').setAttribute('aria-pressed', night); for (const [b, m] of [['mRotate', 'rotate'], ['mMove', 'move'], ['mScale', 'scale']]) $(b).setAttribute('aria-pressed', mode === m); placeHead();
@@ -796,7 +811,7 @@ $('loop').onchange = () => { anim().loop = $('loop').value; commit(); };
 $('addKey').onclick = () => { if (!sel) return; stop(); const ch = {rotate: 'rotation', move: 'position', scale: 'scale'}[mode], k = setKey(sel, ch, valueAt(sel, ch).map(v => round(v, 3))); keySel = new Set([keyId(sel, ch, k)]); commit(); };
 $('delKey').onclick = () => { const s = new Set(selectedKeys().map(k => k[2])); if (!s.size) return; for (const T of Object.values(anim().tracks)) for (const ch of CHANNELS) if (T[ch]) T[ch] = T[ch].filter(k => !s.has(k)); keySel.clear(); prune(); commit(); };
 $('ease').onchange = () => { if (!$('ease').value) return; for (const [, , k] of selectedKeys()) { k.e = $('ease').value; if (k.e !== 'custom') { delete k.l; delete k.r; delete k.lt; delete k.rt; } } commit(); };
-$('clearAnim').onclick = () => { stop(); delete P.anims[cur]; keySel.clear(); time = 0; commit(); note(`“${cur}” is gone. Undo brings it back.`); };
+$('clearAnim').onclick = () => { stop(); delete P.anims[cur]; keySel.clear(); time = 0; const gone = cur; if (isToggle(cur) && !toggleIds().includes(cur.split('.')[1])) cur = 'idle'; commit(); note(`“${gone}” is gone. Undo brings it back.`); };
 for (const [b, m] of [['mRotate', 'rotate'], ['mMove', 'move'], ['mScale', 'scale']]) $(b).onclick = () => { mode = m; attach(); drawTools(); };
 $('light').onclick = () => { light = {blue: 'orange', orange: 'off', off: 'blue'}[light]; lightMaterial.color.setHex(LIGHT[light]); tintGlow(); drawTools(); needs = true; };
 $('night').onclick = () => { night = !night; setNight(night ? 1 : 0); drawTools(); needs = true; };
@@ -877,12 +892,12 @@ $('makePart').onclick = () => {
 };
 
 $('auto').onclick = () => { if (!Object.values(P.parts).some(p => p.job)) guessJobs(); const list = order.filter(n => P.parts[n.uuid]?.job).map(n => `${n.name}: ${JOBS[P.parts[n.uuid].job][0].toLowerCase()}`); $('autoJobs').textContent = list.length ? list.join(' · ') : 'No part has a job yet. Select parts and give them one first.'; $('autoBox').returnValue = ''; $('autoBox').showModal(); };
-$('autoBox').onclose = () => { if ($('autoBox').returnValue !== 'yes') return; const what = $('autoWhat').value, names = what === 'current' ? [cur] : what === 'all' ? NAMES : NAMES.filter(n => !Object.keys(P.anims[n]?.tracks ?? {}).length); animate(names, +$('autoPower').value); commit(); note(names.length ? `${names.length} animations made.` : 'This gun already has all of them.'); open(cur); };
+$('autoBox').onclose = () => { if ($('autoBox').returnValue !== 'yes') return; const what = $('autoWhat').value, names = what === 'current' ? (isToggle(cur) ? [] : [cur]) : what === 'all' ? NAMES : NAMES.filter(n => !Object.keys(P.anims[n]?.tracks ?? {}).length); animate(names, +$('autoPower').value); commit(); note(names.length ? `${names.length} animations made.` : isToggle(cur) ? 'Toggles are made by hand: move the parts to where they should be when it is on.' : 'This gun already has all of them.'); open(cur); };
 
 // ------------------------------------------------------------------ opening files
 
 const ALIASES = {jumping: 'jump', falling: 'fall', landing: 'land', constant: 'overlay', run: 'sprint', running: 'sprint', sprinting: 'sprint', walking: 'walk', crouch: 'sneak', sneaking: 'sneak', crouch_walk: 'sneak_walk', walk_backwards: 'walk_back', swimming: 'swim', climbing: 'climb', flying: 'fly', elytra: 'glide', riding: 'ride', bored: 'fidget', portal: 'teleport', damage: 'hurt', draw: 'equip', carry: 'hold', holding: 'hold', grab: 'lift', release: 'drop', shoot_fail: 'miss', float: 'water'};
-const actionOf = name => { const k = String(name ?? '').trim().toLowerCase().split('.').at(-1).replace(/[ -]/g, '_'), n = ALIASES[k] ?? k; return NAMES.includes(n) ? n : null; };
+const actionOf = name => { const toggle = toggleName(name); if (toggle) return toggle; const k = String(name ?? '').trim().toLowerCase().split('.').at(-1).replace(/[ -]/g, '_'), n = ALIASES[k] ?? k; return NAMES.includes(n) ? n : null; };
 const oldFile = m => !(parseFloat(m?.meta?.format_version) >= 5);
 /** Blockbench before version 5 stored some directions the other way round. */
 const flips = (old, ch) => old && ch === 'rotation' ? [-1, -1, 1] : old && ch === 'position' ? [-1, 1, 1] : [1, 1, 1];
@@ -991,7 +1006,7 @@ const compact = o => strToU8(JSON.stringify(o));
 /** The finished animations in Blockbench's own format, with every behaviour baked in. */
 function blockbenchAnimations() {
   const old = oldFile(P.model), out = [];
-  for (const name of NAMES) {
+  for (const name of allNames()) {
     const a = P.anims[name]; if (!a) continue;
     const animators = {};
     for (const [id, T] of Object.entries(baked(name))) {
@@ -1024,7 +1039,7 @@ async function pictures(size = 1024) {
 /** What the video shows: idle, then the gun doing its things while it turns. */
 function script() {
   const has = n => P.anims[n] && Object.keys(baked(n)).length, list = [], add = (n, sec) => { if (has(n)) list.push([n, sec ?? P.anims[n].length + .25]); };
-  add('equip'); add('idle', 1.6); add('shoot'); add('shoot_secondary'); if (!has('shoot')) add('shoot_primary'); add('lift', Math.max(P.anims.lift?.length ?? 0, .5) + (has('hold') ? 0 : .5)); add('hold', 1.2); add('throw'); if (!has('throw')) add('drop'); add('inspect'); add('sprint', 1.4); add('jump', .5); add('fall', .7); add('land_hard'); if (!has('land_hard')) add('land'); add('fizzle'); add('miss');
+  add('equip'); for (const n of toggleNames().filter(n => !n.endsWith('.on')).slice(0, 3)) add(n, P.anims[n].length + .5); add('idle', 1.6); add('shoot'); add('shoot_secondary'); if (!has('shoot')) add('shoot_primary'); add('lift', Math.max(P.anims.lift?.length ?? 0, .5) + (has('hold') ? 0 : .5)); add('hold', 1.2); add('throw'); if (!has('throw')) add('drop'); add('inspect'); add('sprint', 1.4); add('jump', .5); add('fall', .7); add('land_hard'); if (!has('land_hard')) add('land'); add('fizzle'); add('miss');
   for (const n of NAMES) if (has(n) && list.length < 4 && !list.some(l => l[0] === n)) add(n, 1.5);
   while (list.reduce((s, l) => s + l[1], 0) > 24) list.pop();
   if (!list.length) list.push(['', 6]);
@@ -1063,7 +1078,7 @@ async function video(progress) {
 function problems() {
   const out = [], loose = P.model.elements.filter(e => e.type && e.type !== 'cube').length;
   if (!P.texture) out.push('There is no texture. Open the .png first.');
-  if (!NAMES.some(n => P.anims[n] && Object.keys(baked(n)).length)) out.push('There are no animations yet. The gun will just sit still.');
+  if (!allNames().some(n => P.anims[n] && Object.keys(baked(n)).length)) out.push('There are no animations yet. The gun will just sit still.');
   if (loose) out.push(`${loose} meshes will be missing in the game, because the mod only draws cubes.`);
   for (const n of order) { const m = P.parts[n.uuid]?.move; if (m?.type === 'follow' && !N.has(m.target)) out.push(`“${n.name}” should follow another part, but none is chosen.`); }
   return out;
@@ -1099,7 +1114,7 @@ async function build_zip(step) {
   step('Packing…', .95); await new Promise(r => setTimeout(r, 30)); const id = P.id, img = new Image(); img.src = P.texture; await img.decode();
   const png = document.createElement('canvas'); png.width = img.naturalWidth; png.height = img.naturalHeight; let bytes; if (P.texture.startsWith('data:image/png;base64,')) bytes = Uint8Array.from(atob(P.texture.split(',')[1]), c => c.charCodeAt(0)); else { png.getContext('2d').drawImage(img, 0, 0); bytes = new Uint8Array(await (await new Promise(r => png.toBlob(r, 'image/png'))).arrayBuffer()); }
   const paths = {model: `models/${id}.bbmodel`, animations: `models/${id}_animations.json`, texture: `textures/${id}.png`, video: film ? `preview/video.${film.ext}` : null, screenshots: Object.fromEntries(Object.keys(shots).map(n => [n, `preview/${n}.png`]))};
-  const info = {format: 'portal-gun', format_version: 1, id, name: P.name, description: P.description, artist: P.artist || null, glows: hasGlow(), sounds: Object.keys(sounds), particles: Object.values(P.anims).some(a => a.effects?.some(k => k.kind === 'particle')), created: new Date().toISOString(), animations: animations.map(a => ({name: a.name, length: a.length, loop: a.loop})), files: {...paths, thumbnail: 'preview/corner.png'}};
+  const info = {format: 'portal-gun', format_version: 1, id, name: P.name, description: P.description, artist: P.artist || null, glows: hasGlow(), sounds: Object.keys(sounds), particles: Object.values(P.anims).some(a => a.effects?.some(k => k.kind === 'particle')), created: new Date().toISOString(), animations: animations.map(a => ({name: a.name, length: a.length, loop: a.loop})), toggles: toggleIds().filter(id => animations.some(a => a.name.split('.')[1] === id && isToggle(a.name))), files: {...paths, thumbnail: 'preview/corner.png'}};
   const catalog = [{skin_id: id, name: P.name, description: P.description, framerate: 0, tintable: false, texture: paths.texture, model: paths.model, animations: paths.animations}];
   const files = {'gun.json': strToU8(JSON.stringify(info, null, 2)), 'skin_catalog.json': strToU8(JSON.stringify(catalog, null, 2)), [paths.model]: compact(model), [paths.animations]: compact(animations), [paths.texture]: [bytes, {level: 0}], 'studio.json': compact({project: {id, name: P.name, description: P.description, artist: P.artist, parts: P.parts, anims: P.anims, sounds: P.sounds}, model: P.model})};
   for (const [n, url] of Object.entries(sounds)) files[`sounds/${n}.ogg`] = [Uint8Array.from(atob(url.split(',')[1]), c => c.charCodeAt(0)), {level: 0}];

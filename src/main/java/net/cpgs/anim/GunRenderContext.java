@@ -1,8 +1,11 @@
 package net.cpgs.anim;
 
+import java.util.List;
 import java.util.Map;
 import java.util.UUID;
+import net.minecraft.client.Minecraft;
 import net.minecraft.client.renderer.model.ItemCameraTransforms.TransformType;
+import net.minecraft.entity.player.PlayerEntity;
 import net.minecraft.item.ItemStack;
 import net.portalmod.client.animation.Animation;
 import net.portalmod.common.sorted.portalgun.PortalGun;
@@ -13,6 +16,8 @@ import net.portalmod.core.init.AnimationInit;
 public final class GunRenderContext {
    private static GunState state;
    private static UUID gun;
+   /** Whose toggles to show, null for the player at this computer. */
+   private static UUID owner;
    private static int lastPortal;
    private static boolean firstPerson;
    /** Set while a gun is drawn in first person, to leave out PortalMod's own motions the gun replaces. */
@@ -35,6 +40,10 @@ public final class GunRenderContext {
             // No owner in third person means that a mob or an armor stand holds the gun.
             if (firstPerson || PortalGunISTER.renderingPortalGunOwner != null) {
                state = GunStateTracker.get(PortalGunISTER.renderingPortalGunOwner);
+               PlayerEntity local = Minecraft.getInstance().player;
+               if (!firstPerson && (local == null || !local.getUUID().equals(PortalGunISTER.renderingPortalGunOwner))) {
+                  owner = PortalGunISTER.renderingPortalGunOwner;
+               }
             }
 
             break;
@@ -45,13 +54,14 @@ public final class GunRenderContext {
    public static void end() {
       state = null;
       gun = null;
+      owner = null;
       lastPortal = 0;
       firstPerson = false;
       firstPersonAnimations = null;
    }
 
-   public static GunPose getPose(Map<GunAction, GunAnimation> animations) {
-      if (animations.isEmpty()) {
+   public static GunPose getPose(Map<GunAction, GunAnimation> animations, List<GunToggle> toggles, String skin) {
+      if (animations.isEmpty() && toggles.isEmpty()) {
          return null;
       }
 
@@ -62,6 +72,7 @@ public final class GunRenderContext {
          state.addTo(pose, animations, gun, firstPerson, now);
       }
 
+      GunToggles.addTo(pose, toggles, skin, owner, now);
       return pose;
    }
 

@@ -10,11 +10,13 @@ import java.util.Collections;
 import java.util.Iterator;
 import java.util.List;
 import java.util.Map;
+import java.util.Objects;
 import java.util.Optional;
 import java.util.Set;
 import java.util.UUID;
 import java.util.Map.Entry;
 import java.util.concurrent.ConcurrentHashMap;
+import net.cpgs.anim.GunToggles;
 import net.cpgs.anim.OscillatingTintState;
 import net.cpgs.config.PortalColorOverrideSettings;
 import net.cpgs.official.OfficialSkinCatalog;
@@ -51,10 +53,27 @@ public final class RelaySkinSync {
    private static volatile UUID cachedHeldGunUuid;
    private static volatile long cachedHeldGunUuidAt;
 
+   /** The toggles of the own gun, null if it has none. */
+   private static volatile Integer localToggles;
+   private static volatile String localTogglesSkin;
+
    private RelaySkinSync() {
    }
 
+   /** Called every tick. Only changes are sent. */
+   public static void setLocalToggles(String skin, Integer mask) {
+      if (!Objects.equals(skin, localTogglesSkin) || !Objects.equals(mask, localToggles)) {
+         localTogglesSkin = skin;
+         localToggles = mask;
+         if (mask != null) {
+            ensureConnected();
+            sendLocalSelection();
+         }
+      }
+   }
+
    public static void onClientLogin() {
+      GunToggles.forgetEveryone();
       REMOTE_SKINS.clear();
       REMOTE_PORTAL_COLORS.clear();
       REMOTE_PORTAL_SKINS.clear();
@@ -459,6 +478,11 @@ public final class RelaySkinSync {
       String var2 = localSkin;
       if (var0 != null && var1 != null && var2 != null && !var2.trim().isEmpty()) {
          try {
+            Integer toggles = localToggles;
+            if (toggles != null && var2.equals(localTogglesSkin)) {
+               var0.sendText(RelayJson.togglesMessage(var1, var2, toggles));
+            }
+
             var0.sendText(RelayJson.skinMessage(var1, var2, localTint, localTint, localTintEnd(var2, localTint), localTintCycleMs()));
          } catch (Throwable var4) {
             var0.close();
@@ -525,6 +549,7 @@ public final class RelaySkinSync {
          UUID var4 = RelayJson.uuid(var0);
          if (var4 != null) {
             REMOTE_SKINS.remove(var4);
+            GunToggles.forget(var4);
             removePortalColorsForOwner(var4);
          }
       }
@@ -532,6 +557,15 @@ public final class RelaySkinSync {
 
    private static void applyRelayObject(String var0) {
       String var1 = RelayJson.skinId(var0);
+      RelayJson.TogglesPayload toggles = RelayJson.togglesPayload(var1);
+      if (toggles != null) {
+         if (!toggles.ownerUuid.equals(ownUuid())) {
+            GunToggles.onRemote(toggles.ownerUuid, toggles.skinId, toggles.mask);
+         }
+
+         return;
+      }
+
       RelayJson.PortalShotPayload var2 = RelayJson.portalShotPayload(var1);
       if (var2 != null) {
          applyPortalShot(var2);

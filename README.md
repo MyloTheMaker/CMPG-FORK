@@ -24,6 +24,7 @@ Name the animations in Blockbench after what they are for. All of them are optio
 | `fizzle` | portals are cleared by an emancipation grill | PortalMod's shake |
 | `equip` | the gun is taken in the hand | |
 | `inspect` | you press the inspect key, V by default. Only you see it | |
+| `toggle.your_name` | you switch it on with the toggle wheel. See below | |
 | `hurt` | you take damage | |
 | `teleport` | you go through a portal or get teleported | |
 | `idle` | nothing else fits. Loops | |
@@ -49,6 +50,18 @@ Name the animations in Blockbench after what they are for. All of them are optio
 - Animations are read from the `.bbmodel`. If it has none of these, the file in the catalog's `animations` field is used.
 - `"first_person_scale"` in the catalog sets the size in your own hand. 1.5 is the size of PortalMod's gun.
 - Guns without animations look and behave exactly like in the original mod.
+
+### Toggles
+
+Anything on a gun can be made switchable: panels that flip to another colour, a scope that folds out, lights. Players hold
+**B** for the toggle wheel, point at a toggle and let go. Tapping B keeps the wheel open, to click several.
+
+- Add an animation called `toggle.flip_panels`. The wheel shows it as "Flip panels". It plays forwards when it is switched on and stays on the last frame, and plays backwards when it is switched off. The first frame should look like the gun at rest.
+- Add `toggle.flip_panels.on` as well for something that loops while it is on.
+- Parts that only exist while a toggle is on: scale them to 0 on the first frame.
+- A gun can have 32 toggles. Several can be on at once, and they add up with all other animations.
+- They are remembered for every gun, also after a restart, in `portalmod/gun_toggles.properties`. Other players with this mod see them too.
+- Guns without toggles need no changes. Version 1.9.1 and older ignore toggles and show the gun switched off.
 
 ### Glow, sounds and particles
 

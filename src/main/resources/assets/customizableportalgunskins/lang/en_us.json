@@ -1,3 +1,6 @@
 {
-  "key.customizableportalgunskins.inspect": "Inspect Portal Gun"
+  "key.customizableportalgunskins.inspect": "Inspect Portal Gun",
+  "key.customizableportalgunskins.toggles": "Portal Gun Toggle Wheel",
+  "screen.customizableportalgunskins.toggles": "Toggles",
+  "message.customizableportalgunskins.no_toggles": "This portal gun has no toggles"
 }
