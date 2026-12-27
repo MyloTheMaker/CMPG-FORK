@@ -498,6 +498,16 @@
     "animations": "models/xqv5g95oy9_animations.json"
   },
   {
+    "skin_id": "b3vraa1wef",
+    "name": "Clockwork Mk II",
+    "description": "A real clock movement with eight things to switch on. Hold B for the toggle wheel.",
+    "framerate": 0,
+    "tintable": false,
+    "texture": "textures/b3vraa1wef.png",
+    "model": "models/b3vraa1wef.bbmodel",
+    "animations": "models/b3vraa1wef_animations.json"
+  },
+  {
     "skin_id": "codegun",
     "name": "Code Gun",
     "description": "Ever watched the matrix?",
@@ -1422,6 +1432,16 @@
     "framerate": 8,
     "tintable": false,
     "texture": "textures/loadinggunanimated_anim.png"
+  },
+  {
+    "skin_id": "cajowczsn2",
+    "name": "LongShot",
+    "description": "who's idea was this?!?",
+    "framerate": 0,
+    "tintable": false,
+    "texture": "textures/cajowczsn2.png",
+    "model": "models/cajowczsn2.bbmodel",
+    "animations": "models/cajowczsn2_animations.json"
   },
   {
     "skin_id": "lopunny_1",
