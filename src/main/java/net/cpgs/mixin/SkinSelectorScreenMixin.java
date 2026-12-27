@@ -175,7 +175,9 @@ public abstract class SkinSelectorScreenMixin extends Screen {
       }
 
       if (!SiteSkins.status().isEmpty()) {
-         drawCenteredString(var1, Minecraft.getInstance().font, SiteSkins.status(), this.width / 2, (this.height - 172) / 2 - 27, 16777215);
+         // At the right end of the title bar of the list.
+         int textWidth = Minecraft.getInstance().font.width(SiteSkins.status());
+         Minecraft.getInstance().font.draw(var1, SiteSkins.status(), (float)((this.width - 328) / 2 + 197 - textWidth), (float)((this.height - 172) / 2 + 5), 4210752);
       }
 
       if (this.cpgs$searchField != null) {

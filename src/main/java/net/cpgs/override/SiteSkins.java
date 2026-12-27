@@ -65,7 +65,7 @@ public final class SiteSkins {
       }
 
       running = true;
-      status = "Looking for new guns...";
+      status = "Looking...";
       Path cache = ClientSkinManager.getInstance().getSkinsFolder().toPath();
       Path game = Minecraft.getInstance().gameDirectory.toPath();
       Thread thread = new Thread(() -> {
@@ -73,10 +73,10 @@ public final class SiteSkins {
 
          try {
             int changed = download(game, cache);
-            result = changed == 0 ? "All guns are up to date" : changed == 1 ? "1 new or changed gun" : changed + " new or changed guns";
+            result = changed == 0 ? "Up to date" : changed == 1 ? "1 new gun" : changed + " new guns";
          } catch (IOException | RuntimeException exception) {
             log("Could not refresh the guns: " + exception);
-            result = "Could not reach the gun site, try again later";
+            result = "Site not reachable";
          }
 
          String message = result;
@@ -150,7 +150,7 @@ public final class SiteSkins {
       for (Map.Entry<String, JsonObject> entry : skins.entrySet()) {
          String id = entry.getKey();
          JsonObject skin = entry.getValue();
-         status = "Checking guns " + ++done + " of " + skins.size();
+         status = "Guns " + ++done + "/" + skins.size();
          int framerate = skin.has("framerate") && skin.get("framerate").isJsonPrimitive() ? (int)Double.parseDouble(skin.get("framerate").getAsString()) : 0;
          Map<String, String> wanted = new LinkedHashMap<>();
          JsonObject gun = new JsonObject();

@@ -192,7 +192,7 @@ public class LaunchTest {
          }
       });
       this.shot(400, "refresh_done");
-      this.step(0, () -> check(SiteSkins.status().equals("1 new or changed gun"), "one gun should have been downloaded: " + SiteSkins.status()));
+      this.step(0, () -> check(SiteSkins.status().equals("1 new gun"), "one gun should have been downloaded: " + SiteSkins.status()));
       this.step(0, () -> check(ClientSkinManager.getInstance().getSkinCatalog().size() > 200, "all skins should still be there"));
       this.step(500, () -> {
          System.out.println("[CPGS LAUNCH TEST] PASSED");
