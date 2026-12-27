@@ -2176,6 +2176,16 @@
     "texture": "textures/v1_portalgun.png"
   },
   {
+    "skin_id": "k1vp7kzhvv",
+    "name": "Vanguard",
+    "description": "Power armour for one hand. The plates assemble themselves and open up to vent when it fires.",
+    "framerate": 0,
+    "tintable": false,
+    "texture": "textures/k1vp7kzhvv.png",
+    "model": "models/k1vp7kzhvv.bbmodel",
+    "animations": "models/k1vp7kzhvv_animations.json"
+  },
+  {
     "skin_id": "vintage",
     "name": "Vintage gun",
     "description": "Mr.Johnson's favourite, he likes yellow a lot",
