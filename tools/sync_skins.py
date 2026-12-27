@@ -163,6 +163,10 @@ def build_zip():
             info = zipfile.ZipInfo(str(path.relative_to(SKINS)), (2026, 1, 1, 0, 0, 0))
             info.external_attr = 0o644 << 16
             archive.writestr(info, path.read_bytes(), zipfile.ZIP_DEFLATED)
+        if STATE.is_file():  # tells the mod's refresh button which uploads are already in here
+            info = zipfile.ZipInfo(f"{PACK.name}/{STATE.name}", (2026, 1, 1, 0, 0, 0))
+            info.external_attr = 0o644 << 16
+            archive.writestr(info, STATE.read_bytes(), zipfile.ZIP_DEFLATED)
     if target.is_file() and target.read_bytes() == temporary.read_bytes():
         temporary.unlink()
     else:
