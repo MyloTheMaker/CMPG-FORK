@@ -99,7 +99,7 @@ public final class CustomModelManager {
                      ExtraModelTransformSettings.apply(var10.skinId, var1, var6, var7);
                      float var14 = var6 ? FirstPersonScaleSettings.getScale(var10.skinId) : 1.0F;
                      float[] var15 = var6 ? FirstPersonScaleSettings.getTranslation(var10.skinId) : new float[]{0.0F, 0.0F, 0.0F};
-                     GunPose pose = var6 ? GunAnimationState.getPose(var11.getAnimations(), gun) : null;
+                     GunPose pose = var6 ? GunAnimationState.getPose(var11.getAnimations(), gun) : GunAnimationState.getOverlayPose(var11.getAnimations());
                      var11.renderWithAccent(var1, var13, var8, var9, var3 == null ? Colour.WHITE : var3, var4, var5, var6, var7, var14, var15, pose);
                   } finally {
                      var1.popPose();

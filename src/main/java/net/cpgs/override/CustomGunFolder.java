@@ -8,10 +8,13 @@ import com.google.gson.JsonParser;
 import java.io.IOException;
 import java.io.InputStream;
 import java.lang.reflect.Method;
+import java.math.BigInteger;
 import java.nio.charset.StandardCharsets;
 import java.nio.file.Files;
 import java.nio.file.Path;
 import java.nio.file.StandardCopyOption;
+import java.security.MessageDigest;
+import java.security.NoSuchAlgorithmException;
 import java.util.ArrayList;
 import java.util.Arrays;
 import java.util.List;
@@ -34,6 +37,7 @@ public final class CustomGunFolder {
    private static final String CATALOG = "skin_catalog.json";
    public static final String TEMPLATE_SKIN = "animated_gun_template";
    private static final String TEMPLATE_ZIP = "/animated_gun_template.zip";
+   private static final String OLD_TEMPLATE_HASH = "bc028e441eccb7c3bb5c8e5c492b8a695457dbdad7cda3a383303bbd34d82b0d";
    private static final long MAX_FILE_SIZE = 32L * 1024L * 1024L;
 
    private CustomGunFolder() {
@@ -95,7 +99,7 @@ public final class CustomGunFolder {
    /** Saves the template that comes with the mod. An existing copy is kept, because the player may have edited it. */
    public static boolean saveTemplate() {
       Path target = Minecraft.getInstance().gameDirectory.toPath().resolve(FOLDER).resolve(TEMPLATE_SKIN);
-      if (Files.isRegularFile(target.resolve(CATALOG))) {
+      if (Files.isRegularFile(target.resolve(CATALOG)) && !isUneditedOldTemplate(target)) {
          return true;
       }
 
@@ -109,6 +113,17 @@ public final class CustomGunFolder {
          return true;
       } catch (IOException exception) {
          log("Could not save the template: " + exception);
+         return false;
+      }
+   }
+
+   /** The template of version 1.6.0 had fewer animations. Replace it if nobody changed it. */
+   private static boolean isUneditedOldTemplate(Path folder) {
+      try {
+         byte[] model = Files.readAllBytes(folder.resolve("models").resolve(TEMPLATE_SKIN + ".bbmodel"));
+         byte[] hash = MessageDigest.getInstance("SHA-256").digest(model);
+         return String.format("%064x", new BigInteger(1, hash)).equals(OLD_TEMPLATE_HASH);
+      } catch (IOException | NoSuchAlgorithmException exception) {
          return false;
       }
    }

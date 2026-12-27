@@ -25,24 +25,37 @@ public final class GunAnimationState {
       }
    }
 
+   /** The pose for third person, item frames and menus, where only the constant overlay plays. */
+   public static GunPose getOverlayPose(Map<GunAction, GunAnimation> animations) {
+      GunAnimation overlay = animations.get(GunAction.OVERLAY);
+      if (overlay == null) {
+         return null;
+      }
+
+      GunPose pose = new GunPose();
+      overlay.addTo(pose, (float)((double)System.currentTimeMillis() / 1000.0 % (double)overlay.getLength()));
+      return pose;
+   }
+
    public static GunPose getPose(Map<GunAction, GunAnimation> animations, UUID gun) {
       if (animations.isEmpty()) {
          return null;
       }
 
       long now = System.currentTimeMillis();
-      GunPose pose = new GunPose();
-      boolean moving = false;
+      GunPose overlay = getOverlayPose(animations);
+      GunPose pose = overlay == null ? new GunPose() : overlay;
+      GunMovement.addTo(pose, animations, now);
       Playing playing = ACTIONS.get(gun);
       if (playing != null) {
-         moving = apply(pose, animations.get(playing.action), playing.action, now - playing.start);
+         apply(pose, animations.get(playing.action), playing.action, now - playing.start);
       }
 
       if (fizzleStart != Long.MIN_VALUE) {
-         moving |= apply(pose, animations.get(GunAction.FIZZLE), GunAction.FIZZLE, now - fizzleStart);
+         apply(pose, animations.get(GunAction.FIZZLE), GunAction.FIZZLE, now - fizzleStart);
       }
 
-      return moving ? pose : null;
+      return pose;
    }
 
    static boolean apply(GunPose pose, GunAnimation animation, GunAction action, long elapsedMillis) {

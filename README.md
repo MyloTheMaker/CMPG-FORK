@@ -9,7 +9,7 @@ Use it instead of the original mod, not next to it.
 
 ## Animated guns
 
-Name the animations in Blockbench after what the portal gun does:
+Name the animations in Blockbench after what they are for:
 
 | Animation | Plays when |
 | --- | --- |
@@ -17,10 +17,19 @@ Name the animations in Blockbench after what the portal gun does:
 | `fizzle` | portals are cleared by an emancipation grill |
 | `lift` | something is picked up. Stays on the last frame, or loops, until `drop` |
 | `drop` | the held object is let go |
+| `idle` | always, while you stand or walk. Loops |
+| `jump` | you jump. Stays on the last frame, or loops, until you fall or land |
+| `fall` | you fall. Stays on the last frame, or loops, until you land |
+| `land` | you hit the ground after a jump or a fall |
+| `overlay` | always, whatever else is playing. For gears, fans and lights. Loops |
 
-- Each animation is optional. One that exists replaces PortalMod's own motion for that action, recoil included.
+`jumping`, `falling`, `landing` and `constant` work as names too.
+
+- Each animation is optional. `shoot`, `fizzle`, `lift` and `drop` replace PortalMod's own motion for that action, recoil included.
+- `idle`, `jump`, `fall` and `land` fade into each other. Everything else plays on top and adds up.
+- They play in your first person view. `overlay` also plays in third person and in menus.
 - Animations move groups, with position, rotation and scale. Linear, smooth, bezier and step keyframes work, Molang does not.
-- Animations are read from the `.bbmodel`. If it has none of these four, the file in the catalog's `animations` field is used.
+- Animations are read from the `.bbmodel`. If it has none of these, the file in the catalog's `animations` field is used.
 - Guns without animations look and behave exactly like in the original mod.
 
 ### Trying out your own gun

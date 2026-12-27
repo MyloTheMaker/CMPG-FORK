@@ -1,8 +1,8 @@
 #!/usr/bin/env python3
 """Builds the animated gun template (skins/animated_gun_template.zip and the copy inside the mod).
 
-The four animations are PortalMod's own portal gun motions written as Blockbench bezier keyframes. The motions are
-quadratic or cubic, so the beziers follow them exactly.
+Shoot, fizzle, lift and drop are PortalMod's own portal gun motions written as Blockbench bezier keyframes. The motions
+are quadratic or cubic, so the beziers follow them exactly. The other animations are small examples.
 """
 import copy, io, json, math, pathlib, uuid, zipfile
 
@@ -85,6 +85,42 @@ for group in model["groups"]:
     group["origin"] = move(group["origin"])
 # Pivots: "gun" turns around the hand, the claws open at the point where they meet the gun.
 groups["gun"]["origin"] = [8, -1.8, 14]
+
+
+# A gear on the back for the overlay animation: a mount that follows the slope of the shell, and the part that spins.
+def add_group(name, parent, origin, rotation=(0, 0, 0)):
+    group = copy.deepcopy(groups["shell"])
+    group.update(name=name, uuid=uid("group " + name), origin=list(origin), rotation=list(rotation))
+    model["groups"].append(group)
+    groups[name] = group
+    node = {"uuid": group["uuid"], "isOpen": True, "children": []}
+    find(model["outliner"], groups[parent]["uuid"])["children"].append(node)
+
+
+def find(nodes, wanted):
+    for node in nodes:
+        if isinstance(node, dict):
+            found = node if node["uuid"] == wanted else find(node["children"], wanted)
+            if found:
+                return found
+
+
+def add_cube(name, parent, low, high, angle):
+    cube = {"name": name, "box_uv": False, "render_order": "default", "locked": False, "export": True, "scope": 0,
+            "allow_mirror_modeling": True, "from": low, "to": high, "autouv": 0, "color": 4,
+            "rotation": [0, 0, angle], "origin": GEAR, "type": "cube", "uuid": uid("cube " + name),
+            "faces": {side: {"uv": GEAR_UV, "texture": 0} for side in ("north", "east", "south", "west", "up", "down")}}
+    model["elements"].append(cube)
+    find(model["outliner"], groups[parent]["uuid"])["children"].append(cube["uuid"])
+
+
+GEAR = [8, 1.7, 11.8]
+GEAR_UV = [9, 21, 10, 23]  # a plain grey part of the texture
+add_group("gear_mount", "shell", GEAR, (12.5, 0, 0))
+add_group("gear", "gear_mount", GEAR)
+for index, angle in enumerate((0, 45, 90, 135)):
+    x, y, z = GEAR
+    add_cube(f"gear_tooth_{index + 1}", "gear", [x - 1.5, y - .3, z - .2], [x + 1.5, y + .3, z + .3], angle)
 model["name"] = ID
 model["model_identifier"] = ID
 
@@ -124,11 +160,37 @@ ANIMATIONS = {
                       **claws(CLAWS_CLOSE)}),
 }
 
+
+
+def smooth(channel, *frames):
+    """Smooth keyframes: (time, (x, y, z)), ..."""
+    return [{"channel": channel, "data_points": [dict(zip("xyz", map(str, values)))], "uuid": uid(f"{channel}{time}{values}"),
+             "time": time, "color": -1, "interpolation": "catmullrom"} for time, values in frames]
+
+
+def linear(channel, *frames):
+    return [{**frame, "interpolation": "linear"} for frame in smooth(channel, *frames)]
+
+
+# The gun hangs back a little when you jump, floats up when you fall and dips when you land.
+UP, DOWN = ((-4, 0, 0), (0, -.6, 0)), ((5, 0, 0), (0, .6, 0))
+EXAMPLES = {
+    "idle": ("loop", {"gun": smooth("rotation", (0, (0, 0, 0)), (1, (.8, 0, .4)), (2, (0, 0, 0)), (3, (-.8, 0, -.4)), (4, (0, 0, 0)))
+                      + smooth("position", (0, (0, 0, 0)), (1, (0, .15, 0)), (2, (0, 0, 0)), (3, (0, -.15, 0)), (4, (0, 0, 0)))}),
+    "jump": ("hold", {"gun": smooth("rotation", (0, (0, 0, 0)), (.15, UP[0])) + smooth("position", (0, (0, 0, 0)), (.15, UP[1]))}),
+    "fall": ("loop", {"gun": smooth("rotation", (0, DOWN[0]), (.15, (5, 0, 1)), (.45, (5, 0, -1)), (.6, DOWN[0]))
+                      + smooth("position", (0, DOWN[1]), (.6, DOWN[1]))}),
+    "land": ("once", {"gun": smooth("rotation", (0, DOWN[0]), (.1, (-6, 0, 0)), (.4, (0, 0, 0)))
+                      + smooth("position", (0, DOWN[1]), (.1, (0, -1, 0)), (.4, (0, 0, 0)))}),
+    "overlay": ("loop", {"gear": linear("rotation", (0, (0, 0, 0)), (3, (0, 0, 360)))}),
+}
+
 animations = []
-for name, (loop, bones) in ANIMATIONS.items():
+for name, (loop, bones) in {**ANIMATIONS, **EXAMPLES}.items():
     animators, length = {}, 0.0
     for bone, channels in bones.items():
-        frames = [k for channel, curves in channels.items() for k in keyframes(channel, curves)]
+        frames = channels if isinstance(channels, list) else [
+            k for channel, curves in channels.items() for k in keyframes(channel, curves)]
         for frame in frames:
             frame["uuid"] = uid(name + bone + frame["uuid"])
         length = max([length] + [f["time"] for f in frames])
@@ -143,7 +205,7 @@ model["animations"] = animations
 
 catalog = [{
     "skin_id": ID, "name": "Animated Gun Template",
-    "description": "Shoot, fizzle, lift and drop animations to build your own gun from.",
+    "description": "All the animations to build your own gun from.",
     "framerate": 0, "tintable": False, "texture": f"textures/{ID}.png", "model": f"models/{ID}.bbmodel",
     "animations": f"models/{ID}_animations.json",
 }]
@@ -159,12 +221,21 @@ The animations are found by name:
   lift     something is picked up. It stays on the last frame (or loops) until drop starts
   drop     the held object is let go
 
+  idle     always loops while you stand or walk
+  jump     you jump. It stays on the last frame (or loops) until you fall or land
+  fall     you fall. It stays on the last frame (or loops) until you land
+  land     you hit the ground after a jump or a fall
+  overlay  never stops, whatever else is playing. Made for gears, fans and lights
+
 Good to know:
 - Animations move groups, so put every moving part in a group. Group names are up to you.
-- An animation replaces PortalMod's own motion for that action, including the recoil of the whole gun.
-  Delete an animation to get PortalMod's recoil for that action back.
+- Every animation is optional. Without fall, jump stays until you land. Without jump or land, idle keeps playing.
+- Idle, jump, fall and land fade into each other. The other animations play on top of them and add up.
+- For a gear that never jerks, turn it by exactly 360 degrees (or 720, 1080, ...) with linear keyframes.
+- Shoot, fizzle, lift and drop replace PortalMod's own motion for that action, including the recoil of the whole gun.
+  Delete one of them to get PortalMod's recoil for that action back.
 - Position, rotation and scale work, with linear, smooth, bezier and step keyframes. Use plain numbers, not Molang.
-- Like PortalMod's own animations, they play in your first person view.
+- Like PortalMod's own animations, they play in your first person view. Overlay plays everywhere.
 - Cubes named "color" take the portal color, cubes named "accent" take the accent color.
 
 To make another gun, copy this folder inside portalmod_custom_guns, rename the files and change skin_id, name and
