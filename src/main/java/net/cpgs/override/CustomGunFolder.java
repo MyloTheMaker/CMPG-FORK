@@ -113,8 +113,12 @@ public final class CustomGunFolder {
       }
    }
 
+   /** On Linux, Minecraft waits until the file manager is closed, so this must not run on the game's own thread. */
    public static void open() {
-      Util.getPlatform().openFile(Minecraft.getInstance().gameDirectory.toPath().resolve(FOLDER).toFile());
+      java.io.File folder = Minecraft.getInstance().gameDirectory.toPath().resolve(FOLDER).toFile();
+      Thread thread = new Thread(() -> Util.getPlatform().openFile(folder), "CPGS open folder");
+      thread.setDaemon(true);
+      thread.start();
    }
 
    private static void syncFolder(Path pack, Path cache, JsonArray guns) throws IOException {
