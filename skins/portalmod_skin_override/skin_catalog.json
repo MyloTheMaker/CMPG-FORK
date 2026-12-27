@@ -278,6 +278,26 @@
     "animations": "models/bazooka_animations.json"
   },
   {
+    "skin_id": "vutw7b614c",
+    "name": "Beehive",
+    "description": "A white wooden beehive with a portal in it. The bees are friendly.",
+    "framerate": 0,
+    "tintable": false,
+    "texture": "textures/vutw7b614c.png",
+    "model": "models/vutw7b614c.bbmodel",
+    "animations": "models/vutw7b614c_animations.json"
+  },
+  {
+    "skin_id": "az3dp6jijc",
+    "name": "Beehive, Visited by a Bear",
+    "description": "Something with claws wanted the honey. The bees are not over it.",
+    "framerate": 0,
+    "tintable": false,
+    "texture": "textures/az3dp6jijc.png",
+    "model": "models/az3dp6jijc.bbmodel",
+    "animations": "models/az3dp6jijc_animations.json"
+  },
+  {
     "skin_id": "bi_gun_2",
     "name": "Bi Colored Portal-gun",
     "description": "Bisexual flag colored portal device.",
@@ -360,6 +380,26 @@
     "animations": "models/959qqv4mwx_animations.json"
   },
   {
+    "skin_id": "fr9auhfg15",
+    "name": "Bumblebee",
+    "description": "A very round portal gun that is also a bee. It waggles when you inspect it.",
+    "framerate": 0,
+    "tintable": false,
+    "texture": "textures/fr9auhfg15.png",
+    "model": "models/fr9auhfg15.bbmodel",
+    "animations": "models/fr9auhfg15_animations.json"
+  },
+  {
+    "skin_id": "lw9zv9djma",
+    "name": "Bumblebee, Crash Landed",
+    "description": "It flew into a window. Give it a minute.",
+    "framerate": 0,
+    "tintable": false,
+    "texture": "textures/lw9zv9djma.png",
+    "model": "models/lw9zv9djma.bbmodel",
+    "animations": "models/lw9zv9djma_animations.json"
+  },
+  {
     "skin_id": "cake",
     "name": "Cake - by kitykil1",
     "description": "True birthday skin!",
@@ -382,6 +422,26 @@
     "framerate": 0,
     "tintable": false,
     "texture": "textures/candy_gun.png"
+  },
+  {
+    "skin_id": "au473ns4dj",
+    "name": "Cardboard",
+    "description": "Painted cardboard, pencils, tape and one very fit hamster.",
+    "framerate": 0,
+    "tintable": false,
+    "texture": "textures/au473ns4dj.png",
+    "model": "models/au473ns4dj.bbmodel",
+    "animations": "models/au473ns4dj_animations.json"
+  },
+  {
+    "skin_id": "nd2pfqhl7f",
+    "name": "Cardboard, Left in the Rain",
+    "description": "It got soggy. The hamster brought an umbrella.",
+    "framerate": 0,
+    "tintable": false,
+    "texture": "textures/nd2pfqhl7f.png",
+    "model": "models/nd2pfqhl7f.bbmodel",
+    "animations": "models/nd2pfqhl7f_animations.json"
   },
   {
     "skin_id": "catgun",
@@ -644,6 +704,26 @@
     "texture": "textures/portal_revolution_gun_destroyed.png"
   },
   {
+    "skin_id": "da371266yw",
+    "name": "Dew",
+    "description": "Fluffy, sweet and full of honey. The visor shows how it feels.",
+    "framerate": 0,
+    "tintable": false,
+    "texture": "textures/da371266yw.png",
+    "model": "models/da371266yw.bbmodel",
+    "animations": "models/da371266yw_animations.json"
+  },
+  {
+    "skin_id": "kq7utob9ei",
+    "name": "Dew, Glitched",
+    "description": "The visor cracked and the smile keeps cutting out. Dew is trying.",
+    "framerate": 0,
+    "tintable": false,
+    "texture": "textures/kq7utob9ei.png",
+    "model": "models/kq7utob9ei.bbmodel",
+    "animations": "models/kq7utob9ei_animations.json"
+  },
+  {
     "skin_id": "dichromatic",
     "name": "Dichromatic",
     "description": "Toned down colors",
@@ -876,6 +956,26 @@
     "texture": "textures/green_portal_gun.png"
   },
   {
+    "skin_id": "0zmzbweebt",
+    "name": "Hand-Stitched",
+    "description": "Sewn from old bedsheets and stuffed with fluff. It has a heart, look under the zip.",
+    "framerate": 0,
+    "tintable": false,
+    "texture": "textures/0zmzbweebt.png",
+    "model": "models/0zmzbweebt.bbmodel",
+    "animations": "models/0zmzbweebt_animations.json"
+  },
+  {
+    "skin_id": "ofeofcssov",
+    "name": "Hand-Stitched, Coming Apart",
+    "description": "It has been hugged too hard. Someone fetch a needle.",
+    "framerate": 0,
+    "tintable": false,
+    "texture": "textures/ofeofcssov.png",
+    "model": "models/ofeofcssov.bbmodel",
+    "animations": "models/ofeofcssov_animations.json"
+  },
+  {
     "skin_id": "harry_spikes_3d",
     "name": "Harry Spikes 3D",
     "description": "Harry Spikes STRIKES AGAIN!\n\n...this time in 3D??",
@@ -954,6 +1054,26 @@
     "framerate": 0,
     "tintable": true,
     "texture": "textures/homo_gun.png"
+  },
+  {
+    "skin_id": "09pmy98813",
+    "name": "Honey",
+    "description": "A clean white portal gun, filled to the top with warm honey.",
+    "framerate": 0,
+    "tintable": false,
+    "texture": "textures/09pmy98813.png",
+    "model": "models/09pmy98813.bbmodel",
+    "animations": "models/09pmy98813_animations.json"
+  },
+  {
+    "skin_id": "zxnp755c60",
+    "name": "Honey, Sticky Situation",
+    "description": "It leaks, the bee is stuck, and the ants have heard about it.",
+    "framerate": 0,
+    "tintable": false,
+    "texture": "textures/zxnp755c60.png",
+    "model": "models/zxnp755c60.bbmodel",
+    "animations": "models/zxnp755c60_animations.json"
   },
   {
     "skin_id": "hp_portalgun",
@@ -1080,6 +1200,46 @@
     "framerate": 0,
     "tintable": false,
     "texture": "textures/yellow.png"
+  },
+  {
+    "skin_id": "42rbe6k31k",
+    "name": "Junkyard",
+    "description": "Old fridge doors, a car engine and a desk fan. It starts on the third try.",
+    "framerate": 0,
+    "tintable": false,
+    "texture": "textures/42rbe6k31k.png",
+    "model": "models/42rbe6k31k.bbmodel",
+    "animations": "models/42rbe6k31k_animations.json"
+  },
+  {
+    "skin_id": "8xmbbkyuc3",
+    "name": "Junkyard, Back to the Heap",
+    "description": "It was found in a skip, and it would like to go back.",
+    "framerate": 0,
+    "tintable": false,
+    "texture": "textures/8xmbbkyuc3.png",
+    "model": "models/8xmbbkyuc3.bbmodel",
+    "animations": "models/8xmbbkyuc3_animations.json"
+  },
+  {
+    "skin_id": "1n7l37ih2n",
+    "name": "Kitchen",
+    "description": "Half toaster, half oven, with a whisk on the end. Breakfast is ready when you shoot.",
+    "framerate": 0,
+    "tintable": false,
+    "texture": "textures/1n7l37ih2n.png",
+    "model": "models/1n7l37ih2n.bbmodel",
+    "animations": "models/1n7l37ih2n_animations.json"
+  },
+  {
+    "skin_id": "bavqa8jedl",
+    "name": "Kitchen, Burnt",
+    "description": "Never put a fork in the toaster.",
+    "framerate": 0,
+    "tintable": false,
+    "texture": "textures/bavqa8jedl.png",
+    "model": "models/bavqa8jedl.bbmodel",
+    "animations": "models/bavqa8jedl_animations.json"
   },
   {
     "skin_id": "default_1",
