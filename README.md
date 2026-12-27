@@ -64,6 +64,10 @@ player who wants to see the animations needs this mod, and the gun has to be in 
 
 `portalmod_custom_guns` takes folders and zips in the skin pack format (`skin_catalog.json`, `models/`, `textures/`).
 
+## The animator
+
+`studio/index.html` is a page for animating a Blockbench gun: give parts a job (claw, gear, barrel…) or a behaviour (springy, dangling, follows another part…), press "Animate for me", change keyframes by hand and export one zip with the model, texture, animations, pictures and a video. The zip also works directly in `portalmod_custom_guns`. How a website reads it is in [studio/FORMAT.md](studio/FORMAT.md).
+
 ## The skins folder
 
 | File | Used for |

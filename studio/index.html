@@ -1,0 +1,1030 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<title>Portal gun animator</title>
+<meta name="claude:search" content="A browser tool for animating custom portal guns for the Customizable Portal Gun Skins Minecraft mod. Open a Blockbench model, give its parts jobs such as claw, spinner or cable, make parts springy, edit keyframes on a timeline, and export a zip with the model, texture, animations, a turning 3D video and pictures from every side. White test chamber look with blue and orange accents. Similar to a small Blockbench animate tab.">
+<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Barlow:wght@400;500;600;700&display=swap">
+<style>
+:root{color-scheme:light dark;--bg:light-dark(#fbfbf9,#1c1d1f);--side:light-dark(#efefeb,#25272a);--line:light-dark(#d6d6cf,#3a3d41);--ink:light-dark(#17191b,#f1f1ee);--dim:light-dark(#5c6064,#a9adb1);--blue:light-dark(#0a6fc2,#4db0ff);--orange:light-dark(#c95700,#ff9a3d);--on:light-dark(#fff,#10151a);--stage:#2c2f33}
+:root[data-theme=light]{color-scheme:light}:root[data-theme=dark]{color-scheme:dark}
+*{box-sizing:border-box;min-width:0}
+html,body{height:100%}
+body{margin:0;background:var(--bg);color:var(--ink);font:500 15px/1.4 Barlow,"Segoe UI",sans-serif;display:grid;grid-template:auto minmax(0,1fr) auto/minmax(200px,250px) minmax(0,1fr) minmax(250px,300px)}
+button,select,input,textarea{font:inherit;color:inherit}
+button,select,input:not([type=range],[type=checkbox]),textarea{background:var(--bg);border:1px solid var(--line);border-radius:6px;min-height:34px;padding:4px 10px}
+button{cursor:pointer}button:hover:not(:disabled){border-color:var(--ink)}button:disabled{opacity:.45;cursor:default}
+button.main{background:var(--blue);border-color:var(--blue);color:var(--on);font-weight:700}
+button[aria-pressed=true]{background:var(--ink);color:var(--bg);border-color:var(--ink)}
+:focus-visible{outline:3px solid var(--orange);outline-offset:1px}
+label{display:grid;gap:3px;color:var(--dim);font-size:14px}label>*{color:var(--ink);font-size:15px}
+input[type=range]{accent-color:var(--blue);width:100%}input[type=checkbox]{accent-color:var(--blue);width:18px;height:18px;margin:0}
+.check{display:flex;align-items:center;gap:8px;color:var(--ink);font-size:15px}
+h2{font-size:16px;font-weight:700;margin:0}p{margin:0}small,.dim{color:var(--dim);font-size:14px}
+[hidden]{display:none!important}
+@media (prefers-reduced-motion:reduce){*,*::before,*::after{animation:none!important;transition:none!important}}
+</style>
+<script type="importmap">{"imports":{"three":"https://cdn.jsdelivr.net/npm/three@0.170.0/build/three.module.min.js","three/addons/":"https://cdn.jsdelivr.net/npm/three@0.170.0/examples/jsm/","fflate":"https://cdn.jsdelivr.net/npm/fflate@0.8.2/esm/browser.js","mediabunny":"https://cdn.jsdelivr.net/npm/mediabunny@1.66.5/dist/bundles/mediabunny.min.mjs"}}</script>
+</head>
+<body>
+
+<style>
+header{grid-column:1/-1;display:flex;flex-wrap:wrap;gap:8px;align-items:center;padding:8px 14px;border-bottom:1px solid var(--line)}
+h1{font-size:19px;font-weight:700;margin:0 auto 0 0;display:flex;align-items:center;gap:9px;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
+h1 i{flex:none;width:12px;height:24px;border-radius:50%;border:3px solid var(--blue)}h1 i+i{border-color:var(--orange);margin-left:-6px}
+</style>
+<header>
+  <h1><i></i><i></i><span id="title">Portal gun animator</span></h1>
+  <button id="open">Open model or zip</button><input id="file" type="file" accept=".bbmodel,.zip,.png,.json" multiple hidden>
+  <button id="undo" aria-label="Undo" title="Undo (Ctrl+Z)">Undo</button><button id="redo" title="Redo (Ctrl+Y)">Redo</button>
+  <button id="auto">Animate for me</button>
+  <button id="export" class="main">Export</button>
+</header>
+
+<style>
+aside{background:var(--side);overflow:auto;padding:12px;display:grid;gap:12px;align-content:start}
+#left{border-right:1px solid var(--line)}#right{border-left:1px solid var(--line)}
+.tabs{display:grid;grid-auto-flow:column;grid-auto-columns:1fr;gap:4px}
+.list{display:grid;gap:1px}
+.list button{display:flex;gap:6px;align-items:center;text-align:left;border-color:transparent;background:none;padding-block:3px;min-height:32px}
+.list button span{overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
+.list button em{margin-left:auto;font-style:normal;font-size:13px;color:var(--dim);white-space:nowrap}
+.list button[aria-current=true]{background:var(--bg);border-color:var(--blue)}
+.list button b{flex:none;width:9px;height:9px;border-radius:50%;border:2px solid var(--dim)}.list button b.has{background:var(--blue);border-color:var(--blue)}
+.list h3{font-size:14px;font-weight:600;color:var(--dim);margin:10px 0 2px}
+</style>
+<aside id="left" aria-label="Parts and animations">
+  <div class="tabs"><button id="tabAnims" aria-pressed="true">Animations</button><button id="tabParts" aria-pressed="false">Parts</button></div>
+  <div id="anims" class="list"></div>
+  <div id="partsBox" hidden>
+    <div id="parts" class="list"></div>
+    <div style="display:grid;gap:6px;margin-top:12px"><button id="pick" aria-pressed="false">Make a part from cubes</button><small id="pickHint">For models where something that should move has no group of its own yet.</small><button id="makePart" class="main" hidden>Use the picked cubes</button></div>
+  </div>
+</aside>
+
+<style>
+main{position:relative;background:var(--stage);overflow:hidden;touch-action:none;min-height:240px}
+main canvas{display:block;position:absolute;inset:0}
+.bar{position:absolute;display:flex;flex-wrap:wrap;gap:5px;left:10px;right:10px;top:10px;pointer-events:none}.bar>*{pointer-events:auto}
+.bar+.bar{top:auto;bottom:10px}
+#boot{position:absolute;inset:0;display:grid;place-content:center;text-align:center;color:#f1f1ee;padding:20px}
+#note{position:absolute;left:50%;bottom:56px;transform:translateX(-50%);background:var(--ink);color:var(--bg);padding:9px 16px;border-radius:6px;max-width:min(90%,520px)}
+main.drop::after{content:"Drop it here";position:absolute;inset:12px;border:4px dashed #ff9a3d;border-radius:10px;display:grid;place-content:center;font-size:28px;font-weight:700;color:#fff;background:#0008}
+</style>
+<main id="stage">
+  <p id="boot">Loading the 3D view…</p>
+  <div class="bar" role="group" aria-label="Edit tools">
+    <button id="mRotate" aria-pressed="true" title="Turn (R)">Turn</button><button id="mMove" aria-pressed="false" title="Move (G)">Move</button><button id="mScale" aria-pressed="false" title="Size (S)">Size</button>
+    <button id="light" title="Color of the portal light">Light: blue</button>
+  </div>
+  <div class="bar" role="group" aria-label="View">
+    <button id="vHand">In hand</button><button id="vSide">Side</button><button id="vFront">Front</button><button id="vTop">Top</button>
+    <button id="mix" aria-pressed="false" title="Also play idle and overlay, like in the game">Mix with idle and overlay</button>
+  </div>
+  <p id="note" role="status" hidden></p>
+</main>
+
+<style>
+fieldset{border:0;border-top:1px solid var(--line);margin:0;padding:12px 0 0;display:grid;gap:9px}
+.xyz{display:grid;grid-template-columns:52px repeat(3,minmax(0,1fr));gap:4px;align-items:center}.xyz input{padding:4px 6px;text-align:right}
+.two{display:grid;grid-template-columns:1fr 1fr;gap:6px}
+</style>
+<aside id="right" aria-label="Selected part"></aside>
+
+<style>
+footer{grid-column:1/-1;border-top:1px solid var(--line);height:clamp(190px,30vh,290px);display:grid;grid-template-rows:auto minmax(0,1fr)}
+#tools{display:flex;flex-wrap:wrap;gap:6px;align-items:center;padding:7px 14px}
+#tools output{font-variant-numeric:tabular-nums;min-width:92px}
+#tools label{display:flex;align-items:center;gap:6px}#tools input[type=number]{width:76px}
+#lines{overflow:auto;position:relative;border-top:1px solid var(--line);background:var(--side)}
+#grid{position:relative;min-width:100%}
+.row{display:flex;height:26px;border-bottom:1px solid var(--line)}
+.row>span{position:sticky;left:0;z-index:2;flex:none;width:170px;padding:2px 8px 0 14px;background:var(--side);border-right:1px solid var(--line);white-space:nowrap;overflow:hidden;text-overflow:ellipsis;font-size:14px;cursor:pointer}
+.row.on>span{color:var(--blue);font-weight:700}
+.row>div{position:relative;flex:1}
+.row i{position:absolute;top:6px;width:12px;height:12px;margin-left:-6px;transform:rotate(45deg);background:var(--dim);border:1px solid var(--side);cursor:grab;touch-action:none}
+.row i.hold{transform:none}.row i.linear{background:var(--blue)}.row i.sharp{background:var(--orange)}.row i.on{background:var(--ink);outline:2px solid var(--orange)}
+.row.ruler{height:24px;position:sticky;top:0;z-index:3;background:var(--bg)}.row.ruler>span{background:var(--bg);z-index:4}
+.ruler u{position:absolute;bottom:2px;font-size:13px;text-decoration:none;color:var(--dim);padding-left:3px;border-left:1px solid var(--line)}
+#head{position:absolute;top:0;bottom:0;width:2px;background:var(--orange);z-index:3;pointer-events:none}
+</style>
+<footer>
+  <div id="tools">
+    <button id="play" class="main" title="Space">Play</button><output id="clock">0.00 / 0.00 s</output>
+    <label>Length <input id="len" type="number" min="0.05" max="60" step="0.05"></label>
+    <label>At the end <select id="loop"><option value="once">stop</option><option value="hold">stay on the last frame</option><option value="loop">start again</option></select></label>
+    <button id="addKey" title="K">Add key</button><button id="delKey" title="Delete">Delete key</button>
+    <label>Movement <select id="ease"><option value="">–</option><option value="ease">smooth stop</option><option value="sharp">hard hit</option><option value="linear">even speed</option><option value="flow">flowing</option><option value="hold">jump</option><option value="custom" hidden>handmade curve</option></select></label>
+    <label>Speed <select id="rate"><option value="1">normal</option><option value=".5">half</option><option value=".2">slow</option></select></label>
+    <button id="clearAnim">Delete animation</button>
+  </div>
+  <div id="lines"><div id="grid"><div id="rows"></div><div id="head"></div></div></div>
+</footer>
+
+<style>
+dialog{border:1px solid var(--line);border-radius:10px;background:var(--bg);color:var(--ink);width:min(560px,94vw);max-height:90vh;padding:20px;overflow:auto}
+dialog::backdrop{background:#000a}dialog form{display:grid;gap:13px}dialog h2{font-size:23px}
+dialog menu{display:flex;flex-wrap:wrap;justify-content:flex-end;gap:8px;margin:0;padding:0}
+#warn{margin:0;padding-left:20px;color:var(--orange)}
+progress{width:100%;height:12px;accent-color:var(--blue)}
+code{font-family:ui-monospace,Consolas,monospace}
+@media(max-width:900px){html,body{height:auto}body{grid-template:none/minmax(0,1fr)}main{height:52vh;order:0}header{order:-1}footer{order:1;height:300px}aside{order:2;border:0!important;border-top:1px solid var(--line)!important}button,select{min-height:44px}button,select,input,textarea,label>*{font-size:16px}.list{max-height:320px;overflow:auto}}
+</style>
+<dialog id="autoBox"><form method="dialog">
+  <h2>Animate for me</h2>
+  <p>Makes animations from the jobs you gave the parts. You can change every keyframe afterwards.</p>
+  <label>Which ones <select id="autoWhat"><option value="missing">Only the ones this gun does not have yet</option><option value="current">Only the one that is open</option><option value="all">All of them, replacing what is there</option></select></label>
+  <label>How strong <input id="autoPower" type="range" min="0.3" max="1.8" step="0.1" value="1"></label>
+  <p id="autoJobs" class="dim"></p>
+  <menu><button value="no">Cancel</button><button value="yes" class="main">Animate</button></menu>
+</form></dialog>
+<dialog id="exportBox"><form method="dialog">
+  <h2>Export</h2>
+  <label>Name <input id="xName" maxlength="60" autocomplete="off" required></label>
+  <label>Short description <textarea id="xDesc" maxlength="200" rows="2" required></textarea></label>
+  <label>Artist (optional) <input id="xArtist" maxlength="60" autocomplete="off"></label>
+  <div style="display:flex;gap:10px;align-items:center;flex-wrap:wrap"><span>ID <code id="xId"></code></span><button type="button" id="newId">New ID</button></div>
+  <small>The ID stays with this gun, so an update replaces the old one. Take a new ID if this should be a different gun.</small>
+  <ul id="warn"></ul>
+  <div id="busy" hidden><p id="busyText"></p><progress id="bar" max="1" value="0"></progress></div>
+  <div id="done" hidden style="display:grid;gap:8px"><video id="xVideo" controls loop muted playsinline style="width:100%;border-radius:6px"></video><p id="doneText"></p></div>
+  <menu><button type="button" id="xClose">Close</button><button type="button" id="xMake" class="main">Make the zip</button><button type="button" id="xSave" class="main" hidden>Save the zip</button></menu>
+</form></dialog>
+<dialog id="chooseBox"><form method="dialog"><h2>Which gun?</h2><p>This zip holds more than one.</p><label>Gun <select id="choose"></select></label><menu><button value="no">Cancel</button><button value="yes" class="main">Open</button></menu></form></dialog>
+
+<script type="module">
+const $ = id => document.getElementById(id);
+const make = (tag, props = {}, ...kids) => { const e = Object.assign(document.createElement(tag), props); e.append(...kids); return e; };
+let THREE, OrbitControls, TransformControls, zipSync, unzipSync, strToU8, strFromU8;
+try {
+  THREE = await import('three');
+  ({OrbitControls} = await import('three/addons/controls/OrbitControls.js'));
+  ({TransformControls} = await import('three/addons/controls/TransformControls.js'));
+  ({zipSync, unzipSync, strToU8, strFromU8} = await import('fflate'));
+} catch (error) {
+  $('boot').textContent = 'The 3D tools could not be loaded. Check your internet connection and reload the page.';
+  throw error;
+}
+const RAD = Math.PI / 180, CHANNELS = ['rotation', 'position', 'scale'], CH_NAME = {rotation: 'turn', position: 'move', scale: 'size'}, XYZ = ['x', 'y', 'z'];
+const clamp = (v, a, b) => Math.max(a, Math.min(b, v)), round = (v, n = 4) => +v.toFixed(n) + 0, copy = v => structuredClone(v);
+
+// ------------------------------------------------------------------ what the mod knows
+
+/** Ready-made motions, written by tools/make_motions.py. */
+const MOTIONS = {"shoot":{"loop":"once","length":0.7,"rot":[[[0,0,"h"],[0.055,17],[0.12,14.5],[0.33,-2.2],[0.46,0.9],[0.6,-0.25],[0.7,0]],[[0,0,"h"],[0.055,1.5],[0.33,-0.3],[0.5,0]],[[0,0,"h"],[0.055,-2],[0.33,0.6],[0.46,-0.2],[0.6,0]]],"pos":[0,[[0,0,"h"],[0.045,0.5],[0.31,-0.15],[0.45,0.05],[0.6,0]],[[0,0,"h"],[0.045,2.6],[0.11,2.2],[0.31,-0.35],[0.45,0.12],[0.6,0]]],"front":[[0,0,"h"],[0.04,3,"h"],[0.06,2.6],[0.085,2.9],[0.14,2.8],[0.29,-0.12,"h"],[0.325,0.35],[0.37,-0.08],[0.42,0]],"reach":[[0,0],[0.05,-0.8,"h"],[0.09,-0.5],[0.3,0,"h"],[0.33,-0.18],[0.38,0]],"kick":[[0,0,"h"],[0.035,1.6,"h"],[0.07,1.2],[0.2,-0.25,"h"],[0.24,0.1],[0.29,0]],"spin":[[0,0],[0.05,20,"l"],[0.3,270,"l"],[0.52,363],[0.6,360]],"claw":[[0,0,"h"],[0.05,46,"h"],[0.075,40],[0.1,43],[0.17,41],[0.31,-3,"h"],[0.345,4],[0.39,-1],[0.44,0]],"lag":0.012,"slack":[[0,0,"h"],[0.045,3],[0.1,2.3],[0.16,2.7],[0.29,-0.3,"h"],[0.35,0.7],[0.43,-0.2],[0.52,0]],"glow":[[0,1,"h"],[0.03,1.09],[0.12,0.9],[0.4,1.03],[0.6,1]]},"shoot_primary":{"loop":"once","length":0.7,"rot":[[[0,0,"h"],[0.055,17],[0.12,14.5],[0.33,-2.2],[0.46,0.9],[0.6,-0.25],[0.7,0]],[[0,0,"h"],[0.055,1.5],[0.33,-0.3],[0.5,0]],[[0,0,"h"],[0.055,-2],[0.33,0.6],[0.46,-0.2],[0.6,0]]],"pos":[0,[[0,0,"h"],[0.045,0.5],[0.31,-0.15],[0.45,0.05],[0.6,0]],[[0,0,"h"],[0.045,2.6],[0.11,2.2],[0.31,-0.35],[0.45,0.12],[0.6,0]]],"front":[[0,0,"h"],[0.04,3,"h"],[0.06,2.6],[0.085,2.9],[0.14,2.8],[0.29,-0.12,"h"],[0.325,0.35],[0.37,-0.08],[0.42,0]],"reach":[[0,0],[0.05,-0.8,"h"],[0.09,-0.5],[0.3,0,"h"],[0.33,-0.18],[0.38,0]],"kick":[[0,0,"h"],[0.035,1.6,"h"],[0.07,1.2],[0.2,-0.25,"h"],[0.24,0.1],[0.29,0]],"spin":[[0,0],[0.05,20,"l"],[0.3,270,"l"],[0.52,363],[0.6,360]],"claw":[[0,0,"h"],[0.05,46,"h"],[0.075,40],[0.1,43],[0.17,41],[0.31,-3,"h"],[0.345,4],[0.39,-1],[0.44,0]],"lag":0.012,"slack":[[0,0,"h"],[0.045,3],[0.1,2.3],[0.16,2.7],[0.29,-0.3,"h"],[0.35,0.7],[0.43,-0.2],[0.52,0]],"glow":[[0,1,"h"],[0.03,1.09],[0.12,0.9],[0.4,1.03],[0.6,1]]},"shoot_secondary":{"loop":"once","length":0.7,"rot":[[[0,0,"h"],[0.055,17],[0.12,14.5],[0.33,-2.2],[0.46,0.9],[0.6,-0.25],[0.7,0]],[[0,0,"h"],[0.055,-1.5],[0.33,0.3],[0.5,0]],[[0,0,"h"],[0.055,2],[0.33,-0.6],[0.46,0.2],[0.6,0]]],"pos":[0,[[0,0,"h"],[0.045,0.5],[0.31,-0.15],[0.45,0.05],[0.6,0]],[[0,0,"h"],[0.045,2.6],[0.11,2.2],[0.31,-0.35],[0.45,0.12],[0.6,0]]],"front":[[0,0,"h"],[0.04,3,"h"],[0.06,2.6],[0.085,2.9],[0.14,2.8],[0.29,-0.12,"h"],[0.325,0.35],[0.37,-0.08],[0.42,0]],"reach":[[0,0],[0.05,-0.8,"h"],[0.09,-0.5],[0.3,0,"h"],[0.33,-0.18],[0.38,0]],"kick":[[0,0,"h"],[0.035,1.6,"h"],[0.07,1.2],[0.2,-0.25,"h"],[0.24,0.1],[0.29,0]],"spin":[[0,0],[0.05,-20,"l"],[0.3,-270,"l"],[0.52,-363],[0.6,-360]],"claw":[[0,0,"h"],[0.05,46,"h"],[0.075,40],[0.1,43],[0.17,41],[0.31,-3,"h"],[0.345,4],[0.39,-1],[0.44,0]],"lag":0.012,"slack":[[0,0,"h"],[0.045,3],[0.1,2.3],[0.16,2.7],[0.29,-0.3,"h"],[0.35,0.7],[0.43,-0.2],[0.52,0]],"glow":[[0,1,"h"],[0.03,1.09],[0.12,0.9],[0.4,1.03],[0.6,1]]},"fizzle":{"loop":"once","length":0.9,"rot":[[[0,0,"h"],[0.05,-2],[0.11,1],[0.17,-1.5],[0.23,1],[0.38,-3.5],[0.56,-3],[0.68,1.2],[0.78,-0.3],[0.9,0]],0,[[0,0,"h"],[0.05,7],[0.11,-8],[0.17,6],[0.23,-5],[0.3,3],[0.38,-1.5],[0.56,0.4],[0.68,0]]],"pos":[[[0,0,"h"],[0.06,0.3],[0.12,-0.3],[0.18,0.25],[0.3,0]],[[0,0,"h"],[0.06,-0.2],[0.12,0.1],[0.18,-0.3],[0.38,-0.7],[0.56,-0.6],[0.68,0.15],[0.8,0]],0],"front":[[0,0,"h"],[0.04,0.9,"h"],[0.08,0.2],[0.13,0.8,"h"],[0.18,0.3],[0.24,0.7],[0.36,1.1],[0.57,1],[0.64,-0.1,"h"],[0.68,0.15],[0.74,0]],"claw":[[0,0,"h"],[0.04,14,"h"],[0.08,3],[0.12,17,"h"],[0.17,5],[0.22,12],[0.36,-5,"h"],[0.4,-3],[0.56,-4],[0.66,9],[0.76,-1.5],[0.84,0]],"lag":0.02,"spin":[[0,0,"h"],[0.06,-14],[0.12,8],[0.2,-20],[0.34,-24],[0.56,-24],[0.65,5,"h"],[0.7,-2],[0.76,0]],"slack":[[0,0],[0.05,1.2],[0.11,-0.4],[0.17,1],[0.23,-0.2],[0.36,1.2],[0.57,1],[0.65,-0.3],[0.74,0.2],[0.84,0]],"glow":[[0,1,"h"],[0.04,0.86],[0.08,0.99],[0.12,0.82],[0.17,0.95],[0.26,0.8],[0.56,0.8],[0.62,1.07],[0.67,0.96],[0.74,1.03],[0.9,1]]},"lift":{"loop":"hold","length":0.6,"rot":[[[0,0],[0.07,-1.5],[0.2,6.3],[0.34,3.9],[0.48,4.6],[0.6,4.5]],0,[[0,0],[0.2,1.2],[0.34,0.4],[0.6,0.6]]],"pos":[0,[[0,0],[0.07,-0.2],[0.2,0.55],[0.34,0.28],[0.5,0.35]],[[0,0],[0.07,-0.2],[0.2,0.6],[0.34,0.35],[0.5,0.4]]],"claw":[[0,0],[0.05,-4,"h"],[0.08,-2.5],[0.21,33],[0.26,24.5],[0.32,28.5],[0.4,26.5],[0.5,27]],"lag":0.012,"reach":[[0,0],[0.06,-0.4],[0.18,1.55,"h"],[0.23,1.15],[0.3,1.35],[0.4,1.3]],"spin":[[0,0],[0.08,-8],[0.42,364],[0.5,360]],"slack":[[0,0],[0.06,0.4],[0.18,-1.4],[0.24,-0.8],[0.32,-1.2],[0.42,-1.1]],"glow":[[0,1],[0.2,1.08],[0.34,1.03],[0.5,1.05]]},"drop":{"loop":"once","length":0.6,"rot":[[[0,4.5,"h"],[0.09,7],[0.26,-1.8],[0.4,0.6],[0.52,0]],0,[[0,0.6],[0.09,-0.8],[0.26,0.3],[0.4,0]]],"pos":[0,[[0,0.35,"h"],[0.09,0.8],[0.27,-0.3],[0.42,0.08],[0.54,0]],[[0,0.4],[0.09,0.5],[0.27,-0.1],[0.42,0]]],"claw":[[0,27,"h"],[0.045,36],[0.17,-3,"h"],[0.2,6],[0.25,-1.5],[0.3,1.2],[0.36,0]],"lag":0.012,"reach":[[0,1.3],[0.05,1.5],[0.19,-0.45,"h"],[0.23,0.1],[0.28,-0.12],[0.34,0]],"spin":[[0,0],[0.06,7],[0.19,-11,"h"],[0.25,4],[0.31,-1.5],[0.38,0]],"slack":[[0,-1.1],[0.05,-1.3],[0.19,0.8],[0.27,-0.3],[0.36,0.15],[0.46,0]],"glow":[[0,1.05],[0.1,1.08],[0.28,0.97],[0.5,1]]},"hold":{"loop":"loop","length":2,"rot":[[[0,4.5],[0.5,5.2],[1.1,4.0],[1.6,4.8],[2,4.5]],[[0,0],[2,0]],[[0,0.6],[0.8,-0.4],[1.5,1.2999999999999998],[2,0.6]]],"pos":[0,[[0,0.35],[0.6,0.19999999999999998],[1.4,0.47],[2,0.35]],[[0,0.4],[2,0.4]]],"claw":[[0,27],[0.16,28],[0.31,26.2],[0.5,27.7],[0.7,25.9],[0.92,27.9],[1.1,26.5],[1.33,28.1],[1.55,26.2],[1.8,27.5],[2,27]],"lag":0.03,"reach":[[0,1.3],[0.7,1.3800000000000001],[1.4,1.24],[2,1.3]],"spin":[[0,0,"l"],[2,360,"l"]],"glow":[[0,1.05],[0.5,1.075],[1,1.05],[1.5,1.075],[2,1.05]],"slack":[[0,-1.1],[0.4,-0.9500000000000001],[0.9,-1.2000000000000002],[1.5,-0.9800000000000001],[2,-1.1]]},"throw":{"loop":"once","length":0.7,"rot":[[[0,4.5,"h"],[0.05,7.5],[0.13,-6,"h"],[0.28,5],[0.44,-1],[0.58,0]],[[0,0],[0.2,0]],[[0,0.6],[0.13,-2],[0.35,0.5],[0.5,0]]],"pos":[0,[[0,0.35],[0.13,0.5],[0.3,-0.35],[0.5,0]],[[0,0.4,"h"],[0.05,1.1],[0.13,-2.6,"h"],[0.27,1.1],[0.44,-0.2],[0.58,0]]],"claw":[[0,27,"h"],[0.05,20],[0.13,48,"h"],[0.17,42],[0.24,44],[0.4,-4,"h"],[0.44,7],[0.5,-1.5],[0.56,0]],"lag":0.012,"reach":[[0,1.3],[0.05,0.5],[0.13,2,"h"],[0.17,1.6],[0.24,1.75],[0.4,-0.1,"h"],[0.44,0.2],[0.5,0]],"spin":[[0,0],[0.06,-10],[0.5,364],[0.58,360]],"slack":[[0,-1.1],[0.13,-2],[0.22,-1.2],[0.4,1],[0.5,-0.3],[0.62,0]],"glow":[[0,1.05],[0.12,1.1],[0.3,0.94],[0.55,1]]},"miss":{"loop":"once","length":0.5,"rot":[[[0,0,"h"],[0.04,-3],[0.1,1.6],[0.17,-1],[0.28,0.3],[0.4,0]],0,[[0,0,"h"],[0.04,2],[0.1,-2.2],[0.17,1.3],[0.26,-0.5],[0.38,0]]],"pos":[0,0,0],"claw":[[0,0,"h"],[0.04,11,"h"],[0.09,2],[0.14,9,"h"],[0.19,1],[0.24,5,"h"],[0.31,0]],"lag":0.022,"front":[[0,0,"h"],[0.04,0.8,"h"],[0.08,0.3],[0.13,0.6],[0.25,-0.08,"h"],[0.29,0]],"spin":[[0,0],[0.06,16],[0.13,-9],[0.2,6],[0.28,0]],"glow":[[0,1,"h"],[0.04,0.86],[0.09,0.97],[0.13,0.88],[0.3,1.02],[0.42,1]],"slack":[[0,0],[0.04,1],[0.12,-0.3],[0.2,0.5],[0.32,0]]},"equip":{"loop":"once","length":0.85,"rot":[[[0,-38,"h"],[0.24,5],[0.38,-1.6],[0.5,0.4],[0.62,0]],[[0,14,"h"],[0.26,-2],[0.42,0]],[[0,16,"h"],[0.25,-3],[0.4,0.8],[0.52,0]]],"pos":[0,[[0,-9,"h"],[0.22,0.8],[0.36,-0.3],[0.5,0]],[[0,3],[0.24,-0.3],[0.4,0]]],"claw":[[0,-4],[0.3,-4],[0.37,30,"h"],[0.42,25],[0.54,25],[0.61,-3,"h"],[0.65,4],[0.71,0]],"lag":0.02,"front":[[0,1.4],[0.28,1.4],[0.37,-0.1,"h"],[0.41,0.35],[0.47,0]],"spin":[[0,0],[0.3,0],[0.74,363],[0.8,360]],"glow":[[0,0.82],[0.34,0.82],[0.38,1.06],[0.43,0.9],[0.5,1.05],[0.7,1]],"slack":[[0,1.2],[0.28,1.2],[0.38,-0.5],[0.48,0.3],[0.62,0]]},"inspect":{"loop":"once","length":4,"rot":[[[0,0],[0.45,9],[1.5,7],[1.9,12],[3,9],[3.45,-1.5],[3.7,0.3],[4,0]],[[0,0],[0.5,-24],[1.5,-20],[2,24],[3,20],[3.45,-1],[3.7,0]],[[0,0],[0.5,-24],[1.5,-20],[2,26],[3,22],[3.5,-1.5],[3.8,0]]],"pos":[[[0,0],[0.5,0.8],[1.5,0.8],[2,-0.6],[3,-0.6],[3.5,0]],[[0,0],[0.5,1.6],[1.5,1.4],[1.75,1.9],[2.1,1.5],[3,1.4],[3.5,-0.3],[3.8,0]],0],"claw":[[0,0],[0.7,0],[0.95,34],[1.25,34],[1.33,-3,"h"],[1.38,4],[1.45,0],[2.2,0],[2.27,16,"h"],[2.33,13],[2.6,13],[2.67,-2,"h"],[2.72,0]],"lag":0.07,"reach":[[0,0],[2.15,0],[2.4,1.4,"h"],[2.45,1.2],[2.85,1.2],[3,-0.1,"h"],[3.05,0]],"spin":[[0,0],[1.6,0],[1.7,-14],[2.7,368],[2.85,360]],"glow":[[0,1],[0.9,1],[1.2,1.06],[1.4,1],[2.3,1.08],[2.9,1]],"slack":[[0,0],[0.95,-0.4],[1.3,0.5],[1.5,0],[2.4,-1],[2.85,-0.9],[3,0.4],[3.2,0]]},"hurt":{"loop":"once","length":0.5,"rot":[[[0,0,"h"],[0.05,7],[0.16,-3],[0.28,1],[0.42,0]],[[0,0,"h"],[0.05,4],[0.17,-1.5],[0.3,0]],[[0,0,"h"],[0.05,-9],[0.17,3.5],[0.3,-1],[0.44,0]]],"pos":[[[0,0,"h"],[0.05,0.8],[0.18,-0.3],[0.32,0]],[[0,0,"h"],[0.06,-0.9],[0.2,0.3],[0.36,0]],0],"claw":[[0,0,"h"],[0.05,13,"h"],[0.1,-3,"h"],[0.15,7],[0.22,-1],[0.29,0]],"lag":0.02,"slack":[[0,0,"h"],[0.05,1.3],[0.13,-0.6],[0.23,0.5],[0.35,0]]},"teleport":{"loop":"once","length":0.7,"rot":[[[0,0,"h"],[0.07,5],[0.22,-3],[0.38,1],[0.55,0]],0,[[0,0,"h"],[0.08,6],[0.24,-4],[0.4,1.2],[0.58,0]]],"pos":[0,0,[[0,0,"h"],[0.06,-2.2],[0.22,1],[0.38,-0.2],[0.55,0]]],"claw":[[0,0,"h"],[0.07,24],[0.2,5],[0.3,11],[0.42,0],[0.5,1.5],[0.58,0]],"lag":0.03,"spin":[[0,0],[0.6,362,"l"],[0.66,360]],"glow":[[0,1,"h"],[0.06,1.13],[0.18,0.93],[0.32,1.06],[0.5,1]],"slack":[[0,0],[0.07,-1.6],[0.2,1],[0.32,-0.5],[0.45,0.2],[0.58,0]]},"overlay_primary":{"loop":"loop","length":2,"claw":[[0,0],[1,1.6],[2,0]],"lag":0,"glow":[[0,1],[0.5,1.02],[1,1],[1.5,1.02],[2,1]]},"overlay_secondary":{"loop":"loop","length":2,"claw":[[0,1.6],[0.9,0.2],[1.1,0.2],[2,1.6]],"lag":0,"glow":[[0,1],[0.2,1.025],[0.45,1],[0.65,1.02],[1,1],[2,1]]},"low_health":{"loop":"loop","length":2.6,"rot":[[[0,0],[0.7,0],[0.74,1.6,"h"],[0.8,-0.8],[0.88,0],[2,0],[2.04,-1.2,"h"],[2.12,0],[2.6,0]],0,[[0,0],[0.7,0],[0.74,-2,"h"],[0.8,1.2],[0.9,0],[2,0],[2.04,1.6,"h"],[2.12,0],[2.6,0]]],"pos":[0,0,0],"claw":[[0,0],[0.7,0],[0.75,6,"h"],[0.82,0],[0.88,3,"h"],[0.95,0],[2,0],[2.05,5,"h"],[2.14,0],[2.6,0]],"lag":0.03,"glow":[[0,0.97],[0.7,0.97],[0.74,0.84,"h"],[0.79,1],[0.85,0.88],[0.95,0.97],[2,0.97],[2.04,0.86,"h"],[2.1,0.97],[2.6,0.97]]},"idle":{"loop":"loop","length":6,"rot":[[[0,0],[1.5,0.7],[3,-0.15],[4.5,0.55],[6,0]],[[0,0],[1.5,0.25],[4.5,-0.25],[6,0]],[[0,0],[1.5,0.35],[4.5,-0.35],[6,0]]],"pos":[0,[[0,0],[1.4,0.18],[2.9,-0.04],[4.3,0.16],[6,0]],0],"claw":[[0,0],[2.1,0],[2.22,5,"h"],[2.26,4.3],[2.7,4.3],[2.8,-1,"h"],[2.84,0.6],[2.9,0],[6,0]],"lag":0.05,"front":[[0,0],[4.6,0],[4.72,0.35,"h"],[4.76,0.28],[5,0.28],[5.09,-0.05,"h"],[5.13,0],[6,0]],"slack":[[0,0],[1.5,0.12],[3,0],[4.6,0.1],[4.72,0.4],[5,0.35],[5.09,-0.1],[5.2,0.08],[6,0]]},"walk":{"loop":"loop","length":0.8,"rot":[[[0.0,0.5],[0.2,-0.5],[0.4,0.5],[0.6,-0.5],[0.8,0.5]],0,[[0,0.7],[0.4,-0.7],[0.8,0.7]]],"pos":[[[0,0.22],[0.4,-0.22],[0.8,0.22]],[[0.0,0.0],[0.2,-0.32],[0.4,0.0],[0.6,-0.32],[0.8,0.0]],0],"claw":[[0,0],[0.2,0],[0.24400000000000002,1.5,"h"],[0.2968,-0.44999999999999996],[0.4,0],[0.6000000000000001,0],[0.6440000000000001,1.5,"h"],[0.6968000000000001,-0.44999999999999996],[0.8,0]],"lag":0,"slack":[[0,0],[0.2,0.27],[0.4,-0.09],[0.6000000000000001,0.27],[0.8,0]]},"walk_back":{"loop":"loop","length":0.9,"rot":[[[0.0,1.6],[0.225,0.7999999999999999],[0.45,1.6],[0.675,0.7999999999999999],[0.9,1.6]],0,[[0,0.6],[0.45,-0.6],[0.9,0.6]]],"pos":[[[0,0.2],[0.45,-0.2],[0.9,0.2]],[[0.0,0.0],[0.225,-0.28],[0.45,0.0],[0.675,-0.28],[0.9,0.0]],[[0,-0.25],[0.9,-0.25]]],"claw":[[0,0],[0.225,0],[0.2745,1.5,"h"],[0.33390000000000003,-0.44999999999999996],[0.45,0],[0.675,0],[0.7245,1.5,"h"],[0.7839,-0.44999999999999996],[0.9,0]],"lag":0,"slack":[[0,0],[0.225,0.27],[0.45,-0.09],[0.675,0.27],[0.9,0]]},"strafe_left":{"loop":"loop","length":0.8,"rot":[[[0.0,0.4],[0.2,-0.4],[0.4,0.4],[0.6,-0.4],[0.8,0.4]],0,[[0,-2.6],[0.4,-3.4],[0.8,-2.6]]],"pos":[[[0,0.47],[0.4,0.22999999999999998],[0.8,0.47]],[[0.0,0.0],[0.2,-0.28],[0.4,0.0],[0.6,-0.28],[0.8,0.0]],0],"claw":[[0,0],[0.2,0],[0.24400000000000002,1.5,"h"],[0.2968,-0.44999999999999996],[0.4,0],[0.6000000000000001,0],[0.6440000000000001,1.5,"h"],[0.6968000000000001,-0.44999999999999996],[0.8,0]],"lag":0,"slack":[[0,0],[0.2,0.27],[0.4,-0.09],[0.6000000000000001,0.27],[0.8,0]]},"strafe_right":{"loop":"loop","length":0.8,"rot":[[[0.0,0.4],[0.2,-0.4],[0.4,0.4],[0.6,-0.4],[0.8,0.4]],0,[[0,3.4],[0.4,2.6],[0.8,3.4]]],"pos":[[[0,-0.22999999999999998],[0.4,-0.47],[0.8,-0.22999999999999998]],[[0.0,0.0],[0.2,-0.28],[0.4,0.0],[0.6,-0.28],[0.8,0.0]],0],"claw":[[0,0],[0.2,0],[0.24400000000000002,1.5,"h"],[0.2968,-0.44999999999999996],[0.4,0],[0.6000000000000001,0],[0.6440000000000001,1.5,"h"],[0.6968000000000001,-0.44999999999999996],[0.8,0]],"lag":0,"slack":[[0,0],[0.2,0.27],[0.4,-0.09],[0.6000000000000001,0.27],[0.8,0]]},"sprint":{"loop":"loop","length":0.56,"rot":[[[0.0,-4.7],[0.14,-7.3],[0.28,-4.7],[0.42,-7.3],[0.56,-4.7]],0,[[0,5],[0.28,1],[0.56,5]]],"pos":[[[0,0.55],[0.28,-0.55],[0.56,0.55]],[[0.0,0.0],[0.14,-0.75],[0.28,0.0],[0.42,-0.75],[0.56,0.0]],[[0,0.5],[0.56,0.5]]],"claw":[[0,-2],[0.14,-2],[0.1708,3,"h"],[0.20776000000000003,-3.5],[0.28,-2],[0.42000000000000004,-2],[0.45080000000000003,3,"h"],[0.4877600000000001,-3.5],[0.56,-2]],"lag":0,"slack":[[0,0],[0.14,0.8999999999999999],[0.28,-0.3],[0.42000000000000004,0.8999999999999999],[0.56,0]]},"sneak_walk":{"loop":"loop","length":1.4,"rot":[[[0.0,1.1],[0.35,0.5],[0.7,1.1],[1.05,0.5],[1.4,1.1]],0,[[0,0.5],[0.7,-0.5],[1.4,0.5]]],"pos":[[[0,0.16],[0.7,-0.16],[1.4,0.16]],[[0.0,-0.4],[0.35,-0.6000000000000001],[0.7,-0.4],[1.05,-0.6000000000000001],[1.4,-0.4]],[[0,0.5],[1.4,0.5]]],"claw":[[0,5],[0.35,5],[0.427,5.8,"h"],[0.5194,4.76],[0.7,5],[1.0499999999999998,5],[1.1269999999999998,5.8,"h"],[1.2193999999999998,4.76],[1.4,5]],"lag":0,"slack":[[0,0],[0.35,0.144],[0.7,-0.048],[1.0499999999999998,0.144],[1.4,0]]},"sneak":{"loop":"loop","length":4,"rot":[[[0,0.8],[2,1.2],[4,0.8]],0,0],"pos":[0,[[0,-0.4],[2,-0.28],[4,-0.4]],[[0,0.5],[4,0.5]]],"claw":[[0,5],[2,6],[4,5]],"lag":0},"water":{"loop":"loop","length":3.2,"rot":[[[0,2],[1.6,-1.5],[3.2,2]],0,[[0,-2],[0.8,0,"l"],[1.6,2],[3.2,-2]]],"pos":[0,[[0,0],[0.9,0.55],[2.4,-0.45],[3.2,0]],0],"claw":[[0,6],[1.2,11],[2.4,4],[3.2,6]],"lag":0.12,"slack":[[0,0],[0.8,-0.5],[2.1,0.5],[3.2,0]]},"swim":{"loop":"loop","length":1.1,"rot":[[[0,-3],[0.35,3.5],[1.1,-3]],0,[[0,2.5],[0.55,-2.5],[1.1,2.5]]],"pos":[0,0,[[0,0.8],[0.3,-0.9],[1.1,0.8]]],"claw":[[0,3],[0.3,-3],[0.7,9],[1.1,3]],"lag":0.05,"slack":[[0,0.5],[0.35,-0.7],[1.1,0.5]]},"climb":{"loop":"loop","length":1,"rot":[[[0,3],[0.25,5],[0.5,3],[0.75,5],[1,3]],0,[[0,4],[0.5,-4],[1,4]]],"pos":[0,[[0,-0.5],[0.25,0.4],[0.5,-0.5],[0.75,0.4],[1,-0.5]],0],"claw":[[0,0],[0.24,0],[0.29,4,"h"],[0.36,0],[0.74,0],[0.79,4,"h"],[0.86,0],[1,0]],"lag":0.012,"slack":[[0,0.2],[0.25,-0.2],[0.5,0.2],[0.75,-0.2],[1,0.2]]},"fly":{"loop":"loop","length":2.4,"rot":[[[0,1.2],[1.2,-0.4],[2.4,1.2]],0,[[0,0],[0.6,1],[1.8,-1],[2.4,0]]],"pos":[0,[[0,0],[0.7,0.45],[1.8,-0.25],[2.4,0]],0],"claw":[[0,9],[0.8,11],[1.7,8],[2.4,9]],"lag":0.06,"glow":[[0,1.03],[1.2,1.06],[2.4,1.03]],"slack":[[0,-0.3],[1.2,-0.5],[2.4,-0.3]]},"glide":{"loop":"loop","length":1.6,"rot":[[[0,5],[0.4,6.2],[0.9,4.6],[1.6,5]],0,[[0,3],[0.8,-3],[1.6,3]]],"pos":[0,[[0,0.5],[0.8,0.25],[1.6,0.5]],[[0,0.6],[1.6,0.6]]],"claw":[[0,4],[0.11,7],[0.21,3],[0.36,6.5],[0.5,3.4],[0.67,7],[0.8,3],[0.94,6],[1.1,3.2],[1.28,7],[1.44,3.6],[1.6,4]],"lag":0.02,"slack":[[0,0.3],[0.12,-0.3],[0.27,0.5],[0.4,-0.2],[0.6,0.5],[0.76,-0.3],[0.95,0.4],[1.12,-0.2],[1.35,0.5],[1.6,0.3]]},"ride":{"loop":"loop","length":1.2,"rot":[[[0,0],[0.15,0.9],[0.35,-0.5],[0.6,0],[0.78,0.6],[0.95,-0.4],[1.2,0]],0,[[0,0.6],[0.6,-0.6],[1.2,0.6]]],"pos":[0,[[0,0],[0.15,0.3],[0.33,-0.3],[0.6,0],[0.77,0.2],[0.95,-0.2],[1.2,0]],0],"claw":[[0,0],[0.33,0],[0.38,2.5,"h"],[0.46,0],[0.95,0],[1,1.8,"h"],[1.07,0],[1.2,0]],"lag":0.012,"slack":[[0,0],[0.2,0.25],[0.45,-0.15],[0.8,0.2],[1.2,0]]},"fidget":{"loop":"once","length":3,"rot":[[[0,0],[0.45,7],[2.3,6],[2.6,-1],[2.8,0.3],[3,0]],[[0,0],[0.5,-7],[2.3,-6],[2.7,0]],[[0,0],[0.5,-11],[1.4,-9],[2.3,-11],[2.65,1.5],[3,0]]],"pos":[0,[[0,0],[0.5,0.9],[2.3,0.8],[2.6,-0.25],[3,0]],0],"claw":[[0,0],[0.7,0],[0.78,30,"h"],[0.83,26],[1.05,26],[1.12,-2,"h"],[1.17,3],[1.23,0],[1.45,0],[1.52,18,"h"],[1.57,15],[1.72,15],[1.79,-2,"h"],[1.84,1.5],[1.9,0]],"lag":0.09,"spin":[[0,0],[1.2,0],[1.3,-12],[2,366],[2.1,360]],"reach":[[0,0],[0.95,0],[1.12,0.9,"h"],[1.17,0.7],[1.95,0.75],[2.1,-0.1,"h"],[2.15,0]],"glow":[[0,1],[1.3,1],[1.9,1.07],[2.2,1]],"slack":[[0,0],[0.95,0],[1.12,-0.8],[1.95,-0.6],[2.1,0.3],[2.25,0]]},"land_hard":{"loop":"once","length":1,"rot":[[[0,4.2,"h"],[0.07,-15],[0.2,-11],[0.42,3.5],[0.6,-1.2],[0.78,0.3],[1,0]],0,[[0,0.4,"h"],[0.08,4],[0.35,-1.5],[0.6,0.4],[0.9,0]]],"pos":[0,[[0,0.8,"h"],[0.07,-3.6],[0.2,-3],[0.46,0.7],[0.65,-0.25],[0.85,0]],[[0,-0.15,"h"],[0.07,0.9],[0.4,-0.1],[0.6,0]]],"claw":[[0,8],[0.05,-8,"h"],[0.09,27],[0.17,-5,"h"],[0.22,13],[0.3,-3,"h"],[0.36,5],[0.44,-1],[0.52,0]],"lag":0.02,"front":[[0,0],[0.05,2.4,"h"],[0.09,1.4],[0.15,2],[0.32,-0.1,"h"],[0.37,0.3],[0.44,0]],"glow":[[0,1],[0.05,0.84,"h"],[0.1,1.02],[0.15,0.88],[0.24,1.04],[0.4,1]],"slack":[[0,-0.5],[0.06,2.6],[0.16,-0.8],[0.3,1.2],[0.42,-0.4],[0.56,0.15],[0.7,0]]},"jump":{"loop":"hold","length":0.35,"rot":[[[0,0,"h"],[0.09,-6.5],[0.22,-2.4],[0.35,-3.2]],0,0],"pos":[0,[[0,0,"h"],[0.09,-1.4],[0.22,-0.5],[0.35,-0.7]],[[0,0,"h"],[0.09,0.4],[0.22,0.15],[0.35,0.2]]],"front":[[0,0],[0.07,0.7,"h"],[0.1,0.45],[0.24,0.3],[0.35,0.35]],"claw":[[0,0],[0.08,-5,"h"],[0.12,1],[0.2,-2.5],[0.3,-1.5]],"lag":0.012,"slack":[[0,0],[0.08,1.1],[0.18,0.2],[0.27,0.6],[0.35,0.45]]},"fall":{"loop":"loop","length":0.8,"rot":[[[0,4.2],[0.2,4.7],[0.4,4],[0.6,4.6],[0.8,4.2]],[[0,0],[0.2,0.3],[0.6,-0.3],[0.8,0]],[[0,0.4],[0.2,-0.5],[0.6,0.6],[0.8,0.4]]],"pos":[0,[[0,0.8],[0.25,0.92],[0.5,0.78],[0.8,0.8]],[[0,-0.15],[0.8,-0.15]]],"claw":[[0,8],[0.09,10.5],[0.17,7.5],[0.28,9.8],[0.38,7],[0.49,10.8],[0.6,8.2],[0.7,9.4],[0.8,8]],"lag":0.03,"reach":[[0,0.35],[0.12,0.45],[0.2,0.3],[0.36,0.45],[0.46,0.28],[0.62,0.42],[0.8,0.35]],"slack":[[0,-0.5],[0.1,-0.1],[0.2,-0.7],[0.31,-0.2],[0.42,-0.65],[0.53,-0.15],[0.66,-0.6],[0.8,-0.5]]},"land":{"loop":"once","length":0.65,"rot":[[[0,4.2,"h"],[0.08,-8.5],[0.24,2.2],[0.38,-0.8],[0.52,0.2],[0.65,0]],0,[[0,0.4],[0.08,1],[0.24,-0.4],[0.38,0]]],"pos":[0,[[0,0.8,"h"],[0.08,-2.1],[0.25,0.45],[0.4,-0.15],[0.55,0]],[[0,-0.15],[0.08,0.3],[0.25,0]]],"front":[[0,0],[0.07,1.1,"h"],[0.11,0.5],[0.16,0.7],[0.27,-0.08,"h"],[0.31,0.1],[0.37,0]],"claw":[[0,8],[0.07,-6,"h"],[0.105,13],[0.16,-3,"h"],[0.2,5],[0.26,-1],[0.32,0]],"lag":0.018,"slack":[[0,-0.5],[0.08,1.8],[0.18,-0.6],[0.28,0.7],[0.38,-0.25],[0.5,0]]},"overlay":{"loop":"loop","length":8,"spin":[[0,0],[1,0],[1.05,-5],[1.24,94,"h"],[1.28,88.5],[1.33,90],[3,90],[3.05,85],[3.24,184,"h"],[3.2800000000000002,178.5],[3.33,180],[5,180],[5.05,175],[5.24,274,"h"],[5.28,268.5],[5.33,270],[7,270],[7.05,265],[7.24,364,"h"],[7.28,358.5],[7.33,360],[8,360]],"glow":[[0,1.0],[1,1.025],[2,1.0],[3,1.025],[4,1.0],[5,1.025],[6,1.0],[7,1.025],[8,1.0]],"hum":1}};
+const ACTIONS = [
+  ['The gun', [['shoot', 'a portal is fired'], ['shoot_primary', 'the first portal is fired'], ['shoot_secondary', 'the second portal is fired'], ['miss', 'the portal could not open there'], ['lift', 'something is picked up'], ['hold', 'something is being carried'], ['drop', 'the held object is let go'], ['throw', 'it is thrown'], ['fizzle', 'portals are cleared by a grill'], ['equip', 'the gun is taken in the hand'], ['inspect', 'the inspect key is pressed']]],
+  ['The player', [['hurt', 'taking damage'], ['teleport', 'going through a portal']]],
+  ['Moving', [['idle', 'standing still'], ['fidget', 'now and then while standing still'], ['walk', 'walking'], ['walk_back', 'walking backwards'], ['strafe_left', 'walking left'], ['strafe_right', 'walking right'], ['sprint', 'sprinting'], ['sneak', 'sneaking'], ['sneak_walk', 'moving while sneaking'], ['water', 'floating in water'], ['swim', 'swimming'], ['climb', 'on a ladder'], ['fly', 'creative flight'], ['glide', 'using an elytra'], ['ride', 'riding something'], ['jump', 'jumping'], ['fall', 'falling'], ['land', 'landing'], ['land_hard', 'landing after a long fall']]],
+  ['Always on top', [['overlay', 'always, for gears and lights'], ['overlay_primary', 'the light shows the first portal'], ['overlay_secondary', 'the light shows the second portal'], ['low_health', 'at 30% health or less']]]];
+const NAMES = ACTIONS.flatMap(g => g[1].map(a => a[0]));
+
+/** Jobs a part can have. Each turns the ready-made motions into tracks for that part. */
+const JOBS = {
+  '': ['No job', 'Only moves when you animate it or its parent.'],
+  body: ['Whole gun', 'Recoil, walking, landing and everything else the gun does as a whole.'],
+  claw: ['Claw', 'Opens when shooting and lifting, snaps shut with a small bounce.'],
+  spinner: ['Spinning barrel', 'Kicks back and spins when shooting, clicks round now and then.'],
+  gear: ['Gear or fan', 'Always turns, and faster when shooting.'],
+  front: ['Sliding front', 'Slams back over the gun when shooting.'],
+  reach: ['Extending section', 'Slides out while lifting.'],
+  cable: ['Cable', 'Bunches up when the front slides back, trembles all the time.'],
+  glow: ['Glowing core', 'Swells and pulses with the power.'],
+  trigger: ['Trigger', 'Is pulled for every shot.'],
+  loose: ['Loose part', 'Gets no keyframes of its own, it swings from the movement of the gun.'],
+};
+/** Behaviours are simulated and baked into keyframes, because the game only plays keyframes. */
+const MOVES = {
+  '': ['None', ''],
+  spring: ['Springy', 'Lags behind and wobbles. For antennas, ears and tails.'],
+  dangle: ['Dangling', 'Hangs down whatever way the gun is tilted. For chains, straps and charms.'],
+  slide: ['Bouncy slide', 'Is thrown back and forth along one direction. For pistons and loose sleeves.'],
+  level: ['Stays level', 'Keeps upright while the gun turns. For gauges and liquids.'],
+  tremble: ['Trembles', 'Shakes a little all the time. It is part of the overlay animation.'],
+  follow: ['Follows another part', 'Turns together with another part. For gears that mesh and linked levers.'],
+};
+
+// ------------------------------------------------------------------ project
+
+const ID_CHARS = '0123456789abcdefghijklmnopqrstuvwxyz';
+/** 10 random characters: 3.6 million billion possibilities. Lower case, because Minecraft needs that. */
+function newId() {
+  let id = '';
+  while (id.length < 10) for (const b of crypto.getRandomValues(new Uint8Array(20))) if (b < 252 && id.length < 10) id += ID_CHARS[b % 36];
+  return id;
+}
+let P = {id: newId(), name: '', description: '', artist: '', model: null, texture: '', parts: {}, anims: {}};
+let cur = 'idle', time = 0, playing = false, sel = null, picked = new Set(), picking = false, mode = 'rotate', light = 'blue', mixing = false, clipboard = [];
+let keySel = new Set();
+const undoStack = [], redoStack = [];
+const snap = () => JSON.stringify({parts: P.parts, anims: P.anims, groups: P.model?.groups, outliner: P.model?.outliner});
+let last = '';
+function commit(rebuild) {
+  const now = snap();
+  if (now === last) return;
+  undoStack.push(last); if (undoStack.length > 60) undoStack.shift();
+  redoStack.length = 0; last = now; dirty(); if (rebuild) build(); draw(); autosave();
+}
+function travel(from, to) {
+  if (!from.length) return;
+  to.push(last); last = from.pop();
+  const s = JSON.parse(last); P.parts = s.parts; P.anims = s.anims; if (s.groups) P.model.groups = s.groups; P.model.outliner = s.outliner;
+  keySel.clear(); dirty(); build(); draw(); autosave();
+}
+let saveTimer;
+function autosave() { clearTimeout(saveTimer); saveTimer = setTimeout(() => { try { localStorage.setItem('gun-animator', JSON.stringify(P)); } catch { /* too big or not allowed */ } }, 800); }
+let noteTimer;
+function note(text) { $('note').textContent = text; $('note').hidden = false; clearTimeout(noteTimer); noteTimer = setTimeout(() => $('note').hidden = true, 5500); }
+
+// ------------------------------------------------------------------ curves: the same maths as Blockbench and the mod
+
+const FLAT = {ease: 0, sharp: .6, linear: 1 / 3};
+/** Gives every key the bezier handles it is exported with, so the preview is exactly what the game plays. */
+function compile(keys, loops) {
+  const k = [...keys].sort((a, b) => a.t - b.t), n = k.length;
+  const tangent = (j, a) => { const p = k[j - 1] ?? (loops && n > 2 ? k[n - 2] : k[j]), q = k[j + 1] ?? (loops && n > 2 ? k[1] : k[j]); return (q.v[a] - p.v[a]) / 2; };
+  return k.map((key, j) => {
+    const L = k[j - 1], R = k[j + 1], dl = L ? key.t - L.t : .3, dr = R ? R.t - key.t : .3, own = key.e === 'custom';
+    const side = (other, sign) => XYZ.map((_, a) => !other ? 0 : own ? (sign > 0 ? key.r : key.l)?.[a] ?? 0 : key.e === 'flow' ? sign * tangent(j, a) / 3 : (other.v[a] - key.v[a]) * (FLAT[key.e] ?? 0));
+    return {t: key.t, v: key.v, step: key.e === 'hold', lin: key.e === 'linear', l: side(L, -1), r: side(R, 1), lt: own && key.lt ? key.lt : [-dl / 3, -dl / 3, -dl / 3], rt: own && key.rt ? key.rt : [dr / 3, dr / 3, dr / 3]};
+  });
+}
+function sample(c, t, out) {
+  let j = 0;
+  while (j < c.length && c[j].t <= t + 1e-6) j++;
+  if (!j || j === c.length) { const v = c[j ? j - 1 : 0].v; out[0] = v[0]; out[1] = v[1]; out[2] = v[2]; return out; }
+  const A = c[j - 1], B = c[j], gap = B.t - A.t, x = t - A.t;
+  for (let a = 0; a < 3; a++) {
+    if (A.step) { out[a] = A.v[a]; continue; }
+    const x1 = clamp(A.rt[a], 0, gap), x2 = gap + clamp(B.lt[a], -gap, 0);
+    let u = x / gap;
+    if (Math.abs(x1 - gap / 3) > 1e-4 || Math.abs(x2 - gap * 2 / 3) > 1e-4) {
+      let lo = 0, hi = 1;
+      for (let i = 0; i < 20; i++) { u = (lo + hi) / 2; const w = 1 - u; if (3 * w * w * u * x1 + 3 * w * u * u * x2 + u * u * u * gap < x) lo = u; else hi = u; }
+    }
+    const w = 1 - u;
+    out[a] = w * w * w * A.v[a] + 3 * w * w * u * (A.v[a] + A.r[a]) + 3 * w * u * u * (B.v[a] + B.l[a]) + u * u * u * B.v[a];
+  }
+  return out;
+}
+
+// ------------------------------------------------------------------ 3D view
+
+const stage = $('stage'), scene = new THREE.Scene(), camera = new THREE.PerspectiveCamera(40, 1, .5, 2000);
+const renderer = new THREE.WebGLRenderer({antialias: true});
+renderer.setClearColor(0x2c2f33); stage.prepend(renderer.domElement);
+const sun = new THREE.DirectionalLight(0xffffff, 1.9); sun.position.set(-30, 60, 25);
+const fill = new THREE.DirectionalLight(0xffffff, .5); fill.position.set(40, -10, -50);
+scene.add(sun, fill, new THREE.AmbientLight(0xffffff, 1.35));
+const helpers = new THREE.Group(); scene.add(helpers);
+const floor = new THREE.GridHelper(96, 12, 0x6b7178, 0x43484e); helpers.add(floor);
+const orbit = new OrbitControls(camera, renderer.domElement); orbit.enableDamping = false;
+const gizmo = new TransformControls(camera, renderer.domElement); gizmo.setSpace('local'); gizmo.setSize(.8); helpers.add(gizmo.getHelper());
+const outline = new THREE.Box3Helper(new THREE.Box3(), 0xff9a3d); helpers.add(outline);
+let root = new THREE.Group(), texture = null, N = new Map(), order = [], bounds = new THREE.Box3(), cubes = [];
+scene.add(root);
+const material = new THREE.MeshLambertMaterial({alphaTest: .1, side: THREE.DoubleSide, transparent: false});
+const lightMaterial = new THREE.MeshLambertMaterial({alphaTest: .1, side: THREE.DoubleSide});
+const pickMaterial = new THREE.MeshBasicMaterial({color: 0xff9a3d, side: THREE.DoubleSide});
+
+// corners as [x, y, z] picks: 0 takes "from", 1 takes "to"
+const FACES = {down: [[0, 0, 1], [0, 0, 0], [1, 0, 0], [1, 0, 1]], up: [[0, 1, 0], [0, 1, 1], [1, 1, 1], [1, 1, 0]], north: [[1, 1, 0], [1, 0, 0], [0, 0, 0], [0, 1, 0]], south: [[0, 1, 1], [0, 0, 1], [1, 0, 1], [1, 1, 1]], west: [[0, 1, 0], [0, 0, 0], [0, 0, 1], [0, 1, 1]], east: [[1, 1, 1], [1, 0, 1], [1, 0, 0], [1, 1, 0]]};
+const NORMAL = {down: [0, -1, 0], up: [0, 1, 0], north: [0, 0, -1], south: [0, 0, 1], west: [-1, 0, 0], east: [1, 0, 0]};
+const vec = (v, d = 0) => Array.isArray(v) && v.length > 2 ? v.slice(0, 3).map(Number) : [d, d, d];
+
+function cubeMesh(el, origin) {
+  const res = P.model.resolution ?? {width: 16, height: 16}, tx = P.model.textures?.[0], W = tx?.uv_width || res.width || 16, H = tx?.uv_height || res.height || 16;
+  const pivot = vec(el.origin), grow = +el.inflate || 0, lo = vec(el.from).map((v, i) => v - grow - pivot[i]), hi = vec(el.to).map((v, i) => v + grow - pivot[i]);
+  const pos = [], uv = [], nor = [], idx = [];
+  for (const [name, corners] of Object.entries(FACES)) {
+    const f = el.faces?.[name];
+    if (!f || f.texture === null || !f.uv) continue;
+    const at = pos.length / 3, [u0, v0, u1, v1] = f.uv, turn = (f.rotation || 0) / 90, C = [[u0, v0], [u0, v1], [u1, v1], [u1, v0]];
+    corners.forEach((c, i) => { pos.push(...c.map((p, a) => p ? hi[a] : lo[a])); const [u, v] = C[(i + turn) % 4]; uv.push(u / W, 1 - v / H); nor.push(...NORMAL[name]); });
+    idx.push(at, at + 1, at + 2, at, at + 2, at + 3);
+  }
+  const g = new THREE.BufferGeometry();
+  g.setAttribute('position', new THREE.Float32BufferAttribute(pos, 3)); g.setAttribute('uv', new THREE.Float32BufferAttribute(uv, 2)); g.setAttribute('normal', new THREE.Float32BufferAttribute(nor, 3)); g.setIndex(idx);
+  const mesh = new THREE.Mesh(g, el.name === 'color' ? lightMaterial : material), rot = vec(el.rotation);
+  mesh.position.set(...pivot.map((v, i) => v - origin[i])); mesh.rotation.set(rot[0] * RAD, rot[1] * RAD, rot[2] * RAD, 'ZYX'); mesh.userData.el = el;
+  return mesh;
+}
+const groupData = node => P.model.groups?.find?.(g => g.uuid === node.uuid) ?? node;
+
+/** Builds the 3D parts from the Blockbench project. */
+function build() {
+  root.traverse(o => o.geometry?.dispose()); scene.remove(root); root = new THREE.Group(); scene.add(root);
+  N = new Map(); order = []; cubes = [];
+  const elements = new Map((P.model.elements ?? []).map(e => [e.uuid, e]));
+  const walk = (node, parent) => {
+    if (typeof node === 'string') {
+      const el = elements.get(node);
+      if (el && (el.type ?? 'cube') === 'cube' && el.export !== false) { const m = cubeMesh(el, parent?.origin ?? [0, 0, 0]); m.userData.part = parent?.uuid; (parent?.obj ?? root).add(m); cubes.push(m); if (parent) parent.own.push(m); }
+      return;
+    }
+    const g = groupData(node), n = {uuid: node.uuid, name: g.name || 'part', origin: vec(g.origin), rest: vec(g.rotation), parent, depth: parent ? parent.depth + 1 : 0, own: [], obj: new THREE.Group()};
+    n.base = n.origin.map((v, i) => v - (parent?.origin[i] ?? 0)); n.obj.userData.part = n.uuid; n.obj.rotation.order = 'ZYX';
+    (parent?.obj ?? root).add(n.obj); N.set(n.uuid, n); order.push(n);
+    for (const child of node.children ?? []) walk(child, n);
+  };
+  for (const node of P.model.outliner ?? []) walk(node, null);
+  if (!N.has(sel)) sel = null;
+  resetPose(); root.updateMatrixWorld(true);
+  bounds = new THREE.Box3().setFromObject(root); if (bounds.isEmpty()) bounds.set(new THREE.Vector3(-8, 0, -8), new THREE.Vector3(8, 16, 8));
+  floor.position.set((bounds.min.x + bounds.max.x) / 2, bounds.min.y - 1, (bounds.min.z + bounds.max.z) / 2);
+  measure(); attach();
+}
+/** Where the free end of each part is at rest. That is what swings, and what tells a claw which way is open. */
+function measure() {
+  for (const n of order) {
+    const b = new THREE.Box3(), pivot = n.obj.getWorldPosition(new THREE.Vector3()); let far = null, best = -1;
+    n.obj.traverse(o => { if (o.geometry) b.expandByObject(o); });
+    if (!b.isEmpty()) for (let i = 0; i < 27; i++) {
+      const p = new THREE.Vector3(...[i % 3, (i / 3 | 0) % 3, i / 9 | 0].map((s, a) => { const k = XYZ[a]; return b.min[k] + (b.max[k] - b.min[k]) * s / 2; })), corners = [i % 3, (i / 3 | 0) % 3, i / 9 | 0].filter(s => s !== 1).length;
+      if (corners === 1 && p.distanceTo(pivot) > best) { best = p.distanceTo(pivot); far = p; }
+    }
+    n.box = b; n.tip = n.obj.worldToLocal((far ?? pivot.clone().add(new THREE.Vector3(0, 0, -4))).clone()); if (n.tip.length() < .5) n.tip.set(0, 0, -2);
+  }
+}
+function poseNode(n, rot, pos, scl) {
+  n.obj.position.set(n.base[0] + pos[0], n.base[1] + pos[1], n.base[2] + pos[2]);
+  n.obj.rotation.set((n.rest[0] + rot[0]) * RAD, (n.rest[1] + rot[1]) * RAD, (n.rest[2] + rot[2]) * RAD, 'ZYX');
+  n.obj.scale.set(scl[0] || 1e-4, scl[1] || 1e-4, scl[2] || 1e-4);
+}
+const ZERO = [0, 0, 0], ONE = [1, 1, 1];
+function resetPose() { for (const n of order) poseNode(n, ZERO, ZERO, ONE); }
+
+/** Adds animations up like the game does. layers: [tracks, seconds] */
+function pose(layers) {
+  const o = [0, 0, 0];
+  for (const n of order) {
+    const r = [0, 0, 0], p = [0, 0, 0], s = [1, 1, 1];
+    for (const [tracks, t] of layers) {
+      const T = tracks[n.uuid]; if (!T) continue;
+      if (T.rotation) { sample(T.rotation, t, o); r[0] += o[0]; r[1] += o[1]; r[2] += o[2]; }
+      if (T.position) { sample(T.position, t, o); p[0] += o[0]; p[1] += o[1]; p[2] += o[2]; }
+      if (T.scale) { sample(T.scale, t, o); s[0] *= o[0]; s[1] *= o[1]; s[2] *= o[2]; }
+    }
+    poseNode(n, r, p, s);
+  }
+}
+
+// ------------------------------------------------------------------ behaviours, baked into keyframes
+
+let rawCache = {}, bakedCache = {};
+function dirty() { rawCache = {}; bakedCache = {}; }
+function raw(name) {
+  if (rawCache[name]) return rawCache[name];
+  const a = P.anims[name], out = {};
+  if (a) for (const [id, T] of Object.entries(a.tracks)) if (N.has(id)) for (const c of CHANNELS) if (T[c]?.length) (out[id] ??= {})[c] = compile(T[c], a.loop === 'loop');
+  return rawCache[name] = out;
+}
+const active = (name) => order.filter(n => { const m = P.parts[n.uuid]?.move; return m?.type && (m.type !== 'tremble' || name === 'overlay'); });
+const seedOf = text => [...text].reduce((h, c) => Math.imul(h ^ c.charCodeAt(0), 16777619) >>> 0, 2166136261);
+
+/**
+ * Plays an animation with all behaviours and writes the result down as keyframes, 30 per second and thinned out.
+ * Loops run a few rounds first, until every round is the same, so the end meets the start.
+ */
+function baked(name) {
+  if (bakedCache[name]) return bakedCache[name];
+  const a = P.anims[name], base = raw(name), parts = a ? active(name) : [];
+  if (!parts.length) return bakedCache[name] = base;
+  const FPS = 60, frames = Math.max(2, Math.round(a.length * FPS)), dt = a.length / frames, loops = a.loop === 'loop', rounds = loops ? Math.max(2, Math.ceil(4 / a.length)) : 1;
+  const V = () => new THREE.Vector3(), Q = () => new THREE.Quaternion(), e = new THREE.Euler(), o = [0, 0, 0];
+  const S = parts.map(n => ({n, m: P.parts[n.uuid].move, x: null, v: V(), rot: [], pos: [], prev: [0, 0, 0], restQ: null, seed: seedOf(n.uuid)}));
+  resetPose(); root.updateMatrixWorld(true);
+  for (const s of S) { s.restQ = s.n.obj.getWorldQuaternion(Q()); s.restTip = s.n.obj.localToWorld(s.n.tip.clone()).sub(s.n.obj.getWorldPosition(V())); }
+  const value = (id, c, t) => { const T = base[id]?.[c]; return T ? [...sample(T, t, o)] : c === 'scale' ? [1, 1, 1] : [0, 0, 0]; };
+  const finalRot = {};
+  for (let round = 0; round < rounds; round++) for (let f = 0; f <= frames; f++) {
+    if (round && !f && loops) { /* frame 0 of a later round is the same moment as the last frame before it */ }
+    const t = Math.min(f * dt, a.length), step = f || round ? dt : 0, first = !round && !f, write = round === rounds - 1;
+    pose([[base, t]]); root.updateMatrixWorld(true);
+    for (const s of S) {
+      const {n, m} = s, obj = n.obj, soft = 1 - clamp(m.stiff ?? .5, 0, 1), k = Math.pow(2 * Math.PI * (1.1 + 9 * (1 - soft) * (1 - soft * .6)), 2), c = 2 * Math.sqrt(k) * (.85 - .78 * clamp(m.wobble ?? .5, 0, 1)), power = m.amount ?? 1;
+      let rot = value(n.uuid, 'rotation', t), pos = value(n.uuid, 'position', t);
+      obj.updateWorldMatrix(true, false);
+      const pivot = obj.getWorldPosition(V()), world = obj.getWorldQuaternion(Q()), parentQ = obj.parent.getWorldQuaternion(Q());
+      const setWorld = q => { const local = parentQ.clone().invert().multiply(q); e.setFromQuaternion(local, 'ZYX'); rot = [e.x / RAD - n.rest[0], e.y / RAD - n.rest[1], e.z / RAD - n.rest[2]]; };
+      if (m.type === 'spring' || m.type === 'dangle') {
+        const arm = m.type === 'spring' ? obj.localToWorld(n.tip.clone()).sub(pivot) : s.restTip.clone(), goal = pivot.clone().add(arm);
+        if (first || !s.x) { s.x = goal.clone(); s.v.set(0, 0, 0); }
+        const kk = m.type === 'dangle' ? k * .3 : k, cc = m.type === 'dangle' ? c * .55 : c;
+        for (let i = 0; i < 4 && step; i++) { const h = step / 4; s.v.addScaledVector(goal.clone().sub(s.x), kk * h).multiplyScalar(Math.max(0, 1 - cc * h)); s.x.addScaledVector(s.v, h); }
+        const now = obj.localToWorld(n.tip.clone()).sub(pivot).normalize(), dir = s.x.clone().sub(pivot);
+        // the string keeps its length
+        if (dir.length() > 1e-3) { s.x.copy(pivot).addScaledVector(dir.normalize(), arm.length()); }
+        const turn = Q().setFromUnitVectors(now, dir), want = m.type === 'dangle' ? Q().setFromUnitVectors(s.restTip.clone().normalize(), dir).multiply(s.restQ) : turn.multiply(world);
+        const limit = (m.limit ?? 70) * RAD, delta = world.clone().invert().multiply(want), angle = Q().angleTo(delta);
+        setWorld(world.clone().multiply(Q().slerp(delta, angle > 1e-5 ? Math.min(power, limit / angle) : 0)));
+      } else if (m.type === 'slide') {
+        if (first || !s.x) { s.x = pivot.clone(); s.v.set(0, 0, 0); }
+        for (let i = 0; i < 4 && step; i++) { const h = step / 4; s.v.addScaledVector(pivot.clone().sub(s.x), k * h).multiplyScalar(Math.max(0, 1 - c * h)); s.x.addScaledVector(s.v, h); }
+        const axis = V().setComponent(XYZ.indexOf(m.axis || 'z'), 1).applyQuaternion(world), far = clamp(s.x.clone().sub(pivot).dot(axis) * power, -(m.reach ?? 2), m.reach ?? 2);
+        const shift = axis.multiplyScalar(far).applyQuaternion(parentQ.clone().invert()); pos = [pos[0] + shift.x, pos[1] + shift.y, pos[2] + shift.z];
+      } else if (m.type === 'level') {
+        setWorld(world.clone().slerp(s.restQ, clamp(power, 0, 1)));
+      } else if (m.type === 'tremble') {
+        // whole numbers of waves per round, so it loops by itself
+        for (let i = 0; i < 3; i++) { const waves = q => Math.max(1, Math.round(a.length * (q + (s.seed >>> (i * 5 + 3) & 7) * .4 + i * .7))), w = 2 * Math.PI * t / a.length, ph = (s.seed >>> i * 7 & 127) / 20; rot[i] += .45 * power * (Math.sin(waves(5) * w + ph) * .6 + Math.sin(waves(8.3) * w + ph * 2) * .4); }
+      } else if (m.type === 'follow' && N.has(m.target)) {
+        const src = finalRot[m.target] ?? value(m.target, 'rotation', t), i = XYZ.indexOf(m.axis || 'z'); rot[i] += src[XYZ.indexOf(m.from || 'z')] * (m.ratio ?? -1);
+      }
+      // keep turning the same way round instead of jumping from 180 to -180
+      if (m.type !== 'follow' && m.type !== 'tremble') rot = unwrap(rot, s.prev, n.rest);
+      s.prev = rot; finalRot[n.uuid] = rot;
+      poseNode(n, rot, pos, value(n.uuid, 'scale', t)); obj.updateMatrixWorld(true);
+      if (write) { s.rot.push(rot); s.pos.push(pos); }
+    }
+  }
+  const out = {...base};
+  for (const s of S) {
+    const id = s.n.uuid, T = {...out[id]};
+    for (const [c, list] of [['rotation', s.rot], ['position', s.pos]]) {
+      const plain = list.map((_, i) => value(id, c, Math.min(i * dt, a.length)));
+      if (!list.some((v, i) => v.some((x, j) => Math.abs(x - plain[i][j]) > (c === 'rotation' ? .04 : .01)))) continue;
+      // Close the loop, or come to rest exactly where the animation ends.
+      const tail = Math.max(2, Math.round(frames * (loops ? .12 : .22))), endGap = list[frames].map((x, j) => (loops ? list[0][j] : plain[frames][j]) - x), full = loops ? endGap.map(g => c === 'rotation' ? g - 360 * Math.round(g / 360) : g) : endGap;
+      const done = list.map((v, i) => { const u = clamp((i - (frames - tail)) / tail, 0, 1), w = u * u * (3 - 2 * u); return v.map((x, j) => x + full[j] * w); });
+      T[c] = compile(thin(done.map((v, i) => ({t: Math.min(i * dt, a.length), v: v.map(x => round(x, 4)), e: 'linear'})), c === 'rotation' ? .12 : .02), false);
+    }
+    out[id] = T;
+  }
+  return bakedCache[name] = out;
+}
+/** The same orientation written closest to the last one. Euler angles have two ways to say everything. */
+function unwrap(rot, prev, rest) {
+  const near = (v, i) => v + 360 * Math.round((prev[i] - v) / 360), one = rot.map(near);
+  const abs = rot.map((v, i) => v + rest[i]), other = [abs[0] + 180, 180 - abs[1], abs[2] + 180].map((v, i) => near(v - rest[i], i));
+  const d = v => v.reduce((s, x, i) => s + Math.abs(x - prev[i]), 0);
+  return d(other) < d(one) - 1e-3 ? other : one;
+}
+/** Drops keys that a straight line between their neighbours already covers. */
+function thin(keys, slack) {
+  const keep = new Set([0, keys.length - 1]), jobs = [[0, keys.length - 1]];
+  while (jobs.length) {
+    const [a, b] = jobs.pop(); let worst = slack, at = -1;
+    for (let i = a + 1; i < b; i++) { const u = (keys[i].t - keys[a].t) / (keys[b].t - keys[a].t); for (let j = 0; j < 3; j++) { const d = Math.abs(keys[a].v[j] + (keys[b].v[j] - keys[a].v[j]) * u - keys[i].v[j]); if (d > worst) { worst = d; at = i; } } }
+    if (at > 0) { keep.add(at); jobs.push([a, at], [at, b]); }
+  }
+  return keys.filter((_, i) => keep.has(i));
+}
+
+// ------------------------------------------------------------------ ready-made motions
+
+/** One axis of a motion: keys of [seconds, value, flag]. "h" is hit and left at speed, "l" is straight. */
+function axis(keys) {
+  const k = keys.map(([t, v, f]) => [t, v, f === 'h' ? .6 : f === 'l' ? 1 / 3 : 0]);
+  return (t, side) => {
+    for (let i = 1; i < k.length; i++) {
+      const [t0, v0, p0] = k[i - 1], [t1, v1, p1] = k[i];
+      if (side > 0 ? t0 - 1e-9 <= t && t < t1 - 1e-9 : t0 + 1e-9 < t && t <= t1 + 1e-9) {
+        const x = (t - t0) / (t1 - t0), d = v1 - v0, a = 3 * p0 * d, b = 3 * p1 * d;
+        return [v0 + a * x + (3 * d - 2 * a - b) * x * x + (a + b - 2 * d) * x ** 3, (a + 2 * (3 * d - 2 * a - b) * x + 3 * (a + b - 2 * d) * x * x) / (t1 - t0)];
+      }
+    }
+    return [t <= k[0][0] ? k[0][1] : k.at(-1)[1], 0];
+  };
+}
+function track(xyz, factor = [1, 1, 1], neutral = 0) {
+  const lists = xyz.map(k => k || [[0, 0]]), f = lists.map(axis), times = [...new Set(lists.flatMap(l => l.map(k => round(k[0]))))].sort((a, b) => a - b);
+  return times.map((t, i) => {
+    const l = i ? (t - times[i - 1]) / 3 : .1, r = i + 1 < times.length ? (times[i + 1] - t) / 3 : .1, now = f.map(g => g(t, 1)), before = f.map(g => g(t, -1));
+    const key = {t, v: now.map((n, a) => round(neutral + n[0] * factor[a])), l: before.map((b, a) => i ? round(-b[1] * l * factor[a], 5) : 0), r: now.map((n, a) => i + 1 < times.length ? round(n[1] * r * factor[a], 5) : 0)};
+    if ([...key.l, ...key.r].every(v => Math.abs(v) < 1e-4)) return {t, v: key.v, e: 'ease'};
+    return {...key, e: 'custom', lt: [-l, -l, -l].map(v => round(v, 5)), rt: [r, r, r].map(v => round(v, 5))};
+  });
+}
+const only = (a, keys) => XYZ.map(k => k === a ? keys : null);
+/** Tries every way to turn a claw and takes the one that moves its tip away from the middle of the gun. */
+function openWay(n) {
+  const claws = order.filter(o => P.parts[o.uuid]?.job === 'claw'); resetPose(); root.updateMatrixWorld(true);
+  const at = claws.map(c => c.obj.localToWorld(c.tip.clone())), mid = claws.length > 1 ? at.reduce((s, p) => s.add(p), new THREE.Vector3()).divideScalar(at.length) : bounds.getCenter(new THREE.Vector3());
+  const reach = p => Math.hypot(p.x - mid.x, p.y - mid.y), start = reach(n.obj.localToWorld(n.tip.clone())); let best = {axis: 'x', sign: 1, gain: -1};
+  for (const a of XYZ) for (const sign of [1, -1]) { poseNode(n, XYZ.map(k => k === a ? 25 * sign : 0), ZERO, ONE); n.obj.updateMatrixWorld(true); const gain = reach(n.obj.localToWorld(n.tip.clone())) - start; if (gain > best.gain) best = {axis: a, sign, gain}; }
+  poseNode(n, ZERO, ZERO, ONE); n.obj.updateMatrixWorld(true);
+  return best;
+}
+function thinAxis(n) { const s = n.box.isEmpty() ? new THREE.Vector3(1, 1, 0) : n.box.getSize(new THREE.Vector3()); return s.x <= s.y && s.x <= s.z ? 'x' : s.y <= s.z ? 'y' : 'z'; }
+
+function jobTracks(n, part, name, power, index, size) {
+  const M = MOTIONS[name], g = power * (part.power ?? 1), T = {}, len = M.length, shot = name.startsWith('shoot');
+  const put = (c, xyz, f, neutral) => { if (xyz.some(Boolean)) T[c] = track(xyz, f, neutral); }, all = v => [v, v, v];
+  switch (part.job) {
+    case 'body': if (M.rot) put('rotation', M.rot, all(g)); if (M.pos) put('position', M.pos, all(g * size)); break;
+    case 'claw': if (M.claw) {
+      const way = openWay(n), a = part.axis || way.axis, sign = (part.axis ? 1 : way.sign) * (part.flip ? -1 : 1), lag = (M.lag ?? 0) * index;
+      put('rotation', only(a, M.claw.map(([t, v, f]) => [t > 0 && t < len ? Math.min(round(t + lag), len) : t, v * (1 - .03 * (index % 4)), f])), all(g * sign));
+    } break;
+    case 'spinner': { const a = part.axis || 'z', s = part.flip ? -1 : 1; if (M.spin) put('rotation', only(a, M.spin), all(s)); if (M.kick) put('position', [0, 0, M.kick], all(g * size)); break; }
+    case 'gear': {
+      const a = part.axis || thinAxis(n), s = part.flip ? -1 : 1, turns = Math.max(1, Math.round(len * .35 * (part.power ?? 1)));
+      if (name === 'overlay') put('rotation', only(a, [[0, 0, 'l'], [len, 360 * turns, 'l']]), all(s)); else if (shot) put('rotation', only(a, [[0, 0, 'l'], [round(len * .85), 360]]), all(s)); break; }
+    case 'front': case 'reach': { const k = M[part.job], a = part.axis || 'z'; if (k) put('position', only(a, k), all(g * size * (part.job === 'reach' ? -1 : 1) * (part.flip ? -1 : 1))); break; }
+    case 'cable': if (M.slack) {
+      const s = n.box.isEmpty() ? new THREE.Vector3(1, 1, 10) : n.box.getSize(new THREE.Vector3()), out = Math.sign((n.box.min.x + n.box.max.x) / 2 - (bounds.min.x + bounds.max.x) / 2) || 1;
+      put('rotation', [M.slack, M.slack, null], [2.3 * g, -.9 * g * out, 0]); put('scale', [null, null, M.slack], [0, 0, -g * size / Math.max(4, s.z)], 1);
+    } if (M.hum && !part.move?.type) part.move = {type: 'tremble', amount: 1}; break;
+    case 'glow': if (M.glow) {
+      const k = M.glow.map(([t, v, f]) => [t, v - 1, f]), c = n.box.isEmpty() ? new THREE.Vector3(...n.origin) : n.box.getCenter(new THREE.Vector3()), local = [c.x - n.origin[0], c.y - n.origin[1], c.z - n.origin[2]];
+      put('scale', [k, k, k], all(g), 1); if (local.some(v => Math.abs(v) > .01) && n.rest.every(v => !v)) put('position', [k, k, k], local.map(v => -v * g));
+    } break;
+    case 'trigger': if (shot || name === 'miss') { const a = part.axis || 'x', s = part.flip ? -1 : 1; put('rotation', only(a, [[0, 0, 'h'], [.05, 22], [.16, 20], [.26, -2, 'h'], [.32, 0]]), all(g * s)); } break;
+  }
+  return T;
+}
+function animate(names, power) {
+  const size = clamp(bounds.getSize(new THREE.Vector3()).z / 35, .25, 3); let index = 0;
+  if (!Object.values(P.parts).some(p => p.job)) guessJobs();
+  for (const name of names) {
+    const M = MOTIONS[name], tracks = {}; index = 0;
+    for (const n of order) { const part = P.parts[n.uuid]; if (!part?.job) continue; const T = jobTracks(n, part, name, power, part.job === 'claw' ? index++ : 0, size); if (Object.keys(T).length) tracks[n.uuid] = T; }
+    P.anims[name] = {loop: M.loop, length: M.length, tracks};
+  }
+}
+/** First guess from the names of the parts. The artist has the last word. */
+function guessJobs() {
+  const holds = n => n.own.length > 0, kids = n => order.filter(o => o.parent === n);
+  for (const n of order) {
+    const s = n.name.toLowerCase(), set = (job, extra) => P.parts[n.uuid] = {...P.parts[n.uuid], job, ...extra};
+    if (P.parts[n.uuid]?.job) continue;
+    if (!n.parent && order.filter(o => !o.parent).length === 1) set('body');
+    else if (/claw|prong|finger|pincer/.test(s) && holds(n) && !kids(n).some(k => /claw|prong/.test(k.name.toLowerCase()))) set('claw');
+    else if (/gear|cog|fan|rotor/.test(s)) set('gear');
+    else if (/barrel|spin|emitter/.test(s)) set('spinner');
+    else if (/wire|cable|hose/.test(s)) set('cable');
+    else if (/trigger/.test(s)) set('trigger');
+    else if (/^(color|light|core|glow|tube|energy)/.test(s)) set('glow');
+    else if (/^(front|gun_front|grip|sleeve|slide)$/.test(s)) set('front');
+    else if (/^middle$/.test(s)) set('reach');
+    else if (/antenna|ear|tail|hair|rope|chain|strap|charm/.test(s)) set('loose', {move: {type: /rope|chain|strap|charm/.test(s) ? 'dangle' : 'spring', stiff: .5, wobble: .5, amount: 1}});
+  }
+}
+
+// ------------------------------------------------------------------ playing and drawing
+
+function layers(name = cur, t = time, mix = mixing) {
+  const list = P.anims[name] ? [[dragging ? raw(name) : baked(name), t]] : [];
+  if (mix) for (const extra of ['idle', 'overlay']) if (extra !== name && P.anims[extra]) list.push([baked(extra), performance.now() / 1000 % P.anims[extra].length]);
+  return list;
+}
+let dragging = false, before = performance.now(), needs = true;
+const LIGHT = {blue: 0x3aa0ff, orange: 0xff9a2e, off: 0x403b4b};
+function frame(now) {
+  requestAnimationFrame(frame);
+  const dt = (now - before) / 1000; before = now;
+  if (busy) return;
+  if (playing && P.anims[cur]) {
+    time += dt * +$('rate').value; const len = P.anims[cur].length;
+    if (time > len) time = P.anims[cur].loop === 'loop' ? time % len : time > len + .5 ? 0 : time;
+    needs = true; placeHead();
+  }
+  if (!needs && !mixing) return;
+  needs = false;
+  if (!dragging) { pose(layers(cur, Math.min(time, P.anims[cur]?.length ?? 0))); root.updateMatrixWorld(true); }
+  const n = N.get(sel); outline.visible = !!n && !picking;
+  if (n) { outline.box.setFromObject(n.obj); if (outline.box.isEmpty()) outline.visible = false; }
+  renderer.render(scene, camera);
+}
+function placeHead() {
+  const len = P.anims[cur]?.length ?? 1, shown = Math.min(time, len);
+  $('clock').textContent = `${shown.toFixed(2)} / ${len.toFixed(2)} s`;
+  $('head').style.left = `calc(170px + (100% - 190px) * ${shown / len} + 6px)`;
+}
+function resize() { const r = stage.getBoundingClientRect(); renderer.setPixelRatio(Math.min(devicePixelRatio, 2)); renderer.setSize(r.width, r.height); camera.aspect = r.width / Math.max(1, r.height); camera.updateProjectionMatrix(); needs = true; }
+const stageSize = new ResizeObserver(resize); stageSize.observe(stage);
+/** Blockbench guns point north, so the player looks along -z. */
+function look(dir) {
+  const c = bounds.getCenter(new THREE.Vector3()), r = bounds.getSize(new THREE.Vector3()).length() * .5 + 1, d = {hand: [.55, .5, 1.2], side: [-1.6, 0, 0], front: [0, 0, -1.6], top: [0, 1.6, .001]}[dir];
+  camera.position.copy(c).add(new THREE.Vector3(...d).multiplyScalar(r * 2.3 / Math.min(1, camera.aspect))); orbit.target.copy(c); orbit.update(); needs = true;
+}
+function attach() {
+  const n = N.get(sel);
+  if (n && !picking) { gizmo.attach(n.obj); gizmo.setMode({rotate: 'rotate', position: 'translate', scale: 'scale'}[mode === 'move' ? 'position' : mode] ?? 'rotate'); } else gizmo.detach();
+  needs = true;
+}
+orbit.addEventListener('change', () => needs = true);
+gizmo.addEventListener('change', () => needs = true);
+gizmo.addEventListener('dragging-changed', e => {
+  orbit.enabled = !e.value;
+  if (e.value) { stop(); time = Math.min(time, anim().length); dragging = true; pose(layers()); return; }
+  const n = N.get(sel), ch = {rotate: 'rotation', move: 'position', scale: 'scale'}[mode], old = valueAt(n.uuid, ch), o = n.obj;
+  let v = ch === 'rotation' ? unwrap([o.rotation.x / RAD - n.rest[0], o.rotation.y / RAD - n.rest[1], o.rotation.z / RAD - n.rest[2]], old, n.rest) : ch === 'position' ? XYZ.map((k, i) => o.position[k] - n.base[i]) : XYZ.map(k => o.scale[k]);
+  dragging = false; setKey(n.uuid, ch, v.map(x => round(x, 3))); commit();
+});
+
+/** The open animation, made on first use. */
+function anim() { return P.anims[cur] ??= {loop: MOTIONS[cur]?.loop ?? 'once', length: MOTIONS[cur]?.length ?? 1, tracks: {}}; }
+function valueAt(id, ch) { const T = raw(cur)[id]?.[ch]; return T ? [...sample(T, time, [0, 0, 0])] : ch === 'scale' ? [1, 1, 1] : [0, 0, 0]; }
+function setKey(id, ch, v) {
+  const list = (anim().tracks[id] ??= {})[ch] ??= [], t = round(Math.min(time, anim().length), 3), old = list.find(k => Math.abs(k.t - t) < .008);
+  if (old) { old.v = v; return old; }
+  // the first key somewhere else needs a start to come from
+  if (!list.length && t > .01) list.push({t: 0, v: ch === 'scale' ? [1, 1, 1] : [0, 0, 0], e: 'ease'});
+  const key = {t, v, e: 'ease'}; list.push(key); list.sort((a, b) => a.t - b.t); return key;
+}
+const keyId = (id, ch, k) => `${id}|${ch}|${k.t}`;
+function* allKeys() { for (const [id, T] of Object.entries(P.anims[cur]?.tracks ?? {})) for (const ch of CHANNELS) for (const k of T[ch] ?? []) yield [id, ch, k]; }
+const selectedKeys = () => [...allKeys()].filter(([id, ch, k]) => keySel.has(keyId(id, ch, k)));
+function prune() { for (const a of Object.values(P.anims)) for (const [id, T] of Object.entries(a.tracks)) { for (const ch of CHANNELS) if (T[ch] && !T[ch].length) delete T[ch]; if (!Object.keys(T).length) delete a.tracks[id]; } }
+
+function stop() { playing = false; $('play').textContent = 'Play'; needs = true; }
+function play() { if (!P.anims[cur]) return note('This animation has no keyframes yet. Move a part or use “Animate for me”.'); if (time >= anim().length) time = 0; playing = !playing; $('play').textContent = playing ? 'Stop' : 'Play'; if (!playing) time = Math.min(time, anim().length); before = performance.now(); needs = true; }
+function open(name) { cur = name; time = 0; keySel.clear(); draw(); if (P.anims[name]) { playing = false; play(); } else stop(); }
+function select(id) { sel = id; attach(); draw(); }
+
+function draw() {
+  $('title').textContent = P.name || 'Portal gun animator';
+  $('undo').disabled = !undoStack.length; $('redo').disabled = !redoStack.length;
+  drawAnims(); drawParts(); drawRight(); drawTools(); drawLines(); needs = true;
+}
+function drawAnims() {
+  $('anims').replaceChildren(...ACTIONS.flatMap(([title, list]) => [make('h3', {textContent: title}), ...list.map(([name, when]) => {
+    const has = Object.keys(P.anims[name]?.tracks ?? {}).length > 0, b = make('button', {title: 'Plays when: ' + when, onclick: () => open(name)}, make('b', {className: has ? 'has' : ''}), make('span', {textContent: name}), make('em', {textContent: has ? P.anims[name].length + ' s' : ''}));
+    b.setAttribute('aria-current', name === cur); return b;
+  })]));
+}
+function drawParts() {
+  $('parts').replaceChildren(...order.map(n => {
+    const p = P.parts[n.uuid], b = make('button', {onclick: () => select(n.uuid)}, make('span', {textContent: n.name}), make('em', {textContent: [p?.job && JOBS[p.job][0], p?.move?.type && MOVES[p.move.type][0].toLowerCase()].filter(Boolean).join(', ')}));
+    b.style.paddingLeft = 8 + n.depth * 13 + 'px'; b.setAttribute('aria-current', n.uuid === sel); return b;
+  }));
+}
+const pickList = (id, label, map, value, change) => { const s = make('select', {id, onchange: () => change(s.value)}, ...Object.entries(map).map(([v, t]) => make('option', {value: v, textContent: Array.isArray(t) ? t[0] : t}))); s.value = value; return make('label', {textContent: label}, s); };
+function slider(id, label, value, min, max, step, change) { const i = make('input', {id, type: 'range', min, max, step, value, oninput: () => { change(+i.value); dirty(); needs = true; }, onchange: () => commit()}); i.value = value; return make('label', {textContent: label}, i); }
+function drawRight() {
+  const box = $('right'), n = N.get(sel);
+  if (document.activeElement && box.contains(document.activeElement) && document.activeElement.type === 'range') return;
+  if (!n) { box.replaceChildren(make('h2', {textContent: 'No part selected'}), make('p', {className: 'dim', textContent: 'Click a part of the gun to give it a job, make it springy or move it by hand.'})); return; }
+  const p = P.parts[n.uuid] ??= {}, m = p.move ?? {}, AX = {'': 'automatic', x: 'x (up and down)', y: 'y (left and right)', z: 'z (along the gun)'};
+  const setP = o => { Object.assign(p, o); commit(); }, setM = o => { p.move = {...m, ...o}; commit(); };
+  const others = {'': 'choose…', ...Object.fromEntries(order.filter(o => o !== n).map(o => [o.uuid, o.name]))}, out = [];
+  out.push(make('h2', {textContent: n.name}));
+  out.push(pickList('job', 'Job', JOBS, p.job ?? '', v => { setP({job: v, axis: '', flip: false}); if (v === 'loose' && !p.move?.type) setM({type: 'spring', stiff: .5, wobble: .5, amount: 1}); note(v && v !== 'loose' ? 'Press “Animate for me” to use the new job.' : 'Job changed.'); }), make('small', {textContent: JOBS[p.job ?? ''][1]}));
+  if (['claw', 'spinner', 'gear', 'front', 'reach', 'trigger'].includes(p.job)) out.push(pickList('jobAxis', 'Direction', AX, p.axis ?? '', v => setP({axis: v})), make('label', {className: 'check'}, make('input', {id: 'flip', type: 'checkbox', checked: !!p.flip, onchange: e => setP({flip: e.target.checked})}), 'Other way round'));
+  if (p.job && p.job !== 'loose') out.push(slider('power', 'Strength', p.power ?? 1, .1, 2.5, .1, v => p.power = v), make('button', {id: 'again', textContent: `Animate “${cur}” again`, onclick: () => { animate([cur], +$('autoPower').value); commit(); time = 0; playing = false; play(); }}));
+  const f = make('fieldset', {}, pickList('move', 'Behaviour', MOVES, m.type ?? '', v => { if (v === 'tremble') P.anims.overlay ??= {loop: 'loop', length: 4, tracks: {}}; setP({move: v ? {stiff: .5, wobble: .5, amount: 1, ...m, type: v} : null}); }), make('small', {textContent: MOVES[m.type ?? ''][1]}));
+  const S = (key, label, d, a = 0, b = 1, st = .05) => slider('m_' + key, label, m[key] ?? d, a, b, st, v => m[key] = v);
+  if (['spring', 'dangle', 'slide'].includes(m.type)) f.append(S('stiff', 'Stiffness', .5), S('wobble', 'How long it wobbles', .5));
+  if (m.type && m.type !== 'follow') f.append(S('amount', 'How much', 1, 0, m.type === 'level' ? 1 : 3));
+  if (m.type === 'slide') f.append(pickList('m_axis', 'Slides along', {z: 'the gun (z)', x: 'left and right (x)', y: 'up and down (y)'}, m.axis ?? 'z', v => setM({axis: v})), S('reach', 'Furthest way, in pixels', 2, .2, 8, .2));
+  if (['spring', 'dangle'].includes(m.type)) f.append(S('limit', 'Largest angle', 70, 5, 170, 5));
+  if (m.type === 'follow') f.append(pickList('m_target', 'Follows', others, m.target ?? '', v => setM({target: v})), pickList('m_from', 'Reads its turn around', {x: 'x', y: 'y', z: 'z'}, m.from ?? 'z', v => setM({from: v})), pickList('m_axis', 'Turns around', {x: 'x', y: 'y', z: 'z'}, m.axis ?? 'z', v => setM({axis: v})), S('ratio', 'Ratio (-1 meshes with a gear of the same size)', -1, -4, 4, .25));
+  if (m.type) f.append(make('small', {textContent: 'It is worked out live here and saved as normal keyframes when you export.'}));
+  out.push(f);
+  const vals = make('fieldset', {}, make('h2', {textContent: 'Here and now'}));
+  for (const ch of CHANNELS) {
+    const v = valueAt(n.uuid, ch), row = make('div', {className: 'xyz'}, make('span', {textContent: CH_NAME[ch]}));
+    XYZ.forEach((k, i) => { const inp = make('input', {id: `v_${ch}_${k}`, inputMode: 'decimal', value: round(v[i], 2), onchange: () => { const x = parseFloat(inp.value.replace(',', '.')); if (!Number.isFinite(x)) return drawRight(); stop(); const now = valueAt(n.uuid, ch); now[i] = x; setKey(n.uuid, ch, now.map(q => round(q, 3))); commit(); }}); inp.setAttribute('aria-label', `${CH_NAME[ch]} ${k}`); row.append(inp); });
+    vals.append(row);
+  }
+  out.push(vals);
+  const tilted = n.rest.some(Boolean), piv = make('div', {className: 'xyz'}, make('span', {textContent: 'x y z'}));
+  XYZ.forEach((k, i) => { const inp = make('input', {id: 'p_' + k, inputMode: 'decimal', disabled: tilted, value: round(n.origin[i], 3), onchange: () => { const x = parseFloat(inp.value.replace(',', '.')); if (!Number.isFinite(x)) return drawRight(); const g = groupData(findNode(n.uuid)); g.origin = n.origin.map((q, j) => j === i ? x : q); commit(true); }}); inp.setAttribute('aria-label', 'Pivot ' + k); piv.append(inp); });
+  out.push(make('fieldset', {}, make('h2', {textContent: 'Pivot'}), make('small', {textContent: tilted ? 'This part is tilted in Blockbench, so its pivot has to be moved there.' : 'The point the part turns around. Moving it does not change how the gun looks.'}), piv));
+  box.replaceChildren(...out);
+}
+function drawTools() {
+  const a = P.anims[cur]; $('len').value = a?.length ?? MOTIONS[cur]?.length ?? 1; $('loop').value = a?.loop ?? MOTIONS[cur]?.loop ?? 'once';
+  const s = selectedKeys(), kinds = new Set(s.map(k => k[2].e)); $('ease').disabled = !s.length; $('ease').value = kinds.size === 1 ? [...kinds][0] : '';
+  $('delKey').disabled = !s.length; $('addKey').disabled = !sel; $('clearAnim').disabled = !a; $('light').textContent = 'Light: ' + light;
+  $('mix').setAttribute('aria-pressed', mixing); for (const [b, m] of [['mRotate', 'rotate'], ['mMove', 'move'], ['mScale', 'scale']]) $(b).setAttribute('aria-pressed', mode === m); placeHead();
+}
+const across = t => `calc((100% - 20px) * ${t / (P.anims[cur]?.length ?? 1)} + 6px)`;
+function drawLines() {
+  const a = P.anims[cur], len = a?.length ?? 1, step = [.05, .1, .25, .5, 1, 2, 5].find(s => len / s <= 14) ?? 10, ruler = make('div'), rows = [];
+  for (let t = 0; t <= len + 1e-6; t += step) { const u = make('u', {textContent: round(t, 2)}); u.style.left = across(t); ruler.append(u); }
+  rows.push(make('div', {className: 'row ruler'}, make('span', {textContent: cur}), ruler));
+  for (const n of order) for (const ch of CHANNELS) {
+    const keys = a?.tracks[n.uuid]?.[ch]; if (!keys?.length && !(n.uuid === sel && ch !== 'scale')) continue;
+    const lane = make('div'); lane.dataset.id = n.uuid; lane.dataset.ch = ch;
+    for (const k of keys ?? []) { const i = make('i', {className: k.e + (keySel.has(keyId(n.uuid, ch, k)) ? ' on' : ''), title: `${k.t} s: ${k.v.map(v => round(v, 2)).join(', ')}`}); i.style.left = across(k.t); i.key = k; lane.append(i); }
+    rows.push(make('div', {className: 'row' + (n.uuid === sel ? ' on' : '')}, make('span', {textContent: `${n.name} ${CH_NAME[ch]}`, onclick: () => select(n.uuid)}), lane));
+  }
+  $('rows').replaceChildren(...rows);
+}
+
+// timeline: click to go there, drag keys, double click for a new key
+$('rows').addEventListener('pointerdown', e => {
+  const lane = e.target.closest('.row > div'); if (!lane || !P.anims[cur]) return;
+  const box = lane.getBoundingClientRect(), len = P.anims[cur].length, at = x => clamp((x - box.left - 6) / (box.width - 20), 0, 1) * len, key = e.target.key;
+  stop();
+  if (key) {
+    const id = keyId(lane.dataset.id, lane.dataset.ch, key);
+    if (e.shiftKey || e.ctrlKey) keySel.has(id) ? keySel.delete(id) : keySel.add(id); else if (!keySel.has(id)) keySel = new Set([id]);
+    if (sel !== lane.dataset.id) { sel = lane.dataset.id; attach(); }
+    time = key.t; const moving = selectedKeys().map(k => [...k, k[2].t]), from = at(e.clientX); let moved = false; draw();
+    const move = ev => { const d = Math.round((at(ev.clientX) - from) * 100) / 100; if (!d && !moved) return; moved = true; for (const [, , k, t0] of moving) k.t = round(clamp(t0 + d, 0, len), 3); keySel = new Set(moving.map(([i, c, k]) => keyId(i, c, k))); time = key.t; dirty(); drawLines(); placeHead(); needs = true; };
+    const up = () => { removeEventListener('pointermove', move); removeEventListener('pointerup', up); if (moved) { for (const [i, c] of moving) { const l = P.anims[cur].tracks[i][c]; const keep = new Map(); for (const k of l) if (!keep.has(k.t) || keySel.has(keyId(i, c, k))) keep.set(k.t, k); P.anims[cur].tracks[i][c] = [...keep.values()].sort((x, y) => x.t - y.t); } commit(); } };
+    addEventListener('pointermove', move); addEventListener('pointerup', up);
+  } else {
+    if (!e.shiftKey && keySel.size) { keySel.clear(); drawLines(); drawTools(); }
+    const move = ev => { time = round(at(ev.clientX), 3); placeHead(); needs = true; }, up = () => { removeEventListener('pointermove', move); removeEventListener('pointerup', up); drawRight(); };
+    move(e); addEventListener('pointermove', move); addEventListener('pointerup', up);
+  }
+});
+$('rows').addEventListener('dblclick', e => { const lane = e.target.closest('.row > div'); if (!lane?.dataset.id || e.target.key) return; const k = setKey(lane.dataset.id, lane.dataset.ch, valueAt(lane.dataset.id, lane.dataset.ch).map(v => round(v, 3))); keySel = new Set([keyId(lane.dataset.id, lane.dataset.ch, k)]); commit(); });
+
+// ------------------------------------------------------------------ tools
+
+$('undo').onclick = () => travel(undoStack, redoStack); $('redo').onclick = () => travel(redoStack, undoStack);
+$('play').onclick = play;
+$('len').onchange = () => { const v = clamp(+$('len').value || 1, .05, 60), a = anim(); a.length = round(v, 3); for (const T of Object.values(a.tracks)) for (const ch of CHANNELS) if (T[ch]) T[ch] = T[ch].filter(k => k.t <= a.length + 1e-6); prune(); commit(); };
+$('loop').onchange = () => { anim().loop = $('loop').value; commit(); };
+$('addKey').onclick = () => { if (!sel) return; stop(); const ch = {rotate: 'rotation', move: 'position', scale: 'scale'}[mode], k = setKey(sel, ch, valueAt(sel, ch).map(v => round(v, 3))); keySel = new Set([keyId(sel, ch, k)]); commit(); };
+$('delKey').onclick = () => { const s = new Set(selectedKeys().map(k => k[2])); if (!s.size) return; for (const T of Object.values(anim().tracks)) for (const ch of CHANNELS) if (T[ch]) T[ch] = T[ch].filter(k => !s.has(k)); keySel.clear(); prune(); commit(); };
+$('ease').onchange = () => { if (!$('ease').value) return; for (const [, , k] of selectedKeys()) { k.e = $('ease').value; if (k.e !== 'custom') { delete k.l; delete k.r; delete k.lt; delete k.rt; } } commit(); };
+$('clearAnim').onclick = () => { stop(); delete P.anims[cur]; keySel.clear(); time = 0; commit(); note(`“${cur}” is gone. Undo brings it back.`); };
+for (const [b, m] of [['mRotate', 'rotate'], ['mMove', 'move'], ['mScale', 'scale']]) $(b).onclick = () => { mode = m; attach(); drawTools(); };
+$('light').onclick = () => { light = {blue: 'orange', orange: 'off', off: 'blue'}[light]; lightMaterial.color.setHex(LIGHT[light]); drawTools(); needs = true; };
+$('mix').onclick = () => { mixing = !mixing; drawTools(); needs = true; };
+$('vHand').onclick = () => look('hand'); $('vSide').onclick = () => look('side'); $('vFront').onclick = () => look('front'); $('vTop').onclick = () => look('top');
+const tab = parts => { $('anims').hidden = parts; $('partsBox').hidden = !parts; $('tabAnims').setAttribute('aria-pressed', !parts); $('tabParts').setAttribute('aria-pressed', parts); };
+$('tabAnims').onclick = () => tab(false); $('tabParts').onclick = () => tab(true);
+addEventListener('keydown', e => {
+  if (e.target.closest('input,textarea,select,dialog')) return;
+  const c = e.ctrlKey || e.metaKey, k = e.key.toLowerCase();
+  if (c && k === 'z') { e.preventDefault(); e.shiftKey ? $('redo').click() : $('undo').click(); } else if (c && k === 'y') { e.preventDefault(); $('redo').click(); }
+  else if (c && k === 'c') { const s = selectedKeys(), t0 = Math.min(...s.map(x => x[2].t)); if (s.length) { clipboard = s.map(([id, ch, key]) => [id, ch, {...copy(key), t: key.t - t0}]); note(`${s.length} keys copied. Ctrl+V puts them at the orange line.`); } }
+  else if (c && k === 'v' && clipboard.length) { stop(); const a = anim(), at = time; keySel.clear(); for (const [id, ch, key] of clipboard) { const t = round(at + key.t, 3); if (t > a.length + 1e-6 || !N.has(id)) continue; const list = (a.tracks[id] ??= {})[ch] ??= [], fresh = {...copy(key), t}; a.tracks[id][ch] = [...list.filter(q => Math.abs(q.t - t) > .004), fresh].sort((x, y) => x.t - y.t); keySel.add(keyId(id, ch, fresh)); } commit(); }
+  else if (c) return;
+  else if (k === ' ') { if (e.target.closest('button')) return; e.preventDefault(); play(); } else if (k === 'r') $('mRotate').click(); else if (k === 'g') $('mMove').click(); else if (k === 's') $('mScale').click(); else if (k === 'k') $('addKey').click(); else if (k === 'delete' || k === 'backspace') $('delKey').click(); else if (k === 'escape') select(null);
+});
+
+// clicking the gun
+const ray = new THREE.Raycaster(); let down = null;
+renderer.domElement.addEventListener('pointerdown', e => down = [e.clientX, e.clientY]);
+renderer.domElement.addEventListener('pointerup', e => {
+  if (!down || Math.hypot(e.clientX - down[0], e.clientY - down[1]) > 5 || gizmo.dragging || gizmo.axis) return;
+  const r = renderer.domElement.getBoundingClientRect(); ray.setFromCamera(new THREE.Vector2((e.clientX - r.left) / r.width * 2 - 1, 1 - (e.clientY - r.top) / r.height * 2), camera);
+  const hit = ray.intersectObjects(cubes, false)[0]?.object;
+  if (picking) { if (hit) { const id = hit.userData.el.uuid; picked.has(id) ? picked.delete(id) : picked.add(id); showPicked(); } return; }
+  select(hit?.userData.part ?? null); if (hit) document.querySelector('#parts [aria-current=true]')?.scrollIntoView({block: 'nearest'});
+});
+function showPicked() { for (const m of cubes) m.material = picking && picked.has(m.userData.el.uuid) ? pickMaterial : m.userData.el.name === 'color' ? lightMaterial : material; $('pickHint').textContent = picking ? `${picked.size} cubes picked. Click cubes on the gun.` : 'For models where something that should move has no group of its own yet.'; $('makePart').hidden = !picking || !picked.size; needs = true; }
+$('pick').onclick = () => { picking = !picking; picked.clear(); if (picking) { stop(); time = 0; } $('pick').setAttribute('aria-pressed', picking); attach(); showPicked(); };
+function findNode(uuid, list = P.model.outliner) { for (const n of list) if (typeof n === 'object') { if (n.uuid === uuid) return n; const f = findNode(uuid, n.children ?? []); if (f) return f; } return null; }
+/** Adds a group to the Blockbench project, in the way its file version stores them. */
+function addGroup(name, origin, children) {
+  const uuid = crypto.randomUUID(), data = {name, uuid, origin, rotation: [0, 0, 0], color: 0, export: true, locked: false, visibility: true, isOpen: true, autouv: 0, shade: true, mirror_uv: false};
+  if (Array.isArray(P.model.groups) && parseFloat(P.model.meta?.format_version) >= 5) { P.model.groups.push({...data, children: []}); return {uuid, isOpen: true, children}; }
+  return {...data, children};
+}
+$('makePart').onclick = () => {
+  const chosen = cubes.filter(m => picked.has(m.userData.el.uuid)), first = N.get(chosen[0].userData.part), b = new THREE.Box3(); resetPose(); root.updateMatrixWorld(true);
+  const space = first?.obj ?? root; for (const m of chosen) b.expandByObject(m);
+  const c = space.worldToLocal(b.getCenter(new THREE.Vector3())), origin = [c.x, c.y, c.z].map((v, i) => round(v + (first?.origin[i] ?? 0), 3)), ids = new Set(picked);
+  if (chosen.some(m => N.get(m.userData.part)?.rest.some(Boolean) && m.userData.part !== first?.uuid)) return note('Pick cubes from one part at a time, because those parts are tilted.');
+  const strip = list => { for (let i = list.length - 1; i >= 0; i--) if (typeof list[i] === 'string') { if (ids.has(list[i])) list.splice(i, 1); } else strip(list[i].children ?? []); }; strip(P.model.outliner);
+  const node = addGroup('part ' + (order.length + 1), origin, [...ids]); (first ? findNode(first.uuid).children : P.model.outliner).push(node);
+  picking = false; picked.clear(); $('pick').setAttribute('aria-pressed', false); showPicked(); commit(true); select(node.uuid); tab(true); note('New part made. Give it a job on the right, and check its pivot.');
+};
+
+$('auto').onclick = () => { if (!Object.values(P.parts).some(p => p.job)) guessJobs(); const list = order.filter(n => P.parts[n.uuid]?.job).map(n => `${n.name}: ${JOBS[P.parts[n.uuid].job][0].toLowerCase()}`); $('autoJobs').textContent = list.length ? list.join(' · ') : 'No part has a job yet. Select parts and give them one first.'; $('autoBox').returnValue = ''; $('autoBox').showModal(); };
+$('autoBox').onclose = () => { if ($('autoBox').returnValue !== 'yes') return; const what = $('autoWhat').value, names = what === 'current' ? [cur] : what === 'all' ? NAMES : NAMES.filter(n => !Object.keys(P.anims[n]?.tracks ?? {}).length); animate(names, +$('autoPower').value); commit(); note(names.length ? `${names.length} animations made.` : 'This gun already has all of them.'); open(cur); };
+
+// ------------------------------------------------------------------ opening files
+
+const ALIASES = {jumping: 'jump', falling: 'fall', landing: 'land', constant: 'overlay', run: 'sprint', running: 'sprint', sprinting: 'sprint', walking: 'walk', crouch: 'sneak', sneaking: 'sneak', crouch_walk: 'sneak_walk', walk_backwards: 'walk_back', swimming: 'swim', climbing: 'climb', flying: 'fly', elytra: 'glide', riding: 'ride', bored: 'fidget', portal: 'teleport', damage: 'hurt', draw: 'equip', carry: 'hold', holding: 'hold', grab: 'lift', release: 'drop', shoot_fail: 'miss', float: 'water'};
+const actionOf = name => { const k = String(name ?? '').trim().toLowerCase().split('.').at(-1).replace(/[ -]/g, '_'), n = ALIASES[k] ?? k; return NAMES.includes(n) ? n : null; };
+const oldFile = m => !(parseFloat(m?.meta?.format_version) >= 5);
+/** Blockbench before version 5 stored some directions the other way round. */
+const flips = (old, ch) => old && ch === 'rotation' ? [-1, -1, 1] : old && ch === 'position' ? [-1, 1, 1] : [1, 1, 1];
+function readAnimations(list, old) {
+  const known = new Map(), names = new Map(), out = {}; let skipped = 0;
+  const walk = nodes => { for (const n of nodes ?? []) if (typeof n === 'object') { const g = groupData(n); known.set(n.uuid, 1); if (!names.has(g.name)) names.set(g.name, n.uuid); walk(n.children); } }; walk(P.model.outliner);
+  for (const a of list ?? []) {
+    const name = actionOf(a.name); if (!name) { skipped++; continue; }
+    const tracks = {}; let end = 0;
+    for (const [uuid, an] of Object.entries(a.animators ?? {})) {
+      const id = known.has(uuid) ? uuid : names.get(an.name); if (!id || (an.type && an.type !== 'bone')) continue;
+      for (const k of an.keyframes ?? []) {
+        if (!CHANNELS.includes(k.channel)) continue;
+        const f = flips(old, k.channel), base = k.channel === 'scale' ? 1 : 0, num = (v, d) => { const x = parseFloat(v); return Number.isFinite(x) ? x : d; }, pts = k.data_points?.length ? k.data_points : [k], t = num(k.time, 0), e = {linear: 'linear', catmullrom: 'flow', step: 'hold', bezier: 'custom'}[k.interpolation] ?? 'linear';
+        const v = p => XYZ.map((x, i) => num(p[x], base) * f[i]), h = (n, d) => (k[n] ?? [d, d, d]).map(q => num(q, d));
+        const key = {t, v: v(pts.at(-1)), e}; if (e === 'custom') Object.assign(key, {lt: h('bezier_left_time', -.1), rt: h('bezier_right_time', .1), l: h('bezier_left_value', 0).map((q, i) => q * f[i]), r: h('bezier_right_value', 0).map((q, i) => q * f[i])});
+        const l = (tracks[id] ??= {})[k.channel] ??= []; if (pts.length > 1 && t > .002) l.push({t: t - .001, v: v(pts[0]), e: 'linear'}); l.push(key); end = Math.max(end, t);
+      }
+    }
+    for (const T of Object.values(tracks)) for (const l of Object.values(T)) l.sort((x, y) => x.t - y.t);
+    if (Object.keys(tracks).length || !out[name]) out[name] = {loop: ['loop', 'hold'].includes(a.loop) ? a.loop : 'once', length: +a.length || end || 1, tracks};
+  }
+  return [out, skipped];
+}
+const toDataURL = bytes => new Promise(r => { const f = new FileReader(); f.onload = () => r(f.result); f.readAsDataURL(new Blob([bytes], {type: 'image/png'})); });
+async function setTexture(url) {
+  P.texture = url || ''; let img = null;
+  if (P.texture) { img = new Image(); img.src = P.texture; try { await img.decode(); } catch { img = null; P.texture = ''; } }
+  if (!img) { img = document.createElement('canvas'); img.width = img.height = 2; const c = img.getContext('2d'); c.fillStyle = '#c9c9c4'; c.fillRect(0, 0, 2, 2); }
+  texture?.dispose(); texture = new THREE.Texture(img); texture.magFilter = texture.minFilter = THREE.NearestFilter; texture.generateMipmaps = false; texture.colorSpace = THREE.SRGBColorSpace; texture.needsUpdate = true;
+  material.map = lightMaterial.map = texture; material.needsUpdate = lightMaterial.needsUpdate = true; needs = true;
+}
+/** Starts a project from a Blockbench file. */
+async function load(model, png, info = {}) {
+  if (!model || !Array.isArray(model.elements)) throw new Error('This is not a Blockbench project.');
+  model.outliner ??= []; const notes = [];
+  P = {id: newId(), name: '', description: '', artist: '', ...info, model, texture: '', parts: info.parts ?? {}, anims: {}};
+  const listed = new Set(); (function walk(l) { for (const n of l) typeof n === 'string' ? listed.add(n) : walk(n.children ?? []); })(model.outliner);
+  for (const e of model.elements) { e.uuid ??= crypto.randomUUID(); if (!listed.has(e.uuid)) model.outliner.push(e.uuid); }
+  if (model.outliner.length !== 1 || typeof model.outliner[0] === 'string') {
+    // The whole gun needs one part that holds everything, or recoil and walking could not move it.
+    const b = new THREE.Box3(); for (const e of model.elements) if (e.from && e.to) { b.expandByPoint(new THREE.Vector3(...vec(e.from))); b.expandByPoint(new THREE.Vector3(...vec(e.to))); }
+    const c = b.isEmpty() ? new THREE.Vector3(8, 8, 8) : b.getCenter(new THREE.Vector3()); model.outliner = [addGroup('whole gun', [round(c.x), round(c.y), round(b.isEmpty() ? 8 : b.min.z + (b.max.z - b.min.z) * .7)], model.outliner)];
+  }
+  const [anims, skipped] = info.anims ? [info.anims, 0] : readAnimations(model.animations, oldFile(model)); P.anims = anims; delete model.animations;
+  if (skipped) notes.push(`${skipped} animations have names the mod does not know and were left out.`);
+  const meshes = model.elements.filter(e => e.type && e.type !== 'cube').length; if (meshes) notes.push(`${meshes} meshes are not shown, because the mod only draws cubes.`);
+  const own = model.textures?.[0]?.source; await setTexture(png || (own?.startsWith('data:image') ? own : ''));
+  if (!P.texture) notes.push('The texture is not in the file. Open its .png as well.');
+  sel = null; keySel.clear(); picking = false; time = 0; undoStack.length = redoStack.length = 0; build(); guessJobs();
+  // finished animations already hold their springs, so nothing gets baked twice
+  if (!info.parts && Object.keys(P.anims).length) for (const p of Object.values(P.parts)) if (p.move) { p.job = ''; p.move = null; }
+  showPicked(); last = snap(); dirty(); look('hand');
+  open(P.anims.idle ? 'idle' : Object.keys(P.anims)[0] ?? 'idle'); autosave(); note(notes.join(' ') || 'Opened. Check the jobs under “Parts”, then press “Animate for me”.');
+}
+const parse = bytes => JSON.parse(strFromU8(bytes));
+async function openZip(bytes) {
+  const files = unzipSync(bytes), names = Object.keys(files), find = end => names.find(n => n.endsWith(end) && !n.startsWith('__MACOSX'));
+  const studio = find('studio.json');
+  if (studio) { const s = parse(files[studio]), png = find('.png') && names.find(n => /textures\/[^/]+\.png$/.test(n)); return load(s.model, png ? await toDataURL(files[png]) : '', s.project); }
+  const list = find('skin_catalog.json'); if (!list) { const bb = find('.bbmodel'); if (!bb) throw new Error('There is no Blockbench model in this zip.'); const png = find('.png'); return load(parse(files[bb]), png ? await toDataURL(files[png]) : ''); }
+  const dir = list.slice(0, -'skin_catalog.json'.length), guns = parse(files[list]).filter(g => g.model && files[dir + g.model]); if (!guns.length) throw new Error('None of the guns in this zip has a model.');
+  let gun = guns[0];
+  if (guns.length > 1) {
+    $('choose').replaceChildren(...guns.map((g, i) => make('option', {value: i, textContent: g.name || g.skin_id}))); $('chooseBox').returnValue = ''; $('chooseBox').showModal();
+    await new Promise(r => $('chooseBox').addEventListener('close', r, {once: true})); if ($('chooseBox').returnValue !== 'yes') return; gun = guns[$('choose').value];
+  }
+  const model = parse(files[dir + gun.model]); if (!model.animations?.length && files[dir + gun.animations]) model.animations = parse(files[dir + gun.animations]);
+  await load(model, files[dir + gun.texture] ? await toDataURL(files[dir + gun.texture]) : '', {name: gun.name ?? '', description: gun.description ?? ''});
+}
+async function openFiles(list) {
+  const files = [...list], end = e => files.find(f => f.name.toLowerCase().endsWith(e)), bytes = async f => new Uint8Array(await f.arrayBuffer());
+  try {
+    const zip = end('.zip'), bb = end('.bbmodel') ?? end('.json'), png = end('.png');
+    if (zip) await openZip(await bytes(zip)); else if (bb) await load(JSON.parse(await bb.text()), png ? await toDataURL(await bytes(png)) : '', {name: bb.name.replace(/\.\w+$/, '').replace(/[_-]+/g, ' ')});
+    else if (png) { await setTexture(await toDataURL(await bytes(png))); autosave(); note('Texture changed.'); } else note('Open a .bbmodel, a .png or a .zip.');
+  } catch (error) { console.error(error); note('Could not open this file. ' + (error.message ?? '')); }
+}
+$('open').onclick = () => $('file').click(); $('file').onchange = () => { openFiles($('file').files); $('file').value = ''; };
+addEventListener('dragover', e => { e.preventDefault(); stage.classList.add('drop'); }); addEventListener('dragleave', e => { if (!e.relatedTarget) stage.classList.remove('drop'); });
+addEventListener('drop', e => { e.preventDefault(); stage.classList.remove('drop'); if (e.dataTransfer?.files.length) openFiles(e.dataTransfer.files); });
+
+// ------------------------------------------------------------------ export
+
+const compact = o => strToU8(JSON.stringify(o));
+/** The finished animations in Blockbench's own format, with every behaviour baked in. */
+function blockbenchAnimations() {
+  const old = oldFile(P.model), out = [];
+  for (const name of NAMES) {
+    const a = P.anims[name]; if (!a) continue;
+    const animators = {};
+    for (const [id, T] of Object.entries(baked(name))) {
+      const keyframes = [];
+      for (const ch of CHANNELS) if (T[ch]) {
+        const f = flips(old, ch), straight = T[ch].every(k => k.lin), s = v => v.map((x, i) => round(x * f[i], 5));
+        for (const k of T[ch]) { const [x, y, z] = s(k.v).map(String), key = {channel: ch, data_points: [{x, y, z}], uuid: crypto.randomUUID(), time: round(k.t), color: -1, interpolation: k.step ? 'step' : straight ? 'linear' : 'bezier'}; if (key.interpolation === 'bezier') Object.assign(key, {bezier_linked: false, bezier_left_time: k.lt.map(v => round(v, 5)), bezier_left_value: s(k.l), bezier_right_time: k.rt.map(v => round(v, 5)), bezier_right_value: s(k.r)}); keyframes.push(key); }
+      }
+      if (keyframes.length) animators[id] = {name: N.get(id).name, type: 'bone', rotation_global: false, quaternion_interpolation: false, keyframes};
+    }
+    if (Object.keys(animators).length) out.push({uuid: crypto.randomUUID(), name, loop: a.loop, override: false, length: a.length, snapping: 100, selected: false, group_name: '', scope: 0, anim_time_update: '', blend_weight: '', start_delay: '', loop_delay: '', animators});
+  }
+  return out;
+}
+let shooter, busy = false;
+function camAt(yaw, pitch, dist, c) { return new THREE.Vector3(Math.sin(yaw) * Math.cos(pitch), Math.sin(pitch), Math.cos(yaw) * Math.cos(pitch)).multiplyScalar(dist).add(c); }
+/** Pictures from every side, on a transparent background. Left and right as seen by the player holding the gun. */
+async function pictures(size = 1024) {
+  shooter.setSize(size, size, false); pose([]); root.updateMatrixWorld(true);
+  const c = bounds.getCenter(new THREE.Vector3()), s = bounds.getSize(new THREE.Vector3()), r = s.length(), out = {};
+  const views = {front: [[0, 0, -1], s.x, s.y], back: [[0, 0, 1], s.x, s.y], left: [[-1, 0, 0], s.z, s.y], right: [[1, 0, 0], s.z, s.y], top: [[0, 1, 0], s.x, s.z], bottom: [[0, -1, 0], s.x, s.z], corner: [[-.75, .45, -.9], r * .78, r * .78], corner_back: [[.75, .45, .9], r * .78, r * .78]};
+  for (const [name, [d, w, h]] of Object.entries(views)) {
+    const half = Math.max(w, h) * .55 + .5, cam = new THREE.OrthographicCamera(-half, half, half, -half, .1, r * 6), dir = new THREE.Vector3(...d).normalize();
+    cam.position.copy(c).addScaledVector(dir, r * 2); if (Math.abs(dir.y) > .99) cam.up.set(0, 0, dir.y > 0 ? -1 : 1); cam.lookAt(c); shooter.render(scene, cam);
+    out[name] = new Uint8Array(await (await new Promise(done => shooter.domElement.toBlob(done, 'image/png'))).arrayBuffer());
+  }
+  return out;
+}
+/** What the video shows: idle, then the gun doing its things while it turns. */
+function script() {
+  const has = n => P.anims[n] && Object.keys(baked(n)).length, list = [], add = (n, sec) => { if (has(n)) list.push([n, sec ?? P.anims[n].length + .25]); };
+  add('equip'); add('idle', 1.6); add('shoot'); add('shoot_secondary'); if (!has('shoot')) add('shoot_primary'); add('lift', Math.max(P.anims.lift?.length ?? 0, .5) + (has('hold') ? 0 : .5)); add('hold', 1.2); add('throw'); if (!has('throw')) add('drop'); add('inspect'); add('sprint', 1.4); add('jump', .5); add('fall', .7); add('land_hard'); if (!has('land_hard')) add('land'); add('fizzle'); add('miss');
+  for (const n of NAMES) if (has(n) && list.length < 4 && !list.some(l => l[0] === n)) add(n, 1.5);
+  while (list.reduce((s, l) => s + l[1], 0) > 24) list.pop();
+  if (!list.length) list.push(['', 6]);
+  return list;
+}
+async function video(progress) {
+  const W = 1280, H = 720, FPS = 30, plan = script(), total = Math.max(6, plan.reduce((s, l) => s + l[1], 0)), frames = Math.round(total * FPS), turns = Math.max(1, Math.round(total / 9));
+  shooter.setSize(W, H, false); const cv = document.createElement('canvas'); cv.width = W; cv.height = H; const g = cv.getContext('2d', {alpha: false});
+  const c = bounds.getCenter(new THREE.Vector3()), r = bounds.getSize(new THREE.Vector3()).length() / 2, cam = new THREE.PerspectiveCamera(28, W / H, .5, 4000), dist = r / Math.sin(14 * RAD) * .85;
+  const over = P.anims.overlay ? baked('overlay') : null, wall = g.createLinearGradient(0, 0, 0, H); wall.addColorStop(0, '#f4f4f0'); wall.addColorStop(.68, '#dcdcd5'); wall.addColorStop(.681, '#c4c4bc'); wall.addColorStop(1, '#d6d6cf');
+  const paint = i => {
+    let t = i / FPS, at = 0, part = plan.at(-1), start = 0; for (const p of plan) { if (t < at + p[1]) { part = p; start = at; break; } at += p[1]; start = at - p[1]; }
+    const a = P.anims[part[0]], local = t - start, L = [];
+    if (a) { const time = a.loop === 'loop' ? local % a.length : Math.min(local, a.length); L.push([baked(part[0]), time]); } if (over && part[0] !== 'overlay') L.push([over, t % P.anims.overlay.length]);
+    pose(L); cam.position.copy(camAt(Math.PI * .82 + 2 * Math.PI * turns * i / frames, .3 + .12 * Math.sin(2 * Math.PI * i / frames), dist, c)); cam.lookAt(c); shooter.render(scene, cam);
+    g.fillStyle = wall; g.fillRect(0, 0, W, H); g.fillStyle = '#0a6fc2'; g.fillRect(0, H - 14, W / 2, 14); g.fillStyle = '#e8720c'; g.fillRect(W / 2, H - 14, W / 2, 14);
+    g.drawImage(shooter.domElement, 0, 0); g.fillStyle = '#17191b'; g.textBaseline = 'alphabetic'; g.textAlign = 'left'; g.font = '700 38px Barlow,sans-serif'; g.fillText(P.name, 40, H - 48, W * .6); if (P.artist) { g.font = '500 24px Barlow,sans-serif'; g.fillText('by ' + P.artist, 40, H - 96, W * .5); }
+    g.textAlign = 'right'; g.font = '500 28px Barlow,sans-serif'; g.fillText(part[0].replace(/_/g, ' '), W - 40, H - 48);
+  };
+  if (window.VideoEncoder) {
+    const mb = await import('mediabunny'); let codec = await mb.getFirstEncodableVideoCodec(['avc'], {width: W, height: H}); const mp4 = !!codec; codec ??= await mb.getFirstEncodableVideoCodec(['vp9', 'vp8', 'av1'], {width: W, height: H});
+    if (codec) {
+      const output = new mb.Output({format: mp4 ? new mb.Mp4OutputFormat() : new mb.WebMOutputFormat(), target: new mb.BufferTarget()}), source = new mb.CanvasSource(cv, {codec, bitrate: 5e6});
+      output.addVideoTrack(source, {frameRate: FPS}); await output.start();
+      for (let i = 0; i < frames; i++) { paint(i); await source.add(i / FPS, 1 / FPS); if (i % 6 === 0) { progress(i / frames); await new Promise(r => setTimeout(r)); } }
+      await output.finalize(); return {bytes: new Uint8Array(output.target.buffer), ext: mp4 ? 'mp4' : 'webm'};
+    }
+  }
+  // Older browsers record in real time.
+  const type = ['video/mp4', 'video/webm'].find(t => window.MediaRecorder?.isTypeSupported(t)); if (!type) return null;
+  const rec = new MediaRecorder(cv.captureStream(FPS), {mimeType: type, videoBitsPerSecond: 5e6}), chunks = []; rec.ondataavailable = e => chunks.push(e.data); rec.start(); const t0 = performance.now();
+  for (let i = 0; i < frames; i = Math.max(i + 1, Math.round((performance.now() - t0) / 1000 * FPS))) { paint(i); progress(i / frames); await new Promise(requestAnimationFrame); }
+  await new Promise(r => { rec.onstop = r; rec.stop(); }); return {bytes: new Uint8Array(await new Blob(chunks).arrayBuffer()), ext: type.slice(6)};
+}
+function problems() {
+  const out = [], loose = P.model.elements.filter(e => e.type && e.type !== 'cube').length;
+  if (!P.texture) out.push('There is no texture. Open the .png first.');
+  if (!NAMES.some(n => P.anims[n] && Object.keys(baked(n)).length)) out.push('There are no animations yet. The gun will just sit still.');
+  if (loose) out.push(`${loose} meshes will be missing in the game, because the mod only draws cubes.`);
+  for (const n of order) { const m = P.parts[n.uuid]?.move; if (m?.type === 'follow' && !N.has(m.target)) out.push(`“${n.name}” should follow another part, but none is chosen.`); }
+  return out;
+}
+let result = null;
+$('export').onclick = () => { stop(); $('xName').value = P.name; $('xDesc').value = P.description; $('xArtist').value = P.artist ?? ''; $('xId').textContent = P.id; $('warn').replaceChildren(...problems().map(t => make('li', {textContent: t}))); $('done').hidden = $('busy').hidden = $('xSave').hidden = true; $('xMake').hidden = false; $('exportBox').showModal(); };
+$('newId').onclick = () => { P.id = newId(); $('xId').textContent = P.id; autosave(); };
+$('xClose').onclick = () => { if (!busy) $('exportBox').close(); }; $('exportBox').oncancel = e => { if (busy) e.preventDefault(); }; $('exportBox').onclose = () => { $('xVideo').pause(); draw(); };
+const fileName = () => `${P.name.toLowerCase().replace(/[^a-z0-9]+/g, '-').replace(/^-|-$/g, '') || 'gun'}-${P.id}.zip`;
+$('xMake').onclick = async () => {
+  if (!$('xName').reportValidity() || !$('xDesc').reportValidity()) return; if (!P.texture) return;
+  P.name = $('xName').value.trim(); P.description = $('xDesc').value.trim(); P.artist = $('xArtist').value.trim(); if (!P.name || !P.description) return $(P.name ? 'xDesc' : 'xName').focus();
+  autosave(); const step = (text, v) => { $('busyText').textContent = text; $('bar').value = v; }; busy = true; $('busy').hidden = false; $('done').hidden = true; for (const b of ['xMake', 'xClose', 'newId']) $(b).disabled = true;
+  const color = lightMaterial.color.getHex(), old = picked; picked = new Set(); picking = false; showPicked(); helpers.visible = false; lightMaterial.color.setHex(LIGHT.blue);
+  try {
+    result = await build_zip(step); const {zip, film, count} = result;
+    if ($('xVideo').src) URL.revokeObjectURL($('xVideo').src); $('xVideo').hidden = !film; if (film) { $('xVideo').src = URL.createObjectURL(new Blob([film.bytes], {type: 'video/' + film.ext})); $('xVideo').play().catch(() => {}); }
+    $('doneText').textContent = `${fileName()}, ${(zip.length / 1048576).toFixed(1)} MB, ${count} animations.${film ? '' : ' This browser cannot make videos, so the zip has none. Chrome, Edge and Firefox can.'}`; $('done').hidden = false; $('xSave').hidden = false; $('xMake').hidden = true; $('busy').hidden = true; $('xSave').scrollIntoView({block: 'nearest'});
+  } catch (error) { console.error(error); step('That did not work: ' + error.message, 0); }
+  helpers.visible = true; lightMaterial.color.setHex(color); picked = old; busy = false; for (const b of ['xMake', 'xClose', 'newId']) $(b).disabled = false; needs = true;
+};
+async function build_zip(step) {
+  step('Baking the animations…', .02); await new Promise(r => setTimeout(r, 30)); dirty();
+  const animations = blockbenchAnimations(), model = copy(P.model); model.name = P.name; model.animations = animations;
+  model.textures = model.textures?.length ? model.textures : [{name: P.id + '.png', id: '0', uuid: crypto.randomUUID()}]; model.textures[0].source = P.texture;
+  if (!shooter) { shooter = new THREE.WebGLRenderer({antialias: true, alpha: true, preserveDrawingBuffer: true}); shooter.setClearColor(0, 0); }
+  step('Taking pictures…', .08); const shots = await pictures();
+  await document.fonts?.load('700 38px Barlow').catch(() => {}); step('Filming…', .12); const film = await video(v => step(`Filming… ${Math.round(v * 100)}%`, .12 + v * .8));
+  step('Packing…', .95); await new Promise(r => setTimeout(r, 30)); const id = P.id, img = new Image(); img.src = P.texture; await img.decode();
+  const png = document.createElement('canvas'); png.width = img.naturalWidth; png.height = img.naturalHeight; let bytes; if (P.texture.startsWith('data:image/png;base64,')) bytes = Uint8Array.from(atob(P.texture.split(',')[1]), c => c.charCodeAt(0)); else { png.getContext('2d').drawImage(img, 0, 0); bytes = new Uint8Array(await (await new Promise(r => png.toBlob(r, 'image/png'))).arrayBuffer()); }
+  const paths = {model: `models/${id}.bbmodel`, animations: `models/${id}_animations.json`, texture: `textures/${id}.png`, video: film ? `preview/video.${film.ext}` : null, screenshots: Object.fromEntries(Object.keys(shots).map(n => [n, `preview/${n}.png`]))};
+  const info = {format: 'portal-gun', format_version: 1, id, name: P.name, description: P.description, artist: P.artist || null, created: new Date().toISOString(), animations: animations.map(a => ({name: a.name, length: a.length, loop: a.loop})), files: {...paths, thumbnail: 'preview/corner.png'}};
+  const catalog = [{skin_id: id, name: P.name, description: P.description, framerate: 0, tintable: false, texture: paths.texture, model: paths.model, animations: paths.animations}];
+  const files = {'gun.json': strToU8(JSON.stringify(info, null, 2)), 'skin_catalog.json': strToU8(JSON.stringify(catalog, null, 2)), [paths.model]: compact(model), [paths.animations]: compact(animations), [paths.texture]: [bytes, {level: 0}], 'studio.json': compact({project: {id, name: P.name, description: P.description, artist: P.artist, parts: P.parts, anims: P.anims}, model: P.model})};
+  for (const [n, b] of Object.entries(shots)) files[paths.screenshots[n]] = [b, {level: 0}]; if (film) files[paths.video] = [film.bytes, {level: 0}];
+  return {zip: zipSync(files, {level: 6}), film, count: animations.length, info};
+}
+let saver = null; window.claude?.use?.('downloads').then(d => saver = d, () => {});
+$('xSave').onclick = async () => {
+  const blob = new Blob([result.zip], {type: 'application/zip'});
+  if (window.claude?.use) {
+    if (!saver) return $('doneText').textContent = 'Saving files does not work in this view. Open the page signed in on claude.ai, or use the version on your own site.';
+    try { await saver.save({filename: fileName(), data: blob}); $('doneText').textContent = 'Saved.'; } catch (e) { $('doneText').textContent = e.code === 'declined' ? 'Not saved. Press “Save the zip” to try again.' : 'Could not save: ' + (e.message ?? e.code); }
+  } else { const a = make('a', {href: URL.createObjectURL(blob), download: fileName()}); document.body.append(a); a.click(); a.remove(); setTimeout(() => URL.revokeObjectURL(a.href), 60000); }
+};
+
+// ------------------------------------------------------------------ a gun to try things on
+
+async function example() {
+  const S = 64, cv = document.createElement('canvas'); cv.width = cv.height = S; const g = cv.getContext('2d'); let seed = 7; const rnd = () => (seed = seed * 16807 % 2147483647) / 2147483647;
+  const paint = {white: '#e8e8e2', grey: '#8f959b', dark: '#33373c', blue: '#2f86d1', orange: '#e8720c', light: '#ffffff', steel: '#5d646b', cloth: '#b33d2e'}, cell = {};
+  Object.entries(paint).forEach(([n, c], i) => { const x = i % 4 * 16, y = (i / 4 | 0) * 16; cell[n] = [x, y]; for (let a = 0; a < 16; a++) for (let b = 0; b < 16; b++) { g.fillStyle = c; g.fillRect(x + a, y + b, 1, 1); const edge = a % 16 === 0 || b % 16 === 0 || a === 15 || b === 15; g.fillStyle = edge ? '#00000026' : rnd() < .16 ? '#0000000f' : rnd() < .12 ? '#ffffff18' : '#0000'; g.fillRect(x + a, y + b, 1, 1); } });
+  const elements = [], groups = [], id = () => crypto.randomUUID();
+  const cube = (name, from, to, color, more = {}) => { const [x, y] = cell[color], s = to.map((v, i) => Math.min(16, Math.max(1, Math.abs(v - from[i])))), f = (w, h) => ({uv: [x, y, x + w, y + h], texture: 0}), e = {name, type: 'cube', uuid: id(), box_uv: false, from, to, origin: [8, 8, 8], faces: {north: f(s[0], s[1]), south: f(s[0], s[1]), east: f(s[2], s[1]), west: f(s[2], s[1]), up: f(s[0], s[2]), down: f(s[0], s[2])}, ...more}; elements.push(e); return e.uuid; };
+  const group = (name, origin, children, rotation = [0, 0, 0]) => { const uuid = id(); groups.push({name, uuid, origin, rotation, children: [], export: true, isOpen: true}); return {uuid, isOpen: true, children}; };
+  const claw = (name, angle) => { const a = angle * RAD, y = 4.2, hx = -Math.sin(a) * y, hy = Math.cos(a) * y, d = v => [v[0] + hx, v[1] + hy, v[2]]; return group(name, d([8, 8, -5]), [cube('claw', d([7.4, 7.6, -11]), d([8.6, 8.6, -4]), 'dark'), cube('claw', d([7.4, 6.4, -13]), d([8.6, 8.2, -11]), 'orange')], [0, 0, angle]); };
+  const outliner = [group('gun', [8, 5, 14], [
+    cube('shell', [4, 4, 5], [12, 11, 17], 'white'), cube('shell', [4.6, 11, 7], [11.4, 12, 16], 'white'), cube('stripe', [3.8, 7, 6], [12.2, 8, 16], 'orange'), cube('back', [5, 5, 17], [11, 10, 17.6], 'dark'), cube('handle', [6.8, -1, 11], [9.2, 4, 14], 'dark', {rotation: [-14, 0, 0], origin: [8, 4, 12]}),
+    group('core', [8, 8, 2], [cube('color', [6, 6, -1], [10, 10, 5], 'light')]),
+    group('front', [8, 8, -2], [cube('front', [4.8, 4.8, -5], [11.2, 11.2, -1], 'grey'), group('barrel', [8, 8, -6], [cube('barrel', [6.2, 6.2, -8], [9.8, 9.8, -5], 'steel')]), claw('claw_top', 0), claw('claw_left', 120), claw('claw_right', -120)]),
+    group('gear', [12.6, 7.5, 11], [cube('tooth', [12.2, 5, 10.4], [12.8, 10, 11.6], 'steel'), ...[45, 90, 135].map(r => cube('tooth', [12.2, 5, 10.4], [12.8, 10, 11.6], 'steel', {rotation: [r, 0, 0], origin: [12.6, 7.5, 11]}))]),
+    group('small gear', [12.6, 11.4, 9.4], [0, 45, 90, 135].map(r => cube('tooth', [12.2, 9.9, 9], [12.8, 12.9, 9.8], 'orange', {rotation: [r, 0, 0], origin: [12.6, 11.4, 9.4]}))),
+    group('antenna', [6, 12, 15], [cube('rod', [5.8, 12, 14.8], [6.2, 18, 15.2], 'dark'), cube('tip', [5.4, 17.6, 14.4], [6.6, 18.8, 15.6], 'blue')]),
+    group('charm', [4, 4.5, 15.5], [cube('string', [3.8, 1.5, 15.3], [4.2, 4.5, 15.7], 'dark'), cube('charm', [3.2, -.8, 14.7], [4.8, 1.6, 16.3], 'cloth')])])];
+  await load({meta: {format_version: '5.0', model_format: 'free', box_uv: false}, name: 'example', resolution: {width: S, height: S}, elements, groups, outliner, textures: [{name: 'example.png', id: '0', uuid: id(), width: S, height: S, uv_width: S, uv_height: S}]}, cv.toDataURL(), {name: 'Example gun', description: 'A gun to try the tools on.'});
+  const part = name => order.find(n => n.name === name).uuid; P.parts[part('small gear')] = {move: {type: 'follow', target: part('gear'), from: 'x', axis: 'x', ratio: -1.5}}; P.parts[part('gear')] = {job: 'gear', axis: 'x'};
+  animate(NAMES, 1); last = snap(); undoStack.length = 0; dirty(); select(part('antenna')); open('shoot'); note('This is an example. Open your own .bbmodel to start.');
+}
+
+async function start(saved) {
+  $('boot').remove(); lightMaterial.color.setHex(LIGHT[light]); resize();
+  try { saved = saved?.model ? saved : JSON.parse(localStorage.getItem('gun-animator') ?? 'null'); } catch { saved = null; }
+  try { if (saved?.model) { const {model, texture, ...info} = saved; await load(model, texture, info); } else await example(); } catch (error) { console.error(error); await example(); }
+  requestAnimationFrame(frame);
+}
+window.claude?.hot?.snapshot?.(() => P);
+window.claude?.hot?.ready ? window.claude.hot.ready(start) : start(window.claude?.hot?.data);
+</script>
+</body>
+</html>
