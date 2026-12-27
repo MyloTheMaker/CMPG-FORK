@@ -2398,6 +2398,16 @@
     "texture": "textures/spruce.png"
   },
   {
+    "skin_id": "x4j6qk896a",
+    "name": "Steampunk",
+    "description": "Copper, coal and a real steam engine. It also has a balloon. Hold B for the valves.",
+    "framerate": 0,
+    "tintable": false,
+    "texture": "textures/x4j6qk896a.png",
+    "model": "models/x4j6qk896a.bbmodel",
+    "animations": "models/x4j6qk896a_animations.json"
+  },
+  {
     "skin_id": "2jw7w7fdw3",
     "name": "Storm",
     "description": "A thunderstorm in a clean white portal gun. The people inside have got used to it.",
@@ -2416,6 +2426,26 @@
     "texture": "textures/geuvchilfi.png",
     "model": "models/geuvchilfi.bbmodel",
     "animations": "models/geuvchilfi_animations.json"
+  },
+  {
+    "skin_id": "98rsosnimj",
+    "name": "Storybook",
+    "description": "A pop-up book with a portal in it. Hold B to open the chapters.",
+    "framerate": 0,
+    "tintable": false,
+    "texture": "textures/98rsosnimj.png",
+    "model": "models/98rsosnimj.bbmodel",
+    "animations": "models/98rsosnimj_animations.json"
+  },
+  {
+    "skin_id": "28btof6jzr",
+    "name": "Storybook, Pages Missing",
+    "description": "The fox and the dragon have left their chapters, and something is eating the rest.",
+    "framerate": 0,
+    "tintable": false,
+    "texture": "textures/28btof6jzr.png",
+    "model": "models/28btof6jzr.bbmodel",
+    "animations": "models/28btof6jzr_animations.json"
   },
   {
     "skin_id": "sunset_lunvii",
@@ -2680,6 +2710,16 @@
     "texture": "textures/portalgun.png",
     "model": "models/portalgun.bbmodel",
     "animations": "models/portalgun_animations.json"
+  },
+  {
+    "skin_id": "1ho2lnx9uu",
+    "name": "Whatever Works",
+    "description": "Eighteen inches of things from the bottom drawer, all their real size, around a leaking jam jar of portal. Hold B.",
+    "framerate": 0,
+    "tintable": false,
+    "texture": "textures/1ho2lnx9uu.png",
+    "model": "models/1ho2lnx9uu.bbmodel",
+    "animations": "models/1ho2lnx9uu_animations.json"
   },
   {
     "skin_id": "withered",
