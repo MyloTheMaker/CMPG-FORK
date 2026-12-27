@@ -1040,8 +1040,12 @@ public final class CustomPortalGunModel {
       return var7 * var7 + var8 * var8 + var9 * var9 < 1.0E-10F;
    }
 
+   /**
+    * Moves every face out by a hair, a different amount for each cube, so that faces in the same place do not flicker.
+    * The amounts repeat after 40 cubes. Growing with every cube pulled the faces of big models visibly apart.
+    */
    private static void applyDepthBias(float[][] var0, float[] var1, int var2, Direction var3) {
-      float var4 = 4.5E-4F + (float)var2 * 3.5E-5F + (float)var3.get3DDataValue() * 6.0E-6F;
+      float var4 = 4.5E-4F + (float)(var2 % 40) * 3.5E-5F + (float)var3.get3DDataValue() * 6.0E-6F;
 
       for (int var5 = 0; var5 < var0.length; var5++) {
          var0[var5][0] = var0[var5][0] + var1[0] * var4;
