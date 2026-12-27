@@ -914,6 +914,26 @@
     "animations": "models/ichun_2d_pgv1_animations.json"
   },
   {
+    "skin_id": "uitq9ki4vm",
+    "name": "Innovations Serviced",
+    "description": "Fresh from the workshop. Glass windows show the machinery, and every panel opens and closes the way it should.",
+    "framerate": 0,
+    "tintable": false,
+    "texture": "textures/uitq9ki4vm.png",
+    "model": "models/uitq9ki4vm.bbmodel",
+    "animations": "models/uitq9ki4vm_animations.json"
+  },
+  {
+    "skin_id": "r0vq1negfz",
+    "name": "Innovations Unsealed",
+    "description": "A Portal Innovations gun that has seen better days. One panel is gone, the rest open, and everything inside still runs.",
+    "framerate": 0,
+    "tintable": false,
+    "texture": "textures/r0vq1negfz.png",
+    "model": "models/r0vq1negfz.bbmodel",
+    "animations": "models/r0vq1negfz_animations.json"
+  },
+  {
     "skin_id": "inverted",
     "name": "Inverted",
     "description": "Portal gun with inverted textures",
