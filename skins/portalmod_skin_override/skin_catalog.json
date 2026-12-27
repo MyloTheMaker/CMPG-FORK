@@ -1028,6 +1028,66 @@
     "animations": "models/heavy_rifle_1_animations.json"
   },
   {
+    "skin_id": "iabuyjhjem",
+    "name": "Hex Columns",
+    "description": "White hexagonal columns that rise and fall like a wave.",
+    "framerate": 0,
+    "tintable": false,
+    "texture": "textures/iabuyjhjem.png",
+    "model": "models/iabuyjhjem.bbmodel",
+    "animations": "models/iabuyjhjem_animations.json"
+  },
+  {
+    "skin_id": "s7p1sk11k6",
+    "name": "Hex Columns, Crumbled",
+    "description": "Half of the columns snapped, and the pieces refuse to come down.",
+    "framerate": 0,
+    "tintable": false,
+    "texture": "textures/s7p1sk11k6.png",
+    "model": "models/s7p1sk11k6.bbmodel",
+    "animations": "models/s7p1sk11k6_animations.json"
+  },
+  {
+    "skin_id": "lyfgk07le6",
+    "name": "Hex Shield",
+    "description": "A sleek white gun wrapped in floating shields of hexagonal light.",
+    "framerate": 0,
+    "tintable": false,
+    "texture": "textures/lyfgk07le6.png",
+    "model": "models/lyfgk07le6.bbmodel",
+    "animations": "models/lyfgk07le6_animations.json"
+  },
+  {
+    "skin_id": "y6q8ty0pa0",
+    "name": "Hex Shield, Breached",
+    "description": "The shield is mostly holes now, and the light has gone red.",
+    "framerate": 0,
+    "tintable": false,
+    "texture": "textures/y6q8ty0pa0.png",
+    "model": "models/y6q8ty0pa0.bbmodel",
+    "animations": "models/y6q8ty0pa0_animations.json"
+  },
+  {
+    "skin_id": "x78izf8bh8",
+    "name": "Hexplate",
+    "description": "A white shell built from hexagonal plates, floating around a crystal.",
+    "framerate": 0,
+    "tintable": false,
+    "texture": "textures/x78izf8bh8.png",
+    "model": "models/x78izf8bh8.bbmodel",
+    "animations": "models/x78izf8bh8_animations.json"
+  },
+  {
+    "skin_id": "t3di57fb4g",
+    "name": "Hexplate, Shattered",
+    "description": "Some of the plates have decided to leave.",
+    "framerate": 0,
+    "tintable": false,
+    "texture": "textures/t3di57fb4g.png",
+    "model": "models/t3di57fb4g.bbmodel",
+    "animations": "models/t3di57fb4g_animations.json"
+  },
+  {
     "skin_id": "d3mxn2zbyv",
     "name": "Hologram",
     "description": "Nothing but light, held up by the small projector underneath.",
@@ -1946,6 +2006,26 @@
     "texture": "textures/randomahhportaldevice.png",
     "model": "models/randomahhportaldevice.bbmodel",
     "animations": "models/randomahhportaldevice_animations.json"
+  },
+  {
+    "skin_id": "ecfu4gf6x8",
+    "name": "Reactor",
+    "description": "A tiny nuclear power plant, plumbed the right way round. Please keep the rods in.",
+    "framerate": 0,
+    "tintable": false,
+    "texture": "textures/ecfu4gf6x8.png",
+    "model": "models/ecfu4gf6x8.bbmodel",
+    "animations": "models/ecfu4gf6x8_animations.json"
+  },
+  {
+    "skin_id": "quxd1qo6ys",
+    "name": "Reactor, Meltdown",
+    "description": "Days since the last accident: 0.",
+    "framerate": 0,
+    "tintable": false,
+    "texture": "textures/quxd1qo6ys.png",
+    "model": "models/quxd1qo6ys.bbmodel",
+    "animations": "models/quxd1qo6ys_animations.json"
   },
   {
     "skin_id": "4f21e6aad_1970_",
