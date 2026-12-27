@@ -21,6 +21,7 @@ jobs:
     timeout-minutes: 15
     steps:
       - uses: actions/checkout@v4
+        with: {ref: main}
       - run: python3 tools/sync_skins.py
       - name: Commit when something changed
         run: |
