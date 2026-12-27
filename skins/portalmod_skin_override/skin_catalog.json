@@ -1130,6 +1130,16 @@
     "texture": "textures/portalgun_melting.png"
   },
   {
+    "skin_id": "8w3bzb40zn",
+    "name": "Meridian",
+    "description": "A field instrument for making holes in space. Everything on it moves for a reason.",
+    "framerate": 0,
+    "tintable": false,
+    "texture": "textures/8w3bzb40zn.png",
+    "model": "models/8w3bzb40zn.bbmodel",
+    "animations": "models/8w3bzb40zn_animations.json"
+  },
+  {
     "skin_id": "no_texture_png",
     "name": "Missing '70s Portal Device",
     "description": "Welp, SOMEONE forgot to install CSS >:(",
