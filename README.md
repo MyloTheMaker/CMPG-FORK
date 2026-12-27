@@ -5,6 +5,7 @@ It adds animated custom portal guns and loads everything from this repository.
 
 - **[Vanilla gun template](https://raw.githubusercontent.com/MyloTheMaker/CMPG-FORK/main/skins/animated_gun_template.zip)**: a copy of PortalMod's gun with every animation, to build your own from
 - **[Portal Innovations gun](https://raw.githubusercontent.com/MyloTheMaker/CMPG-FORK/main/skins/innovations_animated.zip)**: a more mechanical example. Its animations are built into the mod
+- **[Flipside](https://raw.githubusercontent.com/MyloTheMaker/CMPG-FORK/main/skins/flipside_toggles.zip)**: an example with toggles. Its white panels flip over to black.
 
 Use the fork instead of the original mod, not next to it.
 

@@ -15,7 +15,11 @@ import net.cpgs.anim.GunAction;
 import net.cpgs.anim.GunEffectPlayer;
 import net.cpgs.anim.GunState;
 import net.cpgs.anim.GunStateTracker;
+import net.cpgs.anim.GunToggles;
 import net.cpgs.model.CustomModelManager;
+import net.cpgs.ui.GunToggleScreen;
+import net.minecraft.client.settings.KeyBinding;
+import net.minecraft.client.util.InputMappings;
 import net.cpgs.override.CustomGunFolder;
 import net.cpgs.override.SiteSkins;
 import net.cpgs.sound.GunSounds;
@@ -57,6 +61,7 @@ import net.portalmod.core.init.SoundInit;
 @Mod("cpgslaunchtest")
 public class LaunchTest {
    private static final String TEMPLATE = "animated_gun_template";
+   private static final String FLIPSIDE = "jchufah59q";
    private final List<Step> steps = new ArrayList<>();
    private RemoteClientPlayerEntity other;
    private int effects;
@@ -168,6 +173,59 @@ public class LaunchTest {
       this.step(0, () -> mc.options.setCameraType(PointOfView.THIRD_PERSON_FRONT));
       this.shot(700, "glow_third_person");
       this.step(0, () -> mc.options.setCameraType(PointOfView.FIRST_PERSON));
+
+      // The toggle wheel. The other gun has no toggles.
+      this.step(300, () -> {
+         check(CustomModelManager.getToggles("glow_test").isEmpty() && CustomModelManager.getToggles("innovations").isEmpty(), "old guns should have no toggles");
+         KeyBinding.click(InputMappings.Type.KEYSYM.getOrCreate(66));
+      });
+      this.step(300, () -> {
+         check(mc.screen == null, "a gun without toggles should not open the wheel");
+         File target = new File(mc.gameDirectory, "portalmod_custom_guns/toggle_gun.zip");
+
+         try (InputStream input = LaunchTest.class.getResourceAsStream("/toggle_gun.zip")) {
+            Files.copy(input, target.toPath(), StandardCopyOption.REPLACE_EXISTING);
+         } catch (IOException exception) {
+            throw new IllegalStateException(exception);
+         }
+
+         CustomGunFolder.syncInGame();
+         ClientSkinManager.getInstance().onSkinSelected(FLIPSIDE, 0);
+         mc.player.chat("/time set noon");
+      });
+      this.shot(2000, "toggle_off");
+      this.step(0, () -> {
+         check(CustomModelManager.getToggles(FLIPSIDE).size() == 3, "there should be 3 toggles");
+         check(CustomModelManager.getAnimations(FLIPSIDE).size() == 36, "toggles should not count as other animations");
+         KeyBinding.click(InputMappings.Type.KEYSYM.getOrCreate(66));
+      });
+      this.step(300, () -> {
+         check(mc.screen instanceof GunToggleScreen, "the key should open the wheel");
+         // The first toggle is at the top.
+         mc.screen.mouseClicked((double)mc.screen.width / 2.0, (double)mc.screen.height / 2.0 - 60.0, 0);
+         check(GunToggles.isOn(FLIPSIDE, CustomModelManager.getToggles(FLIPSIDE).get(0)), "the click should switch the first toggle on");
+      });
+      this.shot(1400, "toggle_wheel");
+      this.step(0, () -> {
+         mc.setScreen(null);
+
+         try {
+            // What a restart does: forget everything and read the file.
+            java.lang.reflect.Field own = GunToggles.class.getDeclaredField("OWN");
+            java.lang.reflect.Field loaded = GunToggles.class.getDeclaredField("loaded");
+            own.setAccessible(true);
+            loaded.setAccessible(true);
+            ((java.util.Map<?, ?>)own.get(null)).clear();
+            loaded.setBoolean(null, false);
+         } catch (ReflectiveOperationException exception) {
+            throw new IllegalStateException(exception);
+         }
+
+         check(GunToggles.mask(FLIPSIDE, CustomModelManager.getToggles(FLIPSIDE)) == 1, "the toggle should have been saved");
+         ClientSkinManager.getInstance().setSelectedSkinForPlayer(this.other.getUUID(), FLIPSIDE);
+         GunToggles.onRemote(this.other.getUUID(), FLIPSIDE, 2);
+      });
+      this.shot(1500, "toggle_on_both_players");
 
       // The refresh button. One upload is made to look outdated, so that there is something to download from the site.
       this.step(0, () -> {
