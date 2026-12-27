@@ -18,6 +18,7 @@ final class CustomModelEntry {
    final float rotateX;
    final float rotateY;
    final float rotateZ;
+   final float firstPersonScale;
 
    CustomModelEntry(
       String var1,
@@ -33,7 +34,8 @@ final class CustomModelEntry {
       float var10,
       float var11,
       float var12,
-      float var13
+      float var13,
+      float firstPersonScale
    ) {
       this.skinId = var1;
       this.rootFolder = var2;
@@ -49,6 +51,7 @@ final class CustomModelEntry {
       this.rotateX = var11;
       this.rotateY = var12;
       this.rotateZ = var13;
+      this.firstPersonScale = firstPersonScale;
    }
 
    File resolveTextureFile(String var1) throws IOException {

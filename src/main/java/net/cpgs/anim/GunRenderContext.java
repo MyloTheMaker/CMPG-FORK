@@ -1,0 +1,88 @@
+package net.cpgs.anim;
+
+import java.util.Map;
+import java.util.UUID;
+import net.minecraft.client.renderer.model.ItemCameraTransforms.TransformType;
+import net.minecraft.item.ItemStack;
+import net.portalmod.client.animation.Animation;
+import net.portalmod.common.sorted.portalgun.PortalGun;
+import net.portalmod.common.sorted.portalgun.PortalGunISTER;
+import net.portalmod.core.init.AnimationInit;
+
+/** Knows which gun PortalMod is drawing at the moment, and whose it is. Render thread only. */
+public final class GunRenderContext {
+   private static GunState state;
+   private static UUID gun;
+   private static int lastPortal;
+   private static boolean firstPerson;
+   /** Set while a gun is drawn in first person, to leave out PortalMod's own motions the gun replaces. */
+   private static Map<GunAction, GunAnimation> firstPersonAnimations;
+
+   private GunRenderContext() {
+   }
+
+   public static void begin(ItemStack stack, TransformType type, Map<GunAction, GunAnimation> animations) {
+      end();
+      gun = PortalGun.getUUID(stack).orElse(null);
+      lastPortal = stack.hasTag() ? stack.getTag().getInt("LastPortal") : 0;
+      switch (type) {
+         case FIRST_PERSON_LEFT_HAND:
+         case FIRST_PERSON_RIGHT_HAND:
+            firstPerson = true;
+            firstPersonAnimations = animations;
+         case THIRD_PERSON_LEFT_HAND:
+         case THIRD_PERSON_RIGHT_HAND:
+            // No owner in third person means that a mob or an armor stand holds the gun.
+            if (firstPerson || PortalGunISTER.renderingPortalGunOwner != null) {
+               state = GunStateTracker.get(PortalGunISTER.renderingPortalGunOwner);
+            }
+
+            break;
+         default:
+      }
+   }
+
+   public static void end() {
+      state = null;
+      gun = null;
+      lastPortal = 0;
+      firstPerson = false;
+      firstPersonAnimations = null;
+   }
+
+   public static GunPose getPose(Map<GunAction, GunAnimation> animations) {
+      if (animations.isEmpty()) {
+         return null;
+      }
+
+      long now = System.currentTimeMillis();
+      GunPose pose = new GunPose();
+      GunState.addOverlays(pose, animations, lastPortal, now);
+      if (state != null) {
+         state.addTo(pose, animations, gun, firstPerson, now);
+      }
+
+      return pose;
+   }
+
+   /** PortalMod shakes the whole gun in first person. That is left out for actions the custom gun animates itself. */
+   public static double computeBodyMotion(Animation animation, long time) {
+      if (firstPersonAnimations != null) {
+         boolean replaced = false;
+         if (animation == AnimationInit.RECOIL_X || animation == AnimationInit.RECOIL_Y) {
+            GunAction shot = state != null && state.getAction() != null && state.getAction().isShot() ? state.getAction() : GunAction.SHOOT;
+            replaced = shot.in(firstPersonAnimations) != null;
+         } else if (animation == AnimationInit.FIZZLE_BODY) {
+            replaced = firstPersonAnimations.containsKey(GunAction.FIZZLE);
+         } else if (animation == AnimationInit.LIFT) {
+            replaced = firstPersonAnimations.containsKey(GunAction.LIFT) || firstPersonAnimations.containsKey(GunAction.HOLD);
+         }
+
+         if (replaced) {
+            return 0.0;
+         }
+      }
+
+      return animation.compute(time);
+   }
+}

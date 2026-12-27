@@ -17,11 +17,14 @@ import java.security.MessageDigest;
 import java.security.NoSuchAlgorithmException;
 import java.util.ArrayList;
 import java.util.Arrays;
+import java.util.Collections;
 import java.util.List;
+import java.util.Map;
 import java.util.stream.Collectors;
 import java.util.stream.Stream;
 import java.util.zip.ZipEntry;
 import java.util.zip.ZipInputStream;
+import net.cpgs.anim.GunAction;
 import net.minecraft.client.Minecraft;
 import net.minecraft.util.Util;
 import net.portalmod.common.sorted.portalgun.skins.ClientSkinManager;
@@ -37,10 +40,75 @@ public final class CustomGunFolder {
    private static final String CATALOG = "skin_catalog.json";
    public static final String TEMPLATE_SKIN = "animated_gun_template";
    private static final String TEMPLATE_ZIP = "/animated_gun_template.zip";
-   private static final String OLD_TEMPLATE_HASH = "bc028e441eccb7c3bb5c8e5c492b8a695457dbdad7cda3a383303bbd34d82b0d";
+   /** SHA-256 of the template models in versions 1.6.0 and 1.7.0. */
+   private static final List<String> OLD_TEMPLATE_HASHES = Arrays.asList(
+      "bc028e441eccb7c3bb5c8e5c492b8a695457dbdad7cda3a383303bbd34d82b0d",
+      "ba73e55254b546693897af2f17a9ed4b6aca5c29d993dca3083e83dbd7e73557"
+   );
+   private static final String BUILT_IN_ZIP = "/built_in_guns.zip";
+   /** Skins that are the same gun as one in the zip. */
+   private static final Map<String, List<String>> BUILT_IN = Collections.singletonMap(
+      "innovations", Arrays.asList("innovations", "innovations_animations")
+   );
    private static final long MAX_FILE_SIZE = 32L * 1024L * 1024L;
 
    private CustomGunFolder() {
+   }
+
+   /**
+    * Gives guns of the skin pack the animations that come with the mod. A gun that has at least as many animations in
+    * the skin pack is left alone, so a newer upload always wins.
+    */
+   static void addBuiltInAnimations(Path cache) {
+      InputStream zip = CustomGunFolder.class.getResourceAsStream(BUILT_IN_ZIP);
+      if (zip == null || !Files.isRegularFile(cache.resolve(CATALOG))) {
+         return;
+      }
+
+      try {
+         Path extracted = Files.createTempDirectory("cpgs-built-in-");
+
+         try {
+            extract(zip, extracted);
+            JsonArray catalog = new JsonParser().parse(read(cache.resolve(CATALOG))).getAsJsonArray();
+
+            for (Map.Entry<String, List<String>> gun : BUILT_IN.entrySet()) {
+               Path model = extracted.resolve("models").resolve(gun.getKey() + ".bbmodel");
+               int count = countAnimations(model);
+
+               for (JsonElement element : catalog) {
+                  JsonObject skin = element.getAsJsonObject();
+                  if (gun.getValue().contains(skin.get("skin_id").getAsString()) && skin.has("model")) {
+                     Path target = cache.resolve(skin.get("model").getAsString()).normalize();
+                     if (target.startsWith(cache) && countAnimations(target) < count) {
+                        Files.copy(model, target, StandardCopyOption.REPLACE_EXISTING);
+                     }
+                  }
+               }
+            }
+         } finally {
+            delete(extracted);
+         }
+      } catch (IOException | RuntimeException exception) {
+         log("Could not add the built-in animations: " + exception);
+      }
+   }
+
+   private static int countAnimations(Path model) throws IOException {
+      int count = 0;
+      if (Files.isRegularFile(model)) {
+         JsonElement animations = new JsonParser().parse(read(model)).getAsJsonObject().get("animations");
+         if (animations != null && animations.isJsonArray()) {
+            for (JsonElement animation : animations.getAsJsonArray()) {
+               JsonElement name = animation.getAsJsonObject().get("name");
+               if (name != null && GunAction.fromAnimationName(name.getAsString()) != null) {
+                  count++;
+               }
+            }
+         }
+      }
+
+      return count;
    }
 
    /** Copies the player's guns into PortalMod's skin cache. Returns true if the list of skins changed. */
@@ -117,12 +185,12 @@ public final class CustomGunFolder {
       }
    }
 
-   /** The template of version 1.6.0 had fewer animations. Replace it if nobody changed it. */
+   /** Older templates had fewer animations. Replace them if nobody changed them. */
    private static boolean isUneditedOldTemplate(Path folder) {
       try {
          byte[] model = Files.readAllBytes(folder.resolve("models").resolve(TEMPLATE_SKIN + ".bbmodel"));
          byte[] hash = MessageDigest.getInstance("SHA-256").digest(model);
-         return String.format("%064x", new BigInteger(1, hash)).equals(OLD_TEMPLATE_HASH);
+         return OLD_TEMPLATE_HASHES.contains(String.format("%064x", new BigInteger(1, hash)));
       } catch (IOException | NoSuchAlgorithmException exception) {
          return false;
       }
@@ -186,7 +254,7 @@ public final class CustomGunFolder {
       }
 
       JsonArray before = Files.isRegularFile(file) ? new JsonParser().parse(read(file)).getAsJsonArray() : new JsonArray();
-      java.util.Map<String, JsonElement> merged = new java.util.LinkedHashMap<>();
+      Map<String, JsonElement> merged = new java.util.LinkedHashMap<>();
 
       for (JsonArray source : Arrays.asList(before, guns)) {
          for (JsonElement element : source) {

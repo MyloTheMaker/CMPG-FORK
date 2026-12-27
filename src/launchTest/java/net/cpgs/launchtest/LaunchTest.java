@@ -62,7 +62,7 @@ public class LaunchTest {
       });
       this.shot(1500, "template_saved");
       this.step(0, () -> {
-         check(CustomModelManager.getAnimations(TEMPLATE).size() == 9, "the template should have 9 animations");
+         check(CustomModelManager.getAnimations(TEMPLATE).size() == 36, "the template should have 36 animations");
          check(ClientSkinManager.getInstance().getSkinCatalog().containsKey(TEMPLATE), "the template should be in the skin list");
          check(ClientSkinManager.getInstance().playerHasSkin(null, TEMPLATE), "the template should be selectable");
          ClientSkinManager.getInstance().onSkinSelected(TEMPLATE, 0);

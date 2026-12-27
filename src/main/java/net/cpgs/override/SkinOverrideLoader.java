@@ -54,7 +54,9 @@ public final class SkinOverrideLoader {
    public static void init() {
       refreshOverrideFolderFromGithub();
       overrideSkinCache();
-      CustomGunFolder.sync(getGameDirectory(), getGameDirectory().resolve("portalmod").resolve("cache").resolve("skins"));
+      Path cache = getGameDirectory().resolve("portalmod").resolve("cache").resolve("skins");
+      CustomGunFolder.addBuiltInAnimations(cache);
+      CustomGunFolder.sync(getGameDirectory(), cache);
       registerClientTickRetry();
    }
 

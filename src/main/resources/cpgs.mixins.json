@@ -29,7 +29,8 @@
       "ClientSkinManagerRelayMixin",
       "SkinManagerRelayMixin",
       "OwnedSkinCatalogMixin",
-      "PortalGunAnimationMixin"
+      "PortalGunAnimationMixin",
+      "PlayedSoundMixin"
   ],
   "client": []
 }

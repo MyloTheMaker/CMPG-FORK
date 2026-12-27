@@ -18,11 +18,10 @@ import java.util.LinkedHashMap;
 import java.util.Locale;
 import java.util.Map;
 import java.util.Set;
-import java.util.UUID;
 import net.cpgs.anim.GunAction;
 import net.cpgs.anim.GunAnimation;
-import net.cpgs.anim.GunAnimationState;
 import net.cpgs.anim.GunPose;
+import net.cpgs.anim.GunRenderContext;
 import net.cpgs.config.ExtraModelTransformSettings;
 import net.cpgs.config.FirstPersonScaleSettings;
 import net.minecraft.client.Minecraft;
@@ -65,7 +64,6 @@ public final class CustomModelManager {
 
    public static boolean render(
       String var0,
-      UUID gun,
       MatrixStack var1,
       IRenderTypeBuffer var2,
       Colour var3,
@@ -97,9 +95,9 @@ public final class CustomModelManager {
                      applyCatalogTransform(var10, var1);
                      ThirdPersonModelFit.apply(var11, var1, var6, var7);
                      ExtraModelTransformSettings.apply(var10.skinId, var1, var6, var7);
-                     float var14 = var6 ? FirstPersonScaleSettings.getScale(var10.skinId) : 1.0F;
+                     float var14 = var6 ? FirstPersonScaleSettings.getScale(var10.skinId) * var10.firstPersonScale : 1.0F;
                      float[] var15 = var6 ? FirstPersonScaleSettings.getTranslation(var10.skinId) : new float[]{0.0F, 0.0F, 0.0F};
-                     GunPose pose = var6 ? GunAnimationState.getPose(var11.getAnimations(), gun) : GunAnimationState.getOverlayPose(var11.getAnimations());
+                     GunPose pose = GunRenderContext.getPose(var11.getAnimations());
                      var11.renderWithAccent(var1, var13, var8, var9, var3 == null ? Colour.WHITE : var3, var4, var5, var6, var7, var14, var15, pose);
                   } finally {
                      var1.popPose();
@@ -312,10 +310,16 @@ public final class CustomModelManager {
          float[] var9 = scale(var6);
          String animations = string(var1, "animations", null);
          File animationsFile = isBlank(animations) ? null : resolveFile(var0, animations);
-         return new CustomModelEntry(var2, var0, var4, animationsFile, var5, var7[0], var7[1], var7[2], var9[0], var9[1], var9[2], var8[0], var8[1], var8[2]);
+         return new CustomModelEntry(var2, var0, var4, animationsFile, var5, var7[0], var7[1], var7[2], var9[0], var9[1], var9[2], var8[0], var8[1], var8[2], firstPersonScale(var1));
       } else {
          return null;
       }
+   }
+
+   /** Custom guns are drawn at two thirds of their size in first person, so 1.5 shows them as big as PortalMod's gun. */
+   private static float firstPersonScale(JsonObject skin) {
+      JsonElement scale = skin.get("first_person_scale");
+      return scale != null && scale.isJsonPrimitive() ? Math.max(0.05F, Math.min(10.0F, scale.getAsFloat())) : 1.0F;
    }
 
    private static float[] scale(JsonObject var0) {
@@ -394,7 +398,7 @@ public final class CustomModelManager {
    public static boolean render(
       String var0, MatrixStack var1, IRenderTypeBuffer var2, Colour var3, boolean var4, boolean var5, boolean var6, int var7, int var8
    ) {
-      return render(var0, null, var1, var2, var3, null, var4, var5, var6, var7, var8);
+      return render(var0, var1, var2, var3, null, var4, var5, var6, var7, var8);
    }
 
    private static final class ModelRecord {

@@ -55,3 +55,28 @@ jobs:
         uses: actions/upload-artifact@v4
         with: {name: launch-test-screenshots, path: run/screenshots}
       - run: grep -F '[CPGS LAUNCH TEST] PASSED' run/logs/latest.log
+
+  # The mod is optional on servers. Makes sure that a dedicated server starts with it and with PortalMod.
+  server-test:
+    needs: build
+    runs-on: ubuntu-latest
+    timeout-minutes: 10
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-java@v4
+        with: {distribution: temurin, java-version: '8'}
+      - uses: actions/download-artifact@v4
+        with: {name: mod, path: server/mods}
+      - run: |
+          version=$(sed -n 's/^portalmod_version=//p' gradle.properties)
+          url=$(curl -sSf https://api.modrinth.com/v2/project/portalmod/version | jq -r --arg v "$version" '.[]|select(.version_number==$v)|.files[0].url')
+          curl -sSfL -o server/mods/portalmod.jar "$url"
+          cd server
+          forge=1.16.5-36.2.42
+          curl -sSfL -o installer.jar "https://maven.minecraftforge.net/net/minecraftforge/forge/$forge/forge-$forge-installer.jar"
+          java -jar installer.jar --installServer > installer.txt 2>&1 || (tail -30 installer.txt; exit 1)
+          echo eula=true > eula.txt
+          echo online-mode=false > server.properties
+          (sleep 100; echo stop) | timeout 240 java -Xmx2G -jar forge-$forge.jar nogui > log.txt 2>&1 || true
+          grep -iE 'cpgs|customizable|Skin Override|/ERROR|/FATAL|Exception' log.txt | head -60
+          grep -E 'Done \([0-9.]+s\)' log.txt

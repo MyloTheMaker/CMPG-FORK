@@ -1,5 +1,6 @@
 package net.cpgs.mixin;
 
+import net.cpgs.anim.GunStateTracker;
 import net.cpgs.particles.PortalFailParticleColor;
 import net.cpgs.relay.RelaySkinSync;
 import net.minecraft.util.math.BlockRayTraceResult;
@@ -32,6 +33,10 @@ public abstract class PortalGunInteractionBuilderPortalColorMixin {
       at = {@At("HEAD")}
    )
    private void cpgs$recordPortalShotForFailParticles(CallbackInfoReturnable<CPortalGunInteractionPacket> var1) {
+      if (this.type == PortalGunInteraction.THROW_ENTITY) {
+         GunStateTracker.onLocalThrow();
+      }
+
       if (this.type == PortalGunInteraction.SHOOT_PORTAL) {
          PortalFailParticleColor.recordShot(this.end, this.blockHit);
          RelaySkinSync.onLocalPortalShot(this.end, this.blockHit);

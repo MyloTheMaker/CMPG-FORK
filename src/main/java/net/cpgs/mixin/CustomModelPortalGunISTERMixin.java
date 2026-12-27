@@ -41,7 +41,7 @@ public abstract class CustomModelPortalGunISTERMixin {
       if (var4 != null) {
          String var13 = ((PortalGunAnimatedTextureAccessor)var4).cpgs$getSkinId();
          boolean var14 = var1 == null && !var9;
-         if (CustomModelManager.render(var13, var1, var0, var3, var6, var5, var8, var9, var14, var10, var11)) {
+         if (CustomModelManager.render(var13, var0, var3, var6, var5, var8, var9, var14, var10, var11)) {
             var12.cancel();
          }
       }

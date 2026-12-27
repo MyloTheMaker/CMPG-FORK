@@ -3,7 +3,8 @@ package net.cpgs.mixin;
 import com.mojang.blaze3d.matrix.MatrixStack;
 import java.util.UUID;
 import net.cpgs.anim.GunAction;
-import net.cpgs.anim.GunAnimationState;
+import net.cpgs.anim.GunRenderContext;
+import net.cpgs.anim.GunStateTracker;
 import net.cpgs.model.CustomModelManager;
 import net.minecraft.client.renderer.IRenderTypeBuffer;
 import net.minecraft.client.renderer.model.ItemCameraTransforms.TransformType;
@@ -22,35 +23,33 @@ import org.spongepowered.asm.mixin.injection.callback.CallbackInfo;
 public abstract class PortalGunAnimationMixin {
    @Inject(method = {"startShootAnimation"}, at = {@At("HEAD")})
    private static void cpgs$startShoot(UUID gun, CallbackInfo info) {
-      GunAnimationState.start(gun, GunAction.SHOOT);
+      GunStateTracker.onLocalAction(GunAction.SHOOT, gun);
    }
 
    @Inject(method = {"startFizzleAnimation"}, at = {@At("HEAD")})
    private static void cpgs$startFizzle(CallbackInfo info) {
-      GunAnimationState.start(null, GunAction.FIZZLE);
+      GunStateTracker.onLocalAction(GunAction.FIZZLE, null);
    }
 
    @Inject(method = {"startLiftAnimation"}, at = {@At("HEAD")})
    private static void cpgs$startLift(UUID gun, CallbackInfo info) {
-      GunAnimationState.start(gun, GunAction.LIFT);
+      GunStateTracker.onLocalAction(GunAction.LIFT, gun);
    }
 
    @Inject(method = {"stopLiftAnimation"}, at = {@At("HEAD")})
    private static void cpgs$startDrop(UUID gun, CallbackInfo info) {
-      GunAnimationState.start(gun, GunAction.DROP);
+      GunStateTracker.onLocalAction(GunAction.DROP, gun);
    }
 
    @Inject(method = {"func_239207_a_"}, at = {@At("HEAD")})
    private void cpgs$beginGun(ItemStack stack, TransformType type, MatrixStack matrix, IRenderTypeBuffer buffer, int light, int overlay, CallbackInfo info) {
-      if (type == TransformType.FIRST_PERSON_LEFT_HAND || type == TransformType.FIRST_PERSON_RIGHT_HAND) {
-         String skin = ClientSkinManager.getInstance().getSelectedSkinForPlayer(PortalGunISTER.renderingPortalGunOwner);
-         GunAnimationState.beginFirstPerson(CustomModelManager.getAnimations(skin));
-      }
+      String skin = ClientSkinManager.getInstance().getSelectedSkinForPlayer(PortalGunISTER.renderingPortalGunOwner);
+      GunRenderContext.begin(stack, type, CustomModelManager.getAnimations(skin));
    }
 
    @Inject(method = {"func_239207_a_"}, at = {@At("RETURN")})
    private void cpgs$endGun(ItemStack stack, TransformType type, MatrixStack matrix, IRenderTypeBuffer buffer, int light, int overlay, CallbackInfo info) {
-      GunAnimationState.endFirstPerson();
+      GunRenderContext.end();
    }
 
    @Redirect(
@@ -58,6 +57,6 @@ public abstract class PortalGunAnimationMixin {
       at = @At(value = "INVOKE", target = "Lnet/portalmod/client/animation/Animation;compute(J)D")
    )
    private double cpgs$computeBodyMotion(Animation animation, long time) {
-      return GunAnimationState.computeBodyMotion(animation, time);
+      return GunRenderContext.computeBodyMotion(animation, time);
    }
 }
