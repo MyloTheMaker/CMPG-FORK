@@ -708,6 +708,16 @@
     "texture": "textures/portalgun_frozen.png"
   },
   {
+    "skin_id": "advanced2",
+    "name": "Fully animated fancy gun",
+    "description": "",
+    "framerate": 0,
+    "tintable": false,
+    "texture": "textures/advanced2.png",
+    "model": "models/advanced2.bbmodel",
+    "animations": "models/advanced2_animations.json"
+  },
+  {
     "skin_id": "glass",
     "name": "Glass gun",
     "description": "you can now see stuff happening inside your portal gun",
