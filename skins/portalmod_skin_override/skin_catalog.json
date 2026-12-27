@@ -914,6 +914,16 @@
     "animations": "models/ichun_2d_pgv1_animations.json"
   },
   {
+    "skin_id": "87pgroou5q",
+    "name": "Innovations Falling Apart",
+    "description": "Panels missing, panels jammed, sparks everywhere. It still unfolds, it just needs a few tries to get itself back together.",
+    "framerate": 0,
+    "tintable": false,
+    "texture": "textures/87pgroou5q.png",
+    "model": "models/87pgroou5q.bbmodel",
+    "animations": "models/87pgroou5q_animations.json"
+  },
+  {
     "skin_id": "uitq9ki4vm",
     "name": "Innovations Serviced",
     "description": "Fresh from the workshop. Glass windows show the machinery, and every panel opens and closes the way it should.",
@@ -922,6 +932,16 @@
     "texture": "textures/uitq9ki4vm.png",
     "model": "models/uitq9ki4vm.bbmodel",
     "animations": "models/uitq9ki4vm_animations.json"
+  },
+  {
+    "skin_id": "g7eb38gtr7",
+    "name": "Innovations Unfolded",
+    "description": "Every piece of the shell is its own moving panel. Inspect it, and the whole gun takes itself apart and folds back together.",
+    "framerate": 0,
+    "tintable": false,
+    "texture": "textures/g7eb38gtr7.png",
+    "model": "models/g7eb38gtr7.bbmodel",
+    "animations": "models/g7eb38gtr7_animations.json"
   },
   {
     "skin_id": "r0vq1negfz",
