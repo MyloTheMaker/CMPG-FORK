@@ -13,7 +13,6 @@
       "CustomModelPortalGunISTERMixin",
       "FirstPersonScaleSkinSelectorMixin",
       "SkinSelectorRandomCycleMixin",
-      "MinecraftSkinCycleMixin",
       "PortalModOptionsScreenPortalColorMixin",
       "PortalRendererPortalColorMixin",
       "PortalGunInteractionBuilderPortalColorMixin",
@@ -28,9 +27,11 @@
       "PortalGunISTERPortalOverlayMixin",
       "ClientSkinManagerRelayMixin",
       "SkinManagerRelayMixin",
-      "OwnedSkinCatalogMixin",
+      "OwnedSkinCatalogMixin"
+  ],
+  "client": [
+      "MinecraftSkinCycleMixin",
       "PortalGunAnimationMixin",
       "PlayedSoundMixin"
-  ],
-  "client": []
+  ]
 }

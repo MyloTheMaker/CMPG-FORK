@@ -31,6 +31,10 @@ public final class GunState {
    private final Movement firstPerson = new Movement();
    private final Movement thirdPerson = new Movement();
 
+   public GunAction getGround() {
+      return this.ground;
+   }
+
    public GunAction getAir() {
       return this.air;
    }

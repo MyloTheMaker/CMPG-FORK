@@ -1,24 +1,33 @@
 package net.cpgs.launchtest;
 
+import com.mojang.authlib.GameProfile;
 import java.io.File;
 import java.io.IOException;
 import java.util.ArrayList;
 import java.util.List;
-import java.util.Map;
-import java.util.TreeMap;
 import java.util.UUID;
 import java.util.function.Consumer;
+import net.cpgs.anim.GunAction;
+import net.cpgs.anim.GunState;
+import net.cpgs.anim.GunStateTracker;
 import net.cpgs.model.CustomModelManager;
 import net.minecraft.client.Minecraft;
+import net.minecraft.client.entity.player.RemoteClientPlayerEntity;
 import net.minecraft.client.gui.IGuiEventListener;
 import net.minecraft.client.gui.screen.ConfirmScreen;
 import net.minecraft.client.gui.screen.MainMenuScreen;
 import net.minecraft.client.gui.widget.button.Button;
 import net.minecraft.client.renderer.texture.NativeImage;
+import net.minecraft.client.settings.PointOfView;
 import net.minecraft.client.tutorial.TutorialSteps;
+import net.minecraft.entity.player.PlayerEntity;
 import net.minecraft.item.ItemStack;
+import net.minecraft.util.Hand;
 import net.minecraft.util.ScreenShotHelper;
 import net.minecraft.util.datafix.codec.DatapackCodec;
+import net.minecraft.util.math.BlockRayTraceResult;
+import net.minecraft.util.math.RayTraceContext;
+import net.minecraft.util.math.vector.Vector3d;
 import net.minecraft.util.registry.DynamicRegistries;
 import net.minecraft.world.Difficulty;
 import net.minecraft.world.GameRules;
@@ -28,16 +37,20 @@ import net.minecraft.world.gen.settings.DimensionGeneratorSettings;
 import net.minecraftforge.common.MinecraftForge;
 import net.minecraftforge.event.TickEvent;
 import net.minecraftforge.fml.common.Mod;
-import net.portalmod.common.sorted.portalgun.PortalGun;
-import net.portalmod.common.sorted.portalgun.PortalGunISTER;
+import net.portalmod.common.sorted.portal.PortalEnd;
+import net.portalmod.common.sorted.portalgun.CPortalGunInteractionPacket;
+import net.portalmod.common.sorted.portalgun.PortalGunInteraction;
 import net.portalmod.common.sorted.portalgun.skins.ClientSkinManager;
 import net.portalmod.common.sorted.portalgun.skins.SkinSelectorScreen;
+import net.portalmod.core.init.PacketInit;
+import net.portalmod.core.init.SoundInit;
 
 /** Runs in CI only: plays with the skin selector and the animated template in the real game, then quits. */
 @Mod("cpgslaunchtest")
 public class LaunchTest {
    private static final String TEMPLATE = "animated_gun_template";
    private final List<Step> steps = new ArrayList<>();
+   private RemoteClientPlayerEntity other;
    private int next;
    private long due;
    private boolean worldRequested;
@@ -65,15 +78,58 @@ public class LaunchTest {
          check(CustomModelManager.getAnimations(TEMPLATE).size() == 36, "the template should have 36 animations");
          check(ClientSkinManager.getInstance().getSkinCatalog().containsKey(TEMPLATE), "the template should be in the skin list");
          check(ClientSkinManager.getInstance().playerHasSkin(null, TEMPLATE), "the template should be selectable");
-         ClientSkinManager.getInstance().onSkinSelected(TEMPLATE, 0);
+         check(CustomModelManager.getAnimations("innovations").size() == 36, "the innovations gun should have the built-in animations");
+         ClientSkinManager.getInstance().onSkinSelected("innovations", 0);
          mc.setScreen(null);
+         mc.player.chat("/gamerule doMobSpawning false");
+         mc.player.chat("/time set noon");
+         mc.player.chat("/fill ~-8 ~ ~-8 ~8 ~12 ~8 minecraft:air");
+         mc.player.chat("/fill ~-8 ~-1 ~-8 ~8 ~-1 ~8 minecraft:white_concrete");
          mc.player.chat("/give @p portalmod:portalgun");
+         mc.player.yRot = 0.0F;
+         mc.player.xRot = 5.0F;
       });
-      this.shot(3000, "template_rest");
-      this.actions("template");
-      this.step(0, () -> ClientSkinManager.getInstance().onSkinSelected("default", 0));
-      this.shot(1000, "default_rest");
-      this.actions("default");
+      this.shot(3000, "own_rest");
+      // A real shot: the packet goes to the server, which answers with the animation and the sound.
+      this.step(0, () -> PacketInit.INSTANCE
+            .sendToServer(new CPortalGunInteractionPacket.Builder(PortalGunInteraction.SHOOT_PORTAL).end(PortalEnd.SECONDARY).blockHit(aim()).build()));
+      this.shot(130, "own_shoot");
+      this.step(500, () -> check(own().getAction() == GunAction.SHOOT_SECONDARY, "the shot should be known as secondary, not " + own().getAction()));
+      this.step(0, () -> mc.options.setCameraType(PointOfView.THIRD_PERSON_FRONT));
+      this.shot(700, "third_person_rest");
+      this.step(0, () -> GunStateTracker.onLocalAction(GunAction.LIFT, null));
+      this.shot(700, "third_person_lift");
+      this.step(0, () -> mc.options.setCameraType(PointOfView.FIRST_PERSON));
+
+      // A second player, moved the way the server would move one.
+      this.step(300, () -> {
+         this.other = new RemoteClientPlayerEntity(mc.level, new GameProfile(UUID.randomUUID(), "Chell"));
+         this.other.setPos(mc.player.getX() + 2.0, mc.player.getY(), mc.player.getZ() + 3.5);
+         this.other.setOnGround(true);
+         ItemStack gun = mc.player.getMainHandItem().copy();
+         gun.getOrCreateTag().putUUID("gunUUID", UUID.randomUUID());
+         this.other.setItemInHand(Hand.MAIN_HAND, gun);
+         ClientSkinManager.getInstance().setSelectedSkinForPlayer(this.other.getUUID(), "innovations");
+         mc.level.addPlayer(-4242, this.other);
+      });
+      this.shot(1500, "other_rest");
+      this.step(0, () -> check(other().getGround() == GunAction.IDLE, "the other player should stand still, not " + other().getGround()));
+      this.move(800, -0.216, 0.0, true);
+      this.step(0, () -> check(isWalking(other().getGround()), "the other player should walk, not " + other().getGround()));
+      this.move(120, 0.0, 0.33, false);
+      this.step(0, () -> check(other().getAir() == GunAction.JUMP, "the other player should jump, not " + other().getAir()));
+      this.move(250, 0.0, -0.5, false);
+      this.step(0, () -> check(other().getAir() == GunAction.FALL, "the other player should fall, not " + other().getAir()));
+      this.step(0, () -> this.other.lerpTo(this.other.getX(), mc.player.getY(), this.other.getZ(), 90.0F, 0.0F, 3, true));
+      this.step(0, () -> this.other.setOnGround(true));
+      this.step(400, () -> check(other().getAir() == null, "the other player should have landed"));
+      this.step(500, () -> GunStateTracker.onSound(SoundInit.PORTALGUN_FIRE_PRIMARY.get(), this.other.getX(), this.other.getY(), this.other.getZ()));
+      this.shot(100, "other_shoot");
+      this.step(0, () -> check(other().getAction() == GunAction.SHOOT_PRIMARY, "the other player should shoot, not " + other().getAction()));
+      this.step(0, () -> check(own().getAction() == GunAction.LIFT, "the other player's shot must not play on the own gun"));
+      this.step(800, () -> this.other.getMainHandItem().getOrCreateTag().putBoolean("Holding", true));
+      this.shot(700, "other_lift");
+      this.step(0, () -> check(other().getAction() == GunAction.LIFT, "the other player should lift, not " + other().getAction()));
       this.step(500, () -> {
          System.out.println("[CPGS LAUNCH TEST] PASSED");
          mc.stop();
@@ -138,11 +194,6 @@ public class LaunchTest {
       }
    }
 
-   private static UUID gun() {
-      ItemStack stack = Minecraft.getInstance().player.getMainHandItem();
-      return PortalGun.getUUID(stack).orElseThrow(() -> new IllegalStateException("Not holding a portal gun: " + stack));
-   }
-
    private static void check(boolean condition, String message) {
       if (!condition) {
          throw new IllegalStateException(message);
@@ -153,37 +204,50 @@ public class LaunchTest {
       this.steps.add(new Step(delay, action));
    }
 
-   /** Plays the four actions. The default gun does the same, so its pictures show what the template should look like. */
-   private void actions(String gun) {
-      this.film(gun + "_shoot", () -> PortalGunISTER.startShootAnimation(gun()));
-      this.film(gun + "_fizzle", PortalGunISTER::startFizzleAnimation);
-      this.film(gun + "_lift", () -> PortalGunISTER.startLiftAnimation(gun()));
-      this.film(gun + "_drop", () -> PortalGunISTER.stopLiftAnimation(gun()));
+   private static GunState own() {
+      return GunStateTracker.get(null);
+   }
+
+   private GunState other() {
+      return GunStateTracker.get(this.other.getUUID());
+   }
+
+   private static boolean isWalking(GunAction ground) {
+      return ground == GunAction.WALK || ground == GunAction.WALK_BACK || ground == GunAction.STRAFE_LEFT || ground == GunAction.STRAFE_RIGHT;
+   }
+
+   private static BlockRayTraceResult aim() {
+      PlayerEntity player = Minecraft.getInstance().player;
+      Vector3d eye = player.getEyePosition(1.0F);
+      return player.level.clip(new RayTraceContext(eye, eye.add(player.getViewVector(1.0F).scale(100.0)), RayTraceContext.BlockMode.COLLIDER, RayTraceContext.FluidMode.NONE, player));
+   }
+
+   /** Sends the other player along, one step per tick. */
+   private void move(int millis, double x, double y, boolean onGround) {
+      this.steps.add(new Step(0, null) {
+         private long begin;
+         private int lastTick;
+
+         @Override
+         boolean run() {
+            PlayerEntity player = LaunchTest.this.other;
+            if (this.begin == 0L) {
+               this.begin = System.currentTimeMillis();
+            }
+
+            if (player.tickCount != this.lastTick) {
+               this.lastTick = player.tickCount;
+               player.setOnGround(onGround);
+               player.lerpTo(player.getX() + x, player.getY() + y, player.getZ(), 90.0F, 0.0F, 1, true);
+            }
+
+            return System.currentTimeMillis() - this.begin > (long)millis;
+         }
+      });
    }
 
    private void shot(int delay, String name) {
       this.step(delay, () -> save(name, capture()));
-   }
-
-   /** Every frame of the first 700 ms, saved afterwards because writing files is slow. */
-   private void film(String name, Runnable start) {
-      this.step(300, start);
-      Map<Long, NativeImage> frames = new TreeMap<>();
-      this.steps.add(new Step(0, null) {
-         private long begin;
-
-         @Override
-         boolean run() {
-            long now = System.currentTimeMillis();
-            if (this.begin == 0L) {
-               this.begin = now;
-            }
-
-            frames.put(now - this.begin, capture());
-            return now - this.begin > 700L;
-         }
-      });
-      this.step(0, () -> frames.forEach((time, image) -> save(String.format("%s_%03d", name, time), image)));
    }
 
    private static NativeImage capture() {
