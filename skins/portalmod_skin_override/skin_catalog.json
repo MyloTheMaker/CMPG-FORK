@@ -368,6 +368,16 @@
     "texture": "textures/christmas.png"
   },
   {
+    "skin_id": "xqv5g95oy9",
+    "name": "Clockwork",
+    "description": "Brass, walnut and a lot of gears. It ticks, tells the time and rings a bell when you shoot.",
+    "framerate": 0,
+    "tintable": false,
+    "texture": "textures/xqv5g95oy9.png",
+    "model": "models/xqv5g95oy9.bbmodel",
+    "animations": "models/xqv5g95oy9_animations.json"
+  },
+  {
     "skin_id": "codegun",
     "name": "Code Gun",
     "description": "Ever watched the matrix?",
@@ -626,6 +636,16 @@
     "texture": "textures/error_gun.png",
     "model": "models/error_gun.bbmodel",
     "animations": "models/error_gun_animations.json"
+  },
+  {
+    "skin_id": "rgqkazzdip",
+    "name": "Event Horizon",
+    "description": "A tame black hole in a cage. It pulls in everything around it, and it is watching you.",
+    "framerate": 0,
+    "tintable": false,
+    "texture": "textures/rgqkazzdip.png",
+    "model": "models/rgqkazzdip.bbmodel",
+    "animations": "models/rgqkazzdip_animations.json"
   },
   {
     "skin_id": "portalgun64x64",
@@ -1148,6 +1168,16 @@
     "texture": "textures/swirl_anim_anim.png"
   },
   {
+    "skin_id": "5e4eut3t4k",
+    "name": "Neon Breach",
+    "description": "A cyberpunk railgun with a hologram, a live screen and far too much neon.",
+    "framerate": 0,
+    "tintable": false,
+    "texture": "textures/5e4eut3t4k.png",
+    "model": "models/5e4eut3t4k.bbmodel",
+    "animations": "models/5e4eut3t4k_animations.json"
+  },
+  {
     "skin_id": "neongun",
     "name": "Neon Gun",
     "description": "A good custom model to recolor",
@@ -1208,6 +1238,16 @@
     "texture": "textures/portalgun_orizis.png",
     "model": "models/portalgun_orizis.bbmodel",
     "animations": "models/portalgun_orizis_animations.json"
+  },
+  {
+    "skin_id": "9bghw686cm",
+    "name": "Orrery",
+    "description": "A pocket solar system with a galaxy on the back. The planets keep their own time.",
+    "framerate": 0,
+    "tintable": false,
+    "texture": "textures/9bghw686cm.png",
+    "model": "models/9bghw686cm.bbmodel",
+    "animations": "models/9bghw686cm_animations.json"
   },
   {
     "skin_id": "splattergun",
@@ -2042,6 +2082,16 @@
     "texture": "textures/tuneler_gun.png"
   },
   {
+    "skin_id": "ddcemo4qjd",
+    "name": "tunnelergun animated",
+    "description": "animated it for ya!",
+    "framerate": 0,
+    "tintable": false,
+    "texture": "textures/ddcemo4qjd.png",
+    "model": "models/ddcemo4qjd.bbmodel",
+    "animations": "models/ddcemo4qjd_animations.json"
+  },
+  {
     "skin_id": "turret",
     "name": "Turret",
     "description": "There you are...",
@@ -2090,6 +2140,16 @@
     "framerate": 0,
     "tintable": false,
     "texture": "textures/potatogun.png"
+  },
+  {
+    "skin_id": "26ptsp4p77",
+    "name": "Voidgate",
+    "description": "the end portal as a gun ig",
+    "framerate": 0,
+    "tintable": false,
+    "texture": "textures/26ptsp4p77.png",
+    "model": "models/26ptsp4p77.bbmodel",
+    "animations": "models/26ptsp4p77_animations.json"
   },
   {
     "skin_id": "portal_gun",
