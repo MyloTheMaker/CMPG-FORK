@@ -1,87 +1,5 @@
 [
   {
-    "skin_id": "portalgun_prototype",
-    "name": "blue-purple portal gun prototype",
-    "description": "One of the prototypes of the portal gun,",
-    "framerate": 0,
-    "tintable": false,
-    "texture": "textures/portalgun_prototype.png"
-  },
-  {
-    "skin_id": "nullasillysvintage",
-    "name": "Decayed Portal Device",
-    "description": "\"A Decayed Handheld Portal Device...Looks Old\"",
-    "framerate": 0,
-    "tintable": false,
-    "texture": "textures/nullasillysvintage.png"
-  },
-  {
-    "skin_id": "frame",
-    "name": "Frame gun",
-    "description": "bro's naked lol",
-    "framerate": 0,
-    "tintable": false,
-    "texture": "textures/frame.png"
-  },
-  {
-    "skin_id": "fazbear",
-    "name": "Freddy Fazbear Portal-gun",
-    "description": "Personalized to ressemble Freddy.",
-    "framerate": 0,
-    "tintable": false,
-    "texture": "textures/fazbear.png"
-  },
-  {
-    "skin_id": "glass",
-    "name": "Glass gun",
-    "description": "you can now see stuff happening inside your portal gun",
-    "framerate": 0,
-    "tintable": false,
-    "texture": "textures/glass.png"
-  },
-  {
-    "skin_id": "kris",
-    "name": "Kris Gun",
-    "description": "A Hero's Quantum Tunneling device",
-    "framerate": 0,
-    "tintable": false,
-    "texture": "textures/kris.png"
-  },
-  {
-    "skin_id": "pridegun",
-    "name": "Pride PortalGun",
-    "description": "Pride!",
-    "framerate": 0,
-    "tintable": false,
-    "texture": "textures/pridegun.png"
-  },
-  {
-    "skin_id": "rick_portal_gun",
-    "name": "The Sanchez Special",
-    "description": "C-come on M-mMorty!\nWe- gotta inVade PortaLmod!\n",
-    "framerate": 0,
-    "tintable": false,
-    "texture": "textures/rick_portal_gun.png",
-    "model": "models/rick_portal_gun.bbmodel",
-    "animations": "models/rick_portal_gun_animations.json"
-  },
-  {
-    "skin_id": "vintage",
-    "name": "Vintage gun",
-    "description": "Mr.Johnson's favourite, he likes yellow a lot",
-    "framerate": 0,
-    "tintable": false,
-    "texture": "textures/vintage.png"
-  },
-  {
-    "skin_id": "potatogun",
-    "name": "Vintage Portal Gun",
-    "description": "Heh, This looks pretty old",
-    "framerate": 0,
-    "tintable": false,
-    "texture": "textures/potatogun.png"
-  },
-  {
     "skin_id": "portalgun_mel",
     "name": "'70s Portal Device",
     "description": "Once a beautiful display, now an ugly reminder of times past.",
@@ -332,6 +250,14 @@
     "texture": "textures/blue_portal_s_gun.png"
   },
   {
+    "skin_id": "portalgun_prototype",
+    "name": "blue-purple portal gun prototype",
+    "description": "One of the prototypes of the portal gun,",
+    "framerate": 0,
+    "tintable": false,
+    "texture": "textures/portalgun_prototype.png"
+  },
+  {
     "skin_id": "bluer",
     "name": "Bluer Gun",
     "description": "The Sequel To The 25% Redder Portalgun.",
@@ -478,20 +404,20 @@
     "texture": "textures/colorful_1_anim.png"
   },
   {
-    "skin_id": "companiongun",
-    "name": "Companion gun",
-    "description": "",
-    "framerate": 0,
-    "tintable": false,
-    "texture": "textures/companiongun.png"
-  },
-  {
     "skin_id": "companion",
     "name": "Companion gun",
     "description": "a portal gun that never lets you down\n",
     "framerate": 0,
     "tintable": false,
     "texture": "textures/companion.png"
+  },
+  {
+    "skin_id": "companiongun",
+    "name": "Companion gun",
+    "description": "",
+    "framerate": 0,
+    "tintable": false,
+    "texture": "textures/companiongun.png"
   },
   {
     "skin_id": "portalgun_br",
@@ -586,6 +512,14 @@
     "framerate": 0,
     "tintable": false,
     "texture": "textures/elly_portal_gun.png"
+  },
+  {
+    "skin_id": "nullasillysvintage",
+    "name": "Decayed Portal Device",
+    "description": "\"A Decayed Handheld Portal Device...Looks Old\"",
+    "framerate": 0,
+    "tintable": false,
+    "texture": "textures/nullasillysvintage.png"
   },
   {
     "skin_id": "deceitful",
@@ -700,20 +634,20 @@
     "texture": "textures/filter_theme_portalgun.png"
   },
   {
-    "skin_id": "fixed_portalgun",
-    "name": "FIXED Very Basic Portal Gun",
-    "description": "A fixed version",
-    "framerate": 0,
-    "tintable": false,
-    "texture": "textures/fixed_portalgun.png"
-  },
-  {
     "skin_id": "fixed_basic_portalgun",
     "name": "FIXED Very Basic Portal Gun",
     "description": "A fixed version of the skin basic portalgun",
     "framerate": 0,
     "tintable": false,
     "texture": "textures/fixed_basic_portalgun.png"
+  },
+  {
+    "skin_id": "fixed_portalgun",
+    "name": "FIXED Very Basic Portal Gun",
+    "description": "A fixed version",
+    "framerate": 0,
+    "tintable": false,
+    "texture": "textures/fixed_portalgun.png"
   },
   {
     "skin_id": "fleshy_portal_gun",
@@ -740,12 +674,36 @@
     "texture": "textures/forest_cake.png"
   },
   {
+    "skin_id": "frame",
+    "name": "Frame gun",
+    "description": "bro's naked lol",
+    "framerate": 0,
+    "tintable": false,
+    "texture": "textures/frame.png"
+  },
+  {
+    "skin_id": "fazbear",
+    "name": "Freddy Fazbear Portal-gun",
+    "description": "Personalized to ressemble Freddy.",
+    "framerate": 0,
+    "tintable": false,
+    "texture": "textures/fazbear.png"
+  },
+  {
     "skin_id": "portalgun_frozen",
     "name": "Frozen gun",
     "description": "A frozen portal gun (not to confuse with the film \"Frozen\")",
     "framerate": 0,
     "tintable": false,
     "texture": "textures/portalgun_frozen.png"
+  },
+  {
+    "skin_id": "glass",
+    "name": "Glass gun",
+    "description": "you can now see stuff happening inside your portal gun",
+    "framerate": 0,
+    "tintable": false,
+    "texture": "textures/glass.png"
   },
   {
     "skin_id": "glossed",
@@ -958,6 +916,14 @@
     "framerate": 0,
     "tintable": false,
     "texture": "textures/klek.png"
+  },
+  {
+    "skin_id": "kris",
+    "name": "Kris Gun",
+    "description": "A Hero's Quantum Tunneling device",
+    "framerate": 0,
+    "tintable": false,
+    "texture": "textures/kris.png"
   },
   {
     "skin_id": "legacy",
@@ -1466,6 +1432,14 @@
     "texture": "textures/pride_flag_static.png"
   },
   {
+    "skin_id": "pridegun",
+    "name": "Pride PortalGun",
+    "description": "Pride!",
+    "framerate": 0,
+    "tintable": false,
+    "texture": "textures/pridegun.png"
+  },
+  {
     "skin_id": "prprprprprpprprr",
     "name": "ProCore",
     "description": "POV: Noob Vs Pro Vs Hacker",
@@ -1614,16 +1588,6 @@
     "animations": "models/reloadedgun_animations.json"
   },
   {
-    "skin_id": "repainted_portalgun_fix",
-    "name": "Repainted Modified Portal Gun",
-    "description": "Fixed model of this gun\nBy Ser",
-    "framerate": 0,
-    "tintable": false,
-    "texture": "textures/repainted_portalgun_fix.png",
-    "model": "models/repainted_portalgun_fix.bbmodel",
-    "animations": "models/repainted_portalgun_fix_animations.json"
-  },
-  {
     "skin_id": "repainted_portalgun",
     "name": "Repainted Modified Portal Gun",
     "description": "Retextured + Remodeled Portal Gun\nBy Ser",
@@ -1632,6 +1596,16 @@
     "texture": "textures/repainted_portalgun.png",
     "model": "models/repainted_portalgun.bbmodel",
     "animations": "models/repainted_portalgun_animations.json"
+  },
+  {
+    "skin_id": "repainted_portalgun_fix",
+    "name": "Repainted Modified Portal Gun",
+    "description": "Fixed model of this gun\nBy Ser",
+    "framerate": 0,
+    "tintable": false,
+    "texture": "textures/repainted_portalgun_fix.png",
+    "model": "models/repainted_portalgun_fix.bbmodel",
+    "animations": "models/repainted_portalgun_fix_animations.json"
   },
   {
     "skin_id": "rtd_gun_1_0",
@@ -1940,6 +1914,16 @@
     "texture": "textures/pyromaniac.png"
   },
   {
+    "skin_id": "rick_portal_gun",
+    "name": "The Sanchez Special",
+    "description": "C-come on M-mMorty!\nWe- gotta inVade PortaLmod!\n",
+    "framerate": 0,
+    "tintable": false,
+    "texture": "textures/rick_portal_gun.png",
+    "model": "models/rick_portal_gun.bbmodel",
+    "animations": "models/rick_portal_gun_animations.json"
+  },
+  {
     "skin_id": "white",
     "name": "The Tintable one - maybejahmess",
     "description": "Designed to be tintable",
@@ -2050,6 +2034,22 @@
     "framerate": 0,
     "tintable": false,
     "texture": "textures/v1_portalgun.png"
+  },
+  {
+    "skin_id": "vintage",
+    "name": "Vintage gun",
+    "description": "Mr.Johnson's favourite, he likes yellow a lot",
+    "framerate": 0,
+    "tintable": false,
+    "texture": "textures/vintage.png"
+  },
+  {
+    "skin_id": "potatogun",
+    "name": "Vintage Portal Gun",
+    "description": "Heh, This looks pretty old",
+    "framerate": 0,
+    "tintable": false,
+    "texture": "textures/potatogun.png"
   },
   {
     "skin_id": "portal_gun",
