@@ -100,6 +100,16 @@
     "animations": "models/portalgun_mel_animations.json"
   },
   {
+    "skin_id": "innovations_animations",
+    "name": "Animated Innovations Gun",
+    "description": "",
+    "framerate": 0,
+    "tintable": false,
+    "texture": "textures/innovations_animations.png",
+    "model": "models/innovations_animations.bbmodel",
+    "animations": "models/innovations_animations_animations.json"
+  },
+  {
     "skin_id": "seasonal",
     "name": "Animated Seasonal",
     "description": "Spring, Summer, Fall!",
