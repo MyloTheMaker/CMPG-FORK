@@ -2056,6 +2056,26 @@
     "texture": "textures/simpleportalgun.png"
   },
   {
+    "skin_id": "je484bftl5",
+    "name": "Singularity",
+    "description": "A clean white portal gun covered in moving panels. Please do not ask what they are holding in.",
+    "framerate": 0,
+    "tintable": false,
+    "texture": "textures/je484bftl5.png",
+    "model": "models/je484bftl5.bbmodel",
+    "animations": "models/je484bftl5_animations.json"
+  },
+  {
+    "skin_id": "d63hnubwdk",
+    "name": "Singularity, Uncontained",
+    "description": "The cage failed. What is left of the shell is in orbit.",
+    "framerate": 0,
+    "tintable": false,
+    "texture": "textures/d63hnubwdk.png",
+    "model": "models/d63hnubwdk.bbmodel",
+    "animations": "models/d63hnubwdk_animations.json"
+  },
+  {
     "skin_id": "barebones",
     "name": "Smooth Gun",
     "description": "Tired of looking at your too detailed gun? Use with barebones!",
