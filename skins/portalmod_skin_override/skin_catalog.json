@@ -1,0 +1,2120 @@
+[
+  {
+    "skin_id": "portalgun_prototype",
+    "name": "blue-purple portal gun prototype",
+    "description": "One of the prototypes of the portal gun,",
+    "framerate": 0,
+    "tintable": false,
+    "texture": "textures/portalgun_prototype.png"
+  },
+  {
+    "skin_id": "nullasillysvintage",
+    "name": "Decayed Portal Device",
+    "description": "\"A Decayed Handheld Portal Device...Looks Old\"",
+    "framerate": 0,
+    "tintable": false,
+    "texture": "textures/nullasillysvintage.png"
+  },
+  {
+    "skin_id": "frame",
+    "name": "Frame gun",
+    "description": "bro's naked lol",
+    "framerate": 0,
+    "tintable": false,
+    "texture": "textures/frame.png"
+  },
+  {
+    "skin_id": "fazbear",
+    "name": "Freddy Fazbear Portal-gun",
+    "description": "Personalized to ressemble Freddy.",
+    "framerate": 0,
+    "tintable": false,
+    "texture": "textures/fazbear.png"
+  },
+  {
+    "skin_id": "glass",
+    "name": "Glass gun",
+    "description": "you can now see stuff happening inside your portal gun",
+    "framerate": 0,
+    "tintable": false,
+    "texture": "textures/glass.png"
+  },
+  {
+    "skin_id": "kris",
+    "name": "Kris Gun",
+    "description": "A Hero's Quantum Tunneling device",
+    "framerate": 0,
+    "tintable": false,
+    "texture": "textures/kris.png"
+  },
+  {
+    "skin_id": "pridegun",
+    "name": "Pride PortalGun",
+    "description": "Pride!",
+    "framerate": 0,
+    "tintable": false,
+    "texture": "textures/pridegun.png"
+  },
+  {
+    "skin_id": "rick_portal_gun",
+    "name": "The Sanchez Special",
+    "description": "C-come on M-mMorty!\nWe- gotta inVade PortaLmod!\n",
+    "framerate": 0,
+    "tintable": false,
+    "texture": "textures/rick_portal_gun.png",
+    "model": "models/rick_portal_gun.bbmodel",
+    "animations": "models/rick_portal_gun_animations.json"
+  },
+  {
+    "skin_id": "vintage",
+    "name": "Vintage gun",
+    "description": "Mr.Johnson's favourite, he likes yellow a lot",
+    "framerate": 0,
+    "tintable": false,
+    "texture": "textures/vintage.png"
+  },
+  {
+    "skin_id": "potatogun",
+    "name": "Vintage Portal Gun",
+    "description": "Heh, This looks pretty old",
+    "framerate": 0,
+    "tintable": false,
+    "texture": "textures/potatogun.png"
+  },
+  {
+    "skin_id": "portalgun_mel",
+    "name": "'70s Portal Device",
+    "description": "Once a beautiful display, now an ugly reminder of times past.",
+    "framerate": 0,
+    "tintable": false,
+    "texture": "textures/portalgun_mel.png",
+    "model": "models/portalgun_mel.bbmodel",
+    "animations": "models/portalgun_mel_animations.json"
+  },
+  {
+    "skin_id": "itscatyt",
+    "name": "3d portal gun   my made",
+    "description": "",
+    "framerate": 0,
+    "tintable": false,
+    "texture": "textures/itscatyt.png",
+    "model": "models/itscatyt.bbmodel",
+    "animations": "models/itscatyt_animations.json"
+  },
+  {
+    "skin_id": "3d3d3d3d3d",
+    "name": "3d3d3d3d model",
+    "description": "",
+    "framerate": 0,
+    "tintable": false,
+    "texture": "textures/3d3d3d3d3d.png",
+    "model": "models/3d3d3d3d3d.bbmodel",
+    "animations": "models/3d3d3d3d3d_animations.json"
+  },
+  {
+    "skin_id": "1970",
+    "name": "70's Portal Device",
+    "description": "The standard issue Portal Device used in 1970s' Aperture!",
+    "framerate": 0,
+    "tintable": false,
+    "texture": "textures/1970.png"
+  },
+  {
+    "skin_id": "basicgun",
+    "name": "A basic Portalgun",
+    "description": "From a alternate dimension",
+    "framerate": 0,
+    "tintable": false,
+    "texture": "textures/basicgun.png",
+    "model": "models/basicgun.bbmodel",
+    "animations": "models/basicgun_animations.json"
+  },
+  {
+    "skin_id": "podzol",
+    "name": "a real podzol gun - by Srzetha",
+    "description": "I love it!",
+    "framerate": 0,
+    "tintable": false,
+    "texture": "textures/podzol.png"
+  },
+  {
+    "skin_id": "actualinvizgun",
+    "name": "Actual Inviz Gun",
+    "description": "It's still here... somewhere...",
+    "framerate": 0,
+    "tintable": false,
+    "texture": "textures/actualinvizgun.png"
+  },
+  {
+    "skin_id": "actualinvizgun2",
+    "name": "Actual Inviz Gun 2",
+    "description": "I see... no, I don't see.",
+    "framerate": 0,
+    "tintable": false,
+    "texture": "textures/actualinvizgun2.png"
+  },
+  {
+    "skin_id": "newglooby",
+    "name": "Adhesion Covered",
+    "description": "It's groovy, and a bit glooby!",
+    "framerate": 0,
+    "tintable": false,
+    "texture": "textures/newglooby.png"
+  },
+  {
+    "skin_id": "americangun",
+    "name": "American Gun",
+    "description": "AMERICA!! FUCK YEAH",
+    "framerate": 0,
+    "tintable": false,
+    "texture": "textures/americangun.png",
+    "model": "models/americangun.bbmodel",
+    "animations": "models/americangun_animations.json"
+  },
+  {
+    "skin_id": "ancient_png",
+    "name": "Ancient '70s Portal Device",
+    "description": "The fact this thing doesn't fall apart is very strange.",
+    "framerate": 0,
+    "tintable": false,
+    "texture": "textures/ancient_png.png",
+    "model": "models/portalgun_mel.bbmodel",
+    "animations": "models/portalgun_mel_animations.json"
+  },
+  {
+    "skin_id": "seasonal",
+    "name": "Animated Seasonal",
+    "description": "Spring, Summer, Fall!",
+    "framerate": 3,
+    "tintable": false,
+    "texture": "textures/seasonal_anim.png"
+  },
+  {
+    "skin_id": "tealanimated",
+    "name": "Animated Teal Gun",
+    "description": "it's like teal (wow)",
+    "framerate": 4,
+    "tintable": false,
+    "texture": "textures/tealanimated_anim.png"
+  },
+  {
+    "skin_id": "code_recolor",
+    "name": "Animated Tintable Code Gun",
+    "description": "The Matrix on Meth",
+    "framerate": 3,
+    "tintable": true,
+    "texture": "textures/code_recolor_anim.png"
+  },
+  {
+    "skin_id": "sprite_sheet",
+    "name": "AnimationTest",
+    "description": "Animation?",
+    "framerate": 5,
+    "tintable": false,
+    "texture": "textures/sprite_sheet_anim.png"
+  },
+  {
+    "skin_id": "aperture_aftermath",
+    "name": "Aperture Aftermath Portal gun",
+    "description": "From the Maps Aperture:Aftermath",
+    "framerate": 0,
+    "tintable": false,
+    "texture": "textures/aperture_aftermath.png"
+  },
+  {
+    "skin_id": "aperture_deep_storage_gun",
+    "name": "aperture deep storage gun",
+    "description": "a old prototype of the portal gun made for a map im making",
+    "framerate": 0,
+    "tintable": false,
+    "texture": "textures/aperture_deep_storage_gun.png"
+  },
+  {
+    "skin_id": "portal_claw",
+    "name": "Aperture Science Quantum Claw ",
+    "description": "the quantum claw, probably not gonna be the final design of it.",
+    "framerate": 0,
+    "tintable": false,
+    "texture": "textures/portal_claw.png"
+  },
+  {
+    "skin_id": "brokengun",
+    "name": "Arbored gun",
+    "description": "I hope this gun dont destroy",
+    "framerate": 0,
+    "tintable": false,
+    "texture": "textures/brokengun.png"
+  },
+  {
+    "skin_id": "aspqtd",
+    "name": "ASPQTD",
+    "description": "Dunno ",
+    "framerate": 0,
+    "tintable": false,
+    "texture": "textures/aspqtd.png",
+    "model": "models/aspqtd.bbmodel",
+    "animations": "models/aspqtd_animations.json"
+  },
+  {
+    "skin_id": "assault_rifle",
+    "name": "Assault Rifle",
+    "description": "Glados? More like deados, cuz you're dead",
+    "framerate": 0,
+    "tintable": false,
+    "texture": "textures/assault_rifle.png",
+    "model": "models/assault_rifle.bbmodel",
+    "animations": "models/assault_rifle_animations.json"
+  },
+  {
+    "skin_id": "aurora",
+    "name": "Aurora Borealis",
+    "description": "At this time of day? ",
+    "framerate": 3,
+    "tintable": false,
+    "texture": "textures/aurora_anim.png"
+  },
+  {
+    "skin_id": "1001145046",
+    "name": "Avas ribbon Portal gun ",
+    "description": "A custom portal gun I've made (it doesn't actually have the mode",
+    "framerate": 0,
+    "tintable": false,
+    "texture": "textures/1001145046.png"
+  },
+  {
+    "skin_id": "azure",
+    "name": "Azure's Portal gun",
+    "description": "Not the entire part, white and purple portals, purple lines need",
+    "framerate": 0,
+    "tintable": false,
+    "texture": "textures/azure.png"
+  },
+  {
+    "skin_id": "bazooka",
+    "name": "Bazooka",
+    "description": "Who needs rocket turrets?",
+    "framerate": 0,
+    "tintable": false,
+    "texture": "textures/bazooka.png",
+    "model": "models/bazooka.bbmodel",
+    "animations": "models/bazooka_animations.json"
+  },
+  {
+    "skin_id": "bi_gun_2",
+    "name": "Bi Colored Portal-gun",
+    "description": "Bisexual flag colored portal device.",
+    "framerate": 0,
+    "tintable": false,
+    "texture": "textures/bi_gun_2.png"
+  },
+  {
+    "skin_id": "bi_gun",
+    "name": "Bi Portal Gun",
+    "description": "BI PORTAL GUN YIPPEE - By GrenTheProto",
+    "framerate": 0,
+    "tintable": false,
+    "texture": "textures/bi_gun.png"
+  },
+  {
+    "skin_id": "pgun_blue_orange",
+    "name": "Blue And Orange Portal Gun",
+    "description": "A blue and orange portal gun.",
+    "framerate": 0,
+    "tintable": false,
+    "texture": "textures/pgun_blue_orange.png"
+  },
+  {
+    "skin_id": "blue_portal_s_gun",
+    "name": "Blue Portal's portal gun",
+    "description": "Blue portal's Portal gun",
+    "framerate": 0,
+    "tintable": false,
+    "texture": "textures/blue_portal_s_gun.png"
+  },
+  {
+    "skin_id": "bluer",
+    "name": "Bluer Gun",
+    "description": "The Sequel To The 25% Redder Portalgun.",
+    "framerate": 0,
+    "tintable": false,
+    "texture": "textures/bluer.png"
+  },
+  {
+    "skin_id": "boyversion",
+    "name": "Boy Version",
+    "description": "This is a portal gun if he was for the Boys!\n[ THIS IS A JOKE ]",
+    "framerate": 0,
+    "tintable": false,
+    "texture": "textures/boyversion.png"
+  },
+  {
+    "skin_id": "breakedtexture",
+    "name": "Broken arbored gun",
+    "description": "This a broken portal gun",
+    "framerate": 0,
+    "tintable": false,
+    "texture": "textures/breakedtexture.png"
+  },
+  {
+    "skin_id": "broken_portal_gun",
+    "name": "Broken Portal Gun",
+    "description": "I hope it doesn't create a black hole...",
+    "framerate": 0,
+    "tintable": false,
+    "texture": "textures/broken_portal_gun.png"
+  },
+  {
+    "skin_id": "cake",
+    "name": "Cake - by kitykil1",
+    "description": "True birthday skin!",
+    "framerate": 0,
+    "tintable": false,
+    "texture": "textures/cake.png"
+  },
+  {
+    "skin_id": "candy_blossom_gun",
+    "name": "Candy Blossom Gun",
+    "description": "It was growned on a candy blossom tree, someone almost sold it.",
+    "framerate": 0,
+    "tintable": false,
+    "texture": "textures/candy_blossom_gun.png"
+  },
+  {
+    "skin_id": "candy_gun",
+    "name": "Candy Gun",
+    "description": "My old one was not Accepted I think?",
+    "framerate": 0,
+    "tintable": false,
+    "texture": "textures/candy_gun.png"
+  },
+  {
+    "skin_id": "catgun",
+    "name": "Cat Gun",
+    "description": "Made by LeVraiRayan",
+    "framerate": 0,
+    "tintable": false,
+    "texture": "textures/catgun.png",
+    "model": "models/catgun.bbmodel",
+    "animations": "models/catgun_animations.json"
+  },
+  {
+    "skin_id": "chargedcreeper",
+    "name": "Charged Creeper ",
+    "description": "UNLIMITED POWERRRRR",
+    "framerate": 3,
+    "tintable": false,
+    "texture": "textures/chargedcreeper_anim.png"
+  },
+  {
+    "skin_id": "chrome",
+    "name": "Chrome Gun",
+    "description": "a portal gun made out of chromium\nshiny",
+    "framerate": 0,
+    "tintable": false,
+    "texture": "textures/chrome.png"
+  },
+  {
+    "skin_id": "christmas",
+    "name": "Claus",
+    "description": "Ho, Ho, Ho,merry christmas everybody!",
+    "framerate": 0,
+    "tintable": false,
+    "texture": "textures/christmas.png"
+  },
+  {
+    "skin_id": "codegun",
+    "name": "Code Gun",
+    "description": "Ever watched the matrix?",
+    "framerate": 0,
+    "tintable": false,
+    "texture": "textures/codegun.png"
+  },
+  {
+    "skin_id": "code_animated",
+    "name": "Code Gun Animated",
+    "description": "The Matrix, on crack",
+    "framerate": 3,
+    "tintable": false,
+    "texture": "textures/code_animated_anim.png"
+  },
+  {
+    "skin_id": "default_64x",
+    "name": "Cold Tech Portal Gun",
+    "description": "A miniature Black Hole contained within Solid Light.",
+    "framerate": 0,
+    "tintable": false,
+    "texture": "textures/default_64x.png"
+  },
+  {
+    "skin_id": "colorful",
+    "name": "Colorful",
+    "description": "Cycles through the colors",
+    "framerate": 3,
+    "tintable": false,
+    "texture": "textures/colorful_anim.png"
+  },
+  {
+    "skin_id": "colorfulgun",
+    "name": "Colorful Gun",
+    "description": "WOW! So colorful! (this is not a pride flag)",
+    "framerate": 0,
+    "tintable": false,
+    "texture": "textures/colorfulgun.png"
+  },
+  {
+    "skin_id": "colorful_2",
+    "name": "Colorful on Crack",
+    "description": "32x3200 baby",
+    "framerate": 2,
+    "tintable": false,
+    "texture": "textures/colorful_2_anim.png"
+  },
+  {
+    "skin_id": "colorful_1",
+    "name": "Colorful Seamless",
+    "description": "A better version of the other colorful one",
+    "framerate": 4,
+    "tintable": false,
+    "texture": "textures/colorful_1_anim.png"
+  },
+  {
+    "skin_id": "companiongun",
+    "name": "Companion gun",
+    "description": "",
+    "framerate": 0,
+    "tintable": false,
+    "texture": "textures/companiongun.png"
+  },
+  {
+    "skin_id": "companion",
+    "name": "Companion gun",
+    "description": "a portal gun that never lets you down\n",
+    "framerate": 0,
+    "tintable": false,
+    "texture": "textures/companion.png"
+  },
+  {
+    "skin_id": "portalgun_br",
+    "name": "Complex portal gun",
+    "description": "inspired by the backrooms",
+    "framerate": 0,
+    "tintable": false,
+    "texture": "textures/portalgun_br.png",
+    "model": "models/portalgun_br.bbmodel",
+    "animations": "models/portalgun_br_animations.json"
+  },
+  {
+    "skin_id": "conscious",
+    "name": "Conscious",
+    "description": "\"Is this thing Still Alive?\"",
+    "framerate": 8,
+    "tintable": false,
+    "texture": "textures/conscious_anim.png"
+  },
+  {
+    "skin_id": "cool_red",
+    "name": "cool red",
+    "description": "just some recolor of portal gun",
+    "framerate": 0,
+    "tintable": false,
+    "texture": "textures/cool_red.png"
+  },
+  {
+    "skin_id": "coppergun",
+    "name": "Copper gun",
+    "description": "99,999999% copper",
+    "framerate": 0,
+    "tintable": false,
+    "texture": "textures/coppergun.png"
+  },
+  {
+    "skin_id": "crash",
+    "name": "Crash test gun",
+    "description": "a throwaway portal gun prototype",
+    "framerate": 0,
+    "tintable": false,
+    "texture": "textures/crash.png"
+  },
+  {
+    "skin_id": "creategun",
+    "name": "Create Gun",
+    "description": "Does not spin (sadly)",
+    "framerate": 0,
+    "tintable": false,
+    "texture": "textures/creategun.png",
+    "model": "models/creategun.bbmodel",
+    "animations": "models/creategun_animations.json"
+  },
+  {
+    "skin_id": "creeper",
+    "name": "creeper",
+    "description": "aw man",
+    "framerate": 0,
+    "tintable": false,
+    "texture": "textures/creeper.png"
+  },
+  {
+    "skin_id": "creeper_gun",
+    "name": "creepun ",
+    "description": "awwwwwwww man",
+    "framerate": 0,
+    "tintable": true,
+    "texture": "textures/creeper_gun.png"
+  },
+  {
+    "skin_id": "cyan_portalgun",
+    "name": "Cyan Prototype Portal Gun",
+    "description": "Another cool Portal gun I made for a map.",
+    "framerate": 0,
+    "tintable": false,
+    "texture": "textures/cyan_portalgun.png"
+  },
+  {
+    "skin_id": "drxbpgunlmao",
+    "name": "Darealxbox Portal Gun",
+    "description": "HELP, I'VE BEEN TURNED INTO A USEFUL TOOL",
+    "framerate": 0,
+    "tintable": false,
+    "texture": "textures/drxbpgunlmao.png",
+    "model": "models/drxbpgunlmao.bbmodel",
+    "animations": "models/drxbpgunlmao_animations.json"
+  },
+  {
+    "skin_id": "elly_portal_gun",
+    "name": "Dark 'n Purple",
+    "description": "This is my Portal 2 Portal gun, I just wanted it in the game lol",
+    "framerate": 0,
+    "tintable": false,
+    "texture": "textures/elly_portal_gun.png"
+  },
+  {
+    "skin_id": "deceitful",
+    "name": "Deceitfulized Corrupted Gun",
+    "description": "Shadow Milk Cookie has decided to corrupt the gun lol.",
+    "framerate": 0,
+    "tintable": false,
+    "texture": "textures/deceitful.png"
+  },
+  {
+    "skin_id": "default",
+    "name": "Default Portal Gun",
+    "description": "Just the base bland portalgun! an example of\nuploading with fancy descriptions",
+    "framerate": 0,
+    "tintable": false,
+    "texture": "textures/default.png"
+  },
+  {
+    "skin_id": "desolation_skin",
+    "name": "Desolation Portal Gun",
+    "description": "um. . . yeah",
+    "framerate": 0,
+    "tintable": false,
+    "texture": "textures/desolation_skin.png"
+  },
+  {
+    "skin_id": "portal_revolution_gun_destroyed",
+    "name": "Destroyed Portal Revolution gun",
+    "description": "\"Wow, what a wreck.\" ~Stirling",
+    "framerate": 0,
+    "tintable": false,
+    "texture": "textures/portal_revolution_gun_destroyed.png"
+  },
+  {
+    "skin_id": "dichromatic",
+    "name": "Dichromatic",
+    "description": "Toned down colors",
+    "framerate": 0,
+    "tintable": false,
+    "texture": "textures/dichromatic.png"
+  },
+  {
+    "skin_id": "tunnelergun_br",
+    "name": "EI Portable Tunneling Device",
+    "description": "GM! I'm Axle ;> (Inspired by Roblox experience \"Tunneler\")",
+    "framerate": 0,
+    "tintable": false,
+    "texture": "textures/tunnelergun_br.png",
+    "model": "models/tunnelergun_br.bbmodel",
+    "animations": "models/tunnelergun_br_animations.json"
+  },
+  {
+    "skin_id": "evacgunmono",
+    "name": "Emergency Evacuation Dirty gun",
+    "description": "The mono portal gun for the first chapters of the EE campaign",
+    "framerate": 0,
+    "tintable": false,
+    "texture": "textures/evacgunmono.png"
+  },
+  {
+    "skin_id": "engineered",
+    "name": "Engineered Dispenser",
+    "description": "Back in my day we used to use REDSTONE...",
+    "framerate": 0,
+    "tintable": false,
+    "texture": "textures/engineered.png",
+    "model": "models/pothole4.bbmodel",
+    "animations": "models/pothole4_animations.json"
+  },
+  {
+    "skin_id": "eroded",
+    "name": "Eroded Gun",
+    "description": "An attempt of the Ruined Gun from Revolution by BowieDotR",
+    "framerate": 0,
+    "tintable": false,
+    "texture": "textures/eroded.png"
+  },
+  {
+    "skin_id": "error_gun",
+    "name": "ERROR GUN",
+    "description": "ERROR 2011: PORTAL IN PORTAL ",
+    "framerate": 0,
+    "tintable": false,
+    "texture": "textures/error_gun.png",
+    "model": "models/error_gun.bbmodel",
+    "animations": "models/error_gun_animations.json"
+  },
+  {
+    "skin_id": "portalgun64x64",
+    "name": "Exposed Copper",
+    "description": "100% copper",
+    "framerate": 0,
+    "tintable": false,
+    "texture": "textures/portalgun64x64.png",
+    "model": "models/portalgun64x64.bbmodel",
+    "animations": "models/portalgun64x64_animations.json"
+  },
+  {
+    "skin_id": "filter_theme_portalgunfixed",
+    "name": "FILTER - Portal Gun Map-Theme",
+    "description": "A portal gun skin with the pallet and theme for \"FILTER\".",
+    "framerate": 0,
+    "tintable": false,
+    "texture": "textures/filter_theme_portalgunfixed.png"
+  },
+  {
+    "skin_id": "filter_theme_portalgun",
+    "name": "FILTER - Portal Gun Theme",
+    "description": "A map-themed portal gun skin, made in mind to use with \"FILTER\".",
+    "framerate": 0,
+    "tintable": false,
+    "texture": "textures/filter_theme_portalgun.png"
+  },
+  {
+    "skin_id": "fixed_portalgun",
+    "name": "FIXED Very Basic Portal Gun",
+    "description": "A fixed version",
+    "framerate": 0,
+    "tintable": false,
+    "texture": "textures/fixed_portalgun.png"
+  },
+  {
+    "skin_id": "fixed_basic_portalgun",
+    "name": "FIXED Very Basic Portal Gun",
+    "description": "A fixed version of the skin basic portalgun",
+    "framerate": 0,
+    "tintable": false,
+    "texture": "textures/fixed_basic_portalgun.png"
+  },
+  {
+    "skin_id": "fleshy_portal_gun",
+    "name": "Fleshy Portal Gun",
+    "description": "It it sentient, No you can not poke the eye.",
+    "framerate": 0,
+    "tintable": false,
+    "texture": "textures/fleshy_portal_gun.png"
+  },
+  {
+    "skin_id": "fools_gold",
+    "name": "Fool's Gold Gun",
+    "description": "Tt's like if you donated but you didn't",
+    "framerate": 0,
+    "tintable": false,
+    "texture": "textures/fools_gold.png"
+  },
+  {
+    "skin_id": "forest_cake",
+    "name": "Forest Cake - by kitykil1",
+    "description": "Cake Is a Lie!",
+    "framerate": 0,
+    "tintable": false,
+    "texture": "textures/forest_cake.png"
+  },
+  {
+    "skin_id": "portalgun_frozen",
+    "name": "Frozen gun",
+    "description": "A frozen portal gun (not to confuse with the film \"Frozen\")",
+    "framerate": 0,
+    "tintable": false,
+    "texture": "textures/portalgun_frozen.png"
+  },
+  {
+    "skin_id": "glossed",
+    "name": "Glossed Dispenser",
+    "description": "You're Glossed with it!",
+    "framerate": 0,
+    "tintable": false,
+    "texture": "textures/glossed.png",
+    "model": "models/pothole4.bbmodel",
+    "animations": "models/pothole4_animations.json"
+  },
+  {
+    "skin_id": "chrome_google",
+    "name": "Googee Chrome",
+    "description": "Googee Chrome, Search it up! (I don’t wanna get sued) 😄",
+    "framerate": 0,
+    "tintable": false,
+    "texture": "textures/chrome_google.png"
+  },
+  {
+    "skin_id": "gravitygun_portalgun",
+    "name": "gravity gun",
+    "description": "how much can it lift?????",
+    "framerate": 0,
+    "tintable": false,
+    "texture": "textures/gravitygun_portalgun.png"
+  },
+  {
+    "skin_id": "physcannon",
+    "name": "Gravity Gun",
+    "description": "The Zero Point Energy Field Manipulator",
+    "framerate": 0,
+    "tintable": false,
+    "texture": "textures/physcannon.png"
+  },
+  {
+    "skin_id": "grayscale",
+    "name": "Grayscale",
+    "description": "Who needs colors?",
+    "framerate": 0,
+    "tintable": false,
+    "texture": "textures/grayscale.png"
+  },
+  {
+    "skin_id": "green_portal_gun",
+    "name": "green portal gun",
+    "description": "a portal gun, which was scrapped because the Aperture Science team didn't like it",
+    "framerate": 0,
+    "tintable": false,
+    "texture": "textures/green_portal_gun.png"
+  },
+  {
+    "skin_id": "harry_spikes_3d",
+    "name": "Harry Spikes 3D",
+    "description": "Harry Spikes STRIKES AGAIN!\n\n...this time in 3D??",
+    "framerate": 0,
+    "tintable": false,
+    "texture": "textures/harry_spikes_3d.png",
+    "model": "models/harry_spikes_3d.bbmodel",
+    "animations": "models/harry_spikes_3d_animations.json"
+  },
+  {
+    "skin_id": "hd_hot_tech_gun",
+    "name": "HD Hot Tech Gun",
+    "description": "Whatever you do, never [Redacted] that will cause the gun to-",
+    "framerate": 0,
+    "tintable": false,
+    "texture": "textures/hd_hot_tech_gun.png"
+  },
+  {
+    "skin_id": "hdportalgun",
+    "name": "HD Portal Gun",
+    "description": "high resolution portal gun",
+    "framerate": 0,
+    "tintable": false,
+    "texture": "textures/hdportalgun.png"
+  },
+  {
+    "skin_id": "hdrevolution",
+    "name": "HD Revolution Portal Gun",
+    "description": "A New Era, Aperture Science Handheld Portal Device",
+    "framerate": 0,
+    "tintable": false,
+    "texture": "textures/hdrevolution.png"
+  },
+  {
+    "skin_id": "hddestroyedportal",
+    "name": "HDestroyed Portal Revolution Gun",
+    "description": "Don't Shake it",
+    "framerate": 0,
+    "tintable": false,
+    "texture": "textures/hddestroyedportal.png"
+  },
+  {
+    "skin_id": "heavy_rifle_1",
+    "name": "Heavy Rifle",
+    "description": "You're looking for a gun that makes holes!",
+    "framerate": 0,
+    "tintable": false,
+    "texture": "textures/heavy_rifle_1.png",
+    "model": "models/heavy_rifle_1.bbmodel",
+    "animations": "models/heavy_rifle_1_animations.json"
+  },
+  {
+    "skin_id": "homo_gun",
+    "name": "homogun",
+    "description": "hey this is my flag!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!",
+    "framerate": 0,
+    "tintable": true,
+    "texture": "textures/homo_gun.png"
+  },
+  {
+    "skin_id": "hp_portalgun",
+    "name": "HP Portal Gun",
+    "description": "i was bored and made this (i saw HP in the file name) portal gun",
+    "framerate": 0,
+    "tintable": false,
+    "texture": "textures/hp_portalgun.png"
+  },
+  {
+    "skin_id": "ichun_2d_pgv1",
+    "name": "iChun 2D portal gunV1",
+    "description": "iChun's classic 2D portal gun, (I had to fake the 2D)",
+    "framerate": 0,
+    "tintable": false,
+    "texture": "textures/ichun_2d_pgv1.png",
+    "model": "models/ichun_2d_pgv1.bbmodel",
+    "animations": "models/ichun_2d_pgv1_animations.json"
+  },
+  {
+    "skin_id": "inverted",
+    "name": "Inverted",
+    "description": "Portal gun with inverted textures",
+    "framerate": 0,
+    "tintable": false,
+    "texture": "textures/inverted.png"
+  },
+  {
+    "skin_id": "inverted_portalgun",
+    "name": "Inverted Brightness- maybejahmes",
+    "description": "This is only the \"Brightness\" Value Changed Proper Inverted soon",
+    "framerate": 0,
+    "tintable": false,
+    "texture": "textures/inverted_portalgun.png"
+  },
+  {
+    "skin_id": "inversion",
+    "name": "Inverted Portalgun",
+    "description": "Like The Original, But Inverted.",
+    "framerate": 0,
+    "tintable": false,
+    "texture": "textures/inversion.png"
+  },
+  {
+    "skin_id": "invertodispenser",
+    "name": "Inverto Dispenser",
+    "description": "All fuzzy wuzzy...",
+    "framerate": 0,
+    "tintable": false,
+    "texture": "textures/invertodispenser.png",
+    "model": "models/pothole4.bbmodel",
+    "animations": "models/pothole4_animations.json"
+  },
+  {
+    "skin_id": "invisible_portalgun",
+    "name": "Invisible Portalgun",
+    "description": "\"Where's the skin? I just see a checkerboard pattern...\"",
+    "framerate": 0,
+    "tintable": false,
+    "texture": "textures/invisible_portalgun.png"
+  },
+  {
+    "skin_id": "iron_png",
+    "name": "Iron '70s Portal Device",
+    "description": "Iron. Yep that's it.",
+    "framerate": 0,
+    "tintable": false,
+    "texture": "textures/iron_png.png",
+    "model": "models/portalgun_mel.bbmodel",
+    "animations": "models/portalgun_mel_animations.json"
+  },
+  {
+    "skin_id": "iron_framed_portal_gun",
+    "name": "Iron Framed Gun ",
+    "description": "Villagers Made this Gun.",
+    "framerate": 0,
+    "tintable": false,
+    "texture": "textures/iron_framed_portal_gun.png"
+  },
+  {
+    "skin_id": "yellow",
+    "name": "Jarate Gun",
+    "description": "JARATE!!!!",
+    "framerate": 0,
+    "tintable": false,
+    "texture": "textures/yellow.png"
+  },
+  {
+    "skin_id": "default_1",
+    "name": "kk",
+    "description": "",
+    "framerate": 0,
+    "tintable": false,
+    "texture": "textures/default_1.png"
+  },
+  {
+    "skin_id": "klek",
+    "name": "Klek Gun",
+    "description": "klek klek klek klek klek klek klek klek klek",
+    "framerate": 0,
+    "tintable": false,
+    "texture": "textures/klek.png"
+  },
+  {
+    "skin_id": "legacy",
+    "name": "legacy skin",
+    "description": "This is inspired by the 1.7.10 model, but since the model cannot",
+    "framerate": 0,
+    "tintable": false,
+    "texture": "textures/legacy.png"
+  },
+  {
+    "skin_id": "lemongun",
+    "name": "LemonGun",
+    "description": "Lemon gun",
+    "framerate": 0,
+    "tintable": false,
+    "texture": "textures/lemongun.png",
+    "model": "models/lemongun.bbmodel",
+    "animations": "models/lemongun_animations.json"
+  },
+  {
+    "skin_id": "lemonos",
+    "name": "LemonOS",
+    "description": "Aperture Props Contributor",
+    "framerate": 0,
+    "tintable": false,
+    "texture": "textures/lemonos.png"
+  },
+  {
+    "skin_id": "quantumtunneler_csr",
+    "name": "Lens-Flare Quantum Tunneler MKII",
+    "description": "Quark Inc's take on the HPD. This model uses stained glass.",
+    "framerate": 0,
+    "tintable": false,
+    "texture": "textures/quantumtunneler_csr.png",
+    "model": "models/quantumtunneler_csr.bbmodel",
+    "animations": "models/quantumtunneler_csr_animations.json"
+  },
+  {
+    "skin_id": "quantumtunneler_csa",
+    "name": "Lens-Flare Quantum Tunneler MKIV",
+    "description": "An upgraded model, now able to automatically change lens colors.",
+    "framerate": 0,
+    "tintable": false,
+    "texture": "textures/quantumtunneler_csa.png",
+    "model": "models/quantumtunneler_csa.bbmodel",
+    "animations": "models/quantumtunneler_csa_animations.json"
+  },
+  {
+    "skin_id": "lesb_gun",
+    "name": "lesbigun",
+    "description": "for the gals for the gals",
+    "framerate": 0,
+    "tintable": false,
+    "texture": "textures/lesb_gun.png"
+  },
+  {
+    "skin_id": "lgbtq_png",
+    "name": "LGBTQ '70s Portal Device",
+    "description": "Here at Aperture, we accept everyone! Even Terry!",
+    "framerate": 0,
+    "tintable": false,
+    "texture": "textures/lgbtq_png.png",
+    "model": "models/portalgun_mel.bbmodel",
+    "animations": "models/portalgun_mel_animations.json"
+  },
+  {
+    "skin_id": "light_blue",
+    "name": "Light Blue",
+    "description": "It's blue i think",
+    "framerate": 0,
+    "tintable": false,
+    "texture": "textures/light_blue.png"
+  },
+  {
+    "skin_id": "loadinggun",
+    "name": "Loading Gun",
+    "description": "LOADING...",
+    "framerate": 0,
+    "tintable": false,
+    "texture": "textures/loadinggun.png"
+  },
+  {
+    "skin_id": "loadinggunanimated",
+    "name": "Loading Gun Animated",
+    "description": "Loading Loading. Loading.. Loading...",
+    "framerate": 8,
+    "tintable": false,
+    "texture": "textures/loadinggunanimated_anim.png"
+  },
+  {
+    "skin_id": "lopunny_1",
+    "name": "lopunny",
+    "description": "a test of my block bench skills",
+    "framerate": 0,
+    "tintable": false,
+    "texture": "textures/lopunny_1.png",
+    "model": "models/lopunny_1.bbmodel",
+    "animations": "models/lopunny_1_animations.json"
+  },
+  {
+    "skin_id": "james",
+    "name": "maybejahmess gun",
+    "description": "its his head",
+    "framerate": 0,
+    "tintable": false,
+    "texture": "textures/james.png"
+  },
+  {
+    "skin_id": "melgun",
+    "name": "Mel Gun",
+    "description": "Look it's the gun from the thing!!",
+    "framerate": 0,
+    "tintable": false,
+    "texture": "textures/melgun.png",
+    "model": "models/melgun.bbmodel",
+    "animations": "models/melgun_animations.json"
+  },
+  {
+    "skin_id": "portalgun_melting",
+    "name": "Melting gun",
+    "description": "A melting portal gun. Frozen one's brother.",
+    "framerate": 0,
+    "tintable": false,
+    "texture": "textures/portalgun_melting.png"
+  },
+  {
+    "skin_id": "no_texture_png",
+    "name": "Missing '70s Portal Device",
+    "description": "Welp, SOMEONE forgot to install CSS >:(",
+    "framerate": 0,
+    "tintable": false,
+    "texture": "textures/no_texture_png.png",
+    "model": "models/portalgun_mel.bbmodel",
+    "animations": "models/portalgun_mel_animations.json"
+  },
+  {
+    "skin_id": "googoogaga",
+    "name": "Modern Device",
+    "description": "427-A Portals Gun",
+    "framerate": 0,
+    "tintable": false,
+    "texture": "textures/googoogaga.png"
+  },
+  {
+    "skin_id": "mossy_eroded",
+    "name": "Mossy Eroded",
+    "description": "a mossy variant of the Eroded Gun by BowieDotR",
+    "framerate": 0,
+    "tintable": false,
+    "texture": "textures/mossy_eroded.png"
+  },
+  {
+    "skin_id": "portalgun_mossy",
+    "name": "Mossy Portal Gun",
+    "description": "A Simple Moss Covered Portal Gun",
+    "framerate": 0,
+    "tintable": false,
+    "texture": "textures/portalgun_mossy.png"
+  },
+  {
+    "skin_id": "b4ac0ceb4_basicgun__1_",
+    "name": "my gun",
+    "description": "made to match my skin Potato151410",
+    "framerate": 0,
+    "tintable": false,
+    "texture": "textures/b4ac0ceb4_basicgun__1_.png",
+    "model": "models/b4ac0ceb4_basicgun__1_.bbmodel",
+    "animations": "models/b4ac0ceb4_basicgun__1__animations.json"
+  },
+  {
+    "skin_id": "pez_portal_gun",
+    "name": "my portal gun",
+    "description": "a portal gun based on my irl portal gun prop",
+    "framerate": 0,
+    "tintable": true,
+    "texture": "textures/pez_portal_gun.png"
+  },
+  {
+    "skin_id": "mylogun",
+    "name": "Mylo-Gun",
+    "description": "[ Portal Gun for a mouse ]",
+    "framerate": 0,
+    "tintable": false,
+    "texture": "textures/mylogun.png"
+  },
+  {
+    "skin_id": "swirl_anim",
+    "name": "Navy Swirl",
+    "description": "Do not look into the operational end of the Swirl.",
+    "framerate": 6,
+    "tintable": false,
+    "texture": "textures/swirl_anim_anim.png"
+  },
+  {
+    "skin_id": "neongun",
+    "name": "Neon Gun",
+    "description": "A good custom model to recolor",
+    "framerate": 0,
+    "tintable": false,
+    "texture": "textures/neongun.png",
+    "model": "models/neongun.bbmodel",
+    "animations": "models/neongun_animations.json"
+  },
+  {
+    "skin_id": "3_netheright_ingots_png",
+    "name": "Netheright '70s Portal Device",
+    "description": "\"3 ######right- oh fuck. 3 Netheright Ingots!\"",
+    "framerate": 0,
+    "tintable": false,
+    "texture": "textures/3_netheright_ingots_png.png",
+    "model": "models/portalgun_mel.bbmodel",
+    "animations": "models/portalgun_mel_animations.json"
+  },
+  {
+    "skin_id": "niko",
+    "name": "Niko - by kitykil1",
+    "description": "it smells like pancakes!",
+    "framerate": 0,
+    "tintable": false,
+    "texture": "textures/niko.png"
+  },
+  {
+    "skin_id": "nuglarop",
+    "name": "nuG laroP",
+    "description": "A gun with a fliped texture!",
+    "framerate": 0,
+    "tintable": false,
+    "texture": "textures/nuglarop.png"
+  },
+  {
+    "skin_id": "tungtunggod",
+    "name": "Nulla-Gun",
+    "description": "\"This feels light weight\"",
+    "framerate": 0,
+    "tintable": false,
+    "texture": "textures/tungtunggod.png"
+  },
+  {
+    "skin_id": "oranger",
+    "name": "Oranger Gun",
+    "description": "The Sequel to the 25% Greener Portalgun Made by Me maybejahmess",
+    "framerate": 0,
+    "tintable": false,
+    "texture": "textures/oranger.png"
+  },
+  {
+    "skin_id": "portalgun_orizis",
+    "name": "Orizis Portal gun",
+    "description": "a portal gun for orizis",
+    "framerate": 0,
+    "tintable": false,
+    "texture": "textures/portalgun_orizis.png",
+    "model": "models/portalgun_orizis.bbmodel",
+    "animations": "models/portalgun_orizis_animations.json"
+  },
+  {
+    "skin_id": "splattergun",
+    "name": "Paint Portal Device",
+    "description": "\"Who painted my Portal Gun?\" Portal Gun Splatted with paint.",
+    "framerate": 0,
+    "tintable": false,
+    "texture": "textures/splattergun.png"
+  },
+  {
+    "skin_id": "painted_png",
+    "name": "Painted '70s Portal Device",
+    "description": "Just don't get it on you, it doesn't like the human skeleton.",
+    "framerate": 0,
+    "tintable": false,
+    "texture": "textures/painted_png.png",
+    "model": "models/portalgun_mel.bbmodel",
+    "animations": "models/portalgun_mel_animations.json"
+  },
+  {
+    "skin_id": "pastelnotexture",
+    "name": "pastel No Texture",
+    "description": "This Was made for my skin but also for other people.",
+    "framerate": 0,
+    "tintable": false,
+    "texture": "textures/pastelnotexture.png"
+  },
+  {
+    "skin_id": "path",
+    "name": "Path grass gun - by Srzetha",
+    "description": "somehow it turned into a path",
+    "framerate": 0,
+    "tintable": false,
+    "texture": "textures/path.png"
+  },
+  {
+    "skin_id": "puz_gun",
+    "name": "pez gun",
+    "description": "a portal gun my oc uses ",
+    "framerate": 1,
+    "tintable": true,
+    "texture": "textures/puz_gun_anim.png"
+  },
+  {
+    "skin_id": "pink_stripes",
+    "name": "Pink Stripes Gun",
+    "description": "Can be used to make transgender as well as demigirl guns!",
+    "framerate": 0,
+    "tintable": false,
+    "texture": "textures/pink_stripes.png"
+  },
+  {
+    "skin_id": "pinkdude_",
+    "name": "PINKDUDE",
+    "description": "",
+    "framerate": 0,
+    "tintable": false,
+    "texture": "textures/pinkdude_.png"
+  },
+  {
+    "skin_id": "polandforlife",
+    "name": "Poland Gun",
+    "description": "HEH LOOKS PRETTY POLANDI0Y9YFTCHGB",
+    "framerate": 0,
+    "tintable": false,
+    "texture": "textures/polandforlife.png"
+  },
+  {
+    "skin_id": "polken_gold",
+    "name": "polken gold",
+    "description": "nothin much",
+    "framerate": 0,
+    "tintable": true,
+    "texture": "textures/polken_gold.png"
+  },
+  {
+    "skin_id": "potato_with_jumpsuit",
+    "name": "pooa",
+    "description": "aaaaaaaaaaaaaaaaa",
+    "framerate": 0,
+    "tintable": false,
+    "texture": "textures/potato_with_jumpsuit.png"
+  },
+  {
+    "skin_id": "portalgun_2_",
+    "name": "Portal 1 portal gun fixed versio",
+    "description": "I fixed it.",
+    "framerate": 0,
+    "tintable": false,
+    "texture": "textures/portalgun_2_.png",
+    "model": "models/portalgun_2_.bbmodel",
+    "animations": "models/portalgun_2__animations.json"
+  },
+  {
+    "skin_id": "portal_2_beta_gun",
+    "name": "Portal 2 beta Gun",
+    "description": "Not Really Good Version of it.",
+    "framerate": 0,
+    "tintable": false,
+    "texture": "textures/portal_2_beta_gun.png"
+  },
+  {
+    "skin_id": "grassblock",
+    "name": "Portal gun grass - by Srzetha",
+    "description": "a fairly natural portal gun",
+    "framerate": 0,
+    "tintable": false,
+    "texture": "textures/grassblock.png"
+  },
+  {
+    "skin_id": "portalgunimproved",
+    "name": "Portal Gun Improved",
+    "description": "The original one have some thing off, this one add more thing on",
+    "framerate": 0,
+    "tintable": false,
+    "texture": "textures/portalgunimproved.png",
+    "model": "models/portalgunimproved.bbmodel",
+    "animations": "models/portalgunimproved_animations.json"
+  },
+  {
+    "skin_id": "mycelium_gun",
+    "name": "Portal gun mycelium - by Srzetha",
+    "description": " How did this happen?",
+    "framerate": 0,
+    "tintable": false,
+    "texture": "textures/mycelium_gun.png"
+  },
+  {
+    "skin_id": "innovations",
+    "name": "Portal Innovations Gun",
+    "description": "From a different mod",
+    "framerate": 0,
+    "tintable": false,
+    "texture": "textures/innovations.png",
+    "model": "models/innovations.bbmodel",
+    "animations": "models/innovations_animations.json"
+  },
+  {
+    "skin_id": "reloaded",
+    "name": "Portal Reloaded Gun",
+    "description": "Does not shoot time portals",
+    "framerate": 0,
+    "tintable": false,
+    "texture": "textures/reloaded.png"
+  },
+  {
+    "skin_id": "revelation_portalgun_animation",
+    "name": "Portal Revelation gun - maybejah",
+    "description": "I called it the way i did because this is before to Revolution",
+    "framerate": 1,
+    "tintable": false,
+    "texture": "textures/revelation_portalgun_animation_anim.png"
+  },
+  {
+    "skin_id": "revolution",
+    "name": "Portal Revolution Gun",
+    "description": "made by bowiedotr",
+    "framerate": 0,
+    "tintable": false,
+    "texture": "textures/revolution.png"
+  },
+  {
+    "skin_id": "portal_revolution_chopped_red_portalgun",
+    "name": "portal revolution portalgun ",
+    "description": "A very Chopped texture\n(someone do it better)\nby maybejahmess",
+    "framerate": 0,
+    "tintable": false,
+    "texture": "textures/portal_revolution_chopped_red_portalgun.png"
+  },
+  {
+    "skin_id": "destroyed_revolution",
+    "name": "Portal Revolution-Destroyed",
+    "description": "The destroyed version of the Portal-Gun from Portal Revolution!",
+    "framerate": 0,
+    "tintable": false,
+    "texture": "textures/destroyed_revolution.png"
+  },
+  {
+    "skin_id": "revamped_retribution",
+    "name": "Portalmod Retribution Revamped",
+    "description": "A Revamped Version of the Portalmod Retribution Portalgun.",
+    "framerate": 0,
+    "tintable": false,
+    "texture": "textures/revamped_retribution.png"
+  },
+  {
+    "skin_id": "portalgun__1_",
+    "name": "portalstories mel portal gun new",
+    "description": "same as the old but a lil beter",
+    "framerate": 0,
+    "tintable": false,
+    "texture": "textures/portalgun__1_.png",
+    "model": "models/portalgun__1_.bbmodel",
+    "animations": "models/portalgun__1__animations.json"
+  },
+  {
+    "skin_id": "potat",
+    "name": "PotatOS animated",
+    "description": "PotatOS redesigned and animated",
+    "framerate": 1,
+    "tintable": false,
+    "texture": "textures/potat_anim.png"
+  },
+  {
+    "skin_id": "potat_fixed",
+    "name": "PotatOS Animated Fixed",
+    "description": "PotatOS Animated Fixed random pixels on the claw",
+    "framerate": 1,
+    "tintable": false,
+    "texture": "textures/potat_fixed_anim.png"
+  },
+  {
+    "skin_id": "gladpotato",
+    "name": "PotatOS on default gun",
+    "description": "she was pecked by birds",
+    "framerate": 0,
+    "tintable": false,
+    "texture": "textures/gladpotato.png"
+  },
+  {
+    "skin_id": "pothole",
+    "name": "PotHole Dispenser",
+    "description": "\"Yo guys, The Cube Dropper is a portal gun!\"",
+    "framerate": 0,
+    "tintable": false,
+    "texture": "textures/pothole.png"
+  },
+  {
+    "skin_id": "pothole4",
+    "name": "Pothole Dispenser V4",
+    "description": "The original Pothole Dispenser design before the model update!",
+    "framerate": 0,
+    "tintable": false,
+    "texture": "textures/pothole4.png",
+    "model": "models/pothole4.bbmodel",
+    "animations": "models/pothole4_animations.json"
+  },
+  {
+    "skin_id": "pride_flag",
+    "name": "Pride Flag",
+    "description": "Happy Pride Month! <3",
+    "framerate": 7,
+    "tintable": false,
+    "texture": "textures/pride_flag_anim.png"
+  },
+  {
+    "skin_id": "pride_flag_static",
+    "name": "Pride Flag - Static",
+    "description": "Happy (static) Pride Month!",
+    "framerate": 0,
+    "tintable": false,
+    "texture": "textures/pride_flag_static.png"
+  },
+  {
+    "skin_id": "prprprprprpprprr",
+    "name": "ProCore",
+    "description": "POV: Noob Vs Pro Vs Hacker",
+    "framerate": 0,
+    "tintable": false,
+    "texture": "textures/prprprprprpprprr.png"
+  },
+  {
+    "skin_id": "prospekt",
+    "name": "Prospektor",
+    "description": "Damn this thing is ancient, hope it don't close a portal on yah!",
+    "framerate": 0,
+    "tintable": false,
+    "texture": "textures/prospekt.png"
+  },
+  {
+    "skin_id": "green_1",
+    "name": "Pure Green Portalgun",
+    "description": "100% green portalgun the finale but not the end by maybejahmess",
+    "framerate": 0,
+    "tintable": false,
+    "texture": "textures/green_1.png"
+  },
+  {
+    "skin_id": "vanilla",
+    "name": "Pure Vanilla Gun",
+    "description": "Pure Vanilla Cookie's Gun from portal!",
+    "framerate": 0,
+    "tintable": false,
+    "texture": "textures/vanilla.png"
+  },
+  {
+    "skin_id": "purpleguyportalgun",
+    "name": "purple guy portal gun",
+    "description": "purple guy from fnaf but a portal gun",
+    "framerate": 0,
+    "tintable": false,
+    "texture": "textures/purpleguyportalgun.png"
+  },
+  {
+    "skin_id": "purplegun",
+    "name": "Purple Portal Gun",
+    "description": "https://mylo-texture-mapper-v1.shareyourhtml.com/ ",
+    "framerate": 0,
+    "tintable": false,
+    "texture": "textures/purplegun.png"
+  },
+  {
+    "skin_id": "aperture_science_mini_quantum_claw",
+    "name": "Quantum Mini Claw Revamped",
+    "description": "A revamp of the First Mini Claw I created.",
+    "framerate": 0,
+    "tintable": false,
+    "texture": "textures/aperture_science_mini_quantum_claw.png"
+  },
+  {
+    "skin_id": "radioactive_portalgun",
+    "name": "Radioactive Portal Gun",
+    "description": "“This seems a bit.. green. Oh well, seems fine for a portal gun”",
+    "framerate": 0,
+    "tintable": false,
+    "texture": "textures/radioactive_portalgun.png"
+  },
+  {
+    "skin_id": "rainbow",
+    "name": "Rainbow",
+    "description": "Too late for Pride Month",
+    "framerate": 0,
+    "tintable": false,
+    "texture": "textures/rainbow.png"
+  },
+  {
+    "skin_id": "wool_portal_gun",
+    "name": "Rainbow Wool",
+    "description": "Portal gun... but made of every wool type.",
+    "framerate": 8,
+    "tintable": false,
+    "texture": "textures/wool_portal_gun_anim.png"
+  },
+  {
+    "skin_id": "ralsei",
+    "name": "Ralsei - by kitykil1",
+    "description": "Made from the Dark World!",
+    "framerate": 0,
+    "tintable": false,
+    "texture": "textures/ralsei.png"
+  },
+  {
+    "skin_id": "randomahhportaldevice",
+    "name": "Random Ahh Portal Device",
+    "description": "Random Box??????????????????????????????????????????????????????",
+    "framerate": 0,
+    "tintable": false,
+    "texture": "textures/randomahhportaldevice.png",
+    "model": "models/randomahhportaldevice.bbmodel",
+    "animations": "models/randomahhportaldevice_animations.json"
+  },
+  {
+    "skin_id": "4f21e6aad_1970_",
+    "name": "Red Portal Gun",
+    "description": "",
+    "framerate": 0,
+    "tintable": false,
+    "texture": "textures/4f21e6aad_1970_.png"
+  },
+  {
+    "skin_id": "wowowowowowowowthatscool",
+    "name": "red portal gun ",
+    "description": "idk i just had fun coloring this portal gun",
+    "framerate": 0,
+    "tintable": false,
+    "texture": "textures/wowowowowowowowthatscool.png"
+  },
+  {
+    "skin_id": "red_portalgun",
+    "name": "Red Prototype Portal Gun",
+    "description": "Cool Portal gun I made for a map.",
+    "framerate": 0,
+    "tintable": false,
+    "texture": "textures/red_portalgun.png"
+  },
+  {
+    "skin_id": "black_redstriped",
+    "name": "red striped dark portal gun",
+    "description": "A simple retexture - by br1Y208K",
+    "framerate": 0,
+    "tintable": false,
+    "texture": "textures/black_redstriped.png"
+  },
+  {
+    "skin_id": "redacted_v2",
+    "name": "Redacted",
+    "description": "BACON GUN!!!",
+    "framerate": 0,
+    "tintable": false,
+    "texture": "textures/redacted_v2.png"
+  },
+  {
+    "skin_id": "reloadedgun",
+    "name": "Reloaded Gun",
+    "description": "Custom Model Version. Doesnt shoot time portals.",
+    "framerate": 0,
+    "tintable": false,
+    "texture": "textures/reloadedgun.png",
+    "model": "models/reloadedgun.bbmodel",
+    "animations": "models/reloadedgun_animations.json"
+  },
+  {
+    "skin_id": "repainted_portalgun_fix",
+    "name": "Repainted Modified Portal Gun",
+    "description": "Fixed model of this gun\nBy Ser",
+    "framerate": 0,
+    "tintable": false,
+    "texture": "textures/repainted_portalgun_fix.png",
+    "model": "models/repainted_portalgun_fix.bbmodel",
+    "animations": "models/repainted_portalgun_fix_animations.json"
+  },
+  {
+    "skin_id": "repainted_portalgun",
+    "name": "Repainted Modified Portal Gun",
+    "description": "Retextured + Remodeled Portal Gun\nBy Ser",
+    "framerate": 0,
+    "tintable": false,
+    "texture": "textures/repainted_portalgun.png",
+    "model": "models/repainted_portalgun.bbmodel",
+    "animations": "models/repainted_portalgun_animations.json"
+  },
+  {
+    "skin_id": "rtd_gun_1_0",
+    "name": "Research and Development gun",
+    "description": "A gun straight out of the R&D Department, overheats a lot.",
+    "framerate": 0,
+    "tintable": false,
+    "texture": "textures/rtd_gun_1_0.png",
+    "model": "models/rtd_gun_1_0.bbmodel",
+    "animations": "models/rtd_gun_1_0_animations.json"
+  },
+  {
+    "skin_id": "rtd_gun_1_2",
+    "name": "Research and Development Gun",
+    "description": "Straight out of the R&D Department. Overheats. A lot",
+    "framerate": 0,
+    "tintable": false,
+    "texture": "textures/rtd_gun_1_2.png",
+    "model": "models/rtd_gun_1_2.bbmodel",
+    "animations": "models/rtd_gun_1_2_animations.json"
+  },
+  {
+    "skin_id": "retribution",
+    "name": "Retribution Portalgun",
+    "description": "It's Funky and never Clunky. Well Maybe A Little Bit clunky",
+    "framerate": 0,
+    "tintable": false,
+    "texture": "textures/retribution.png"
+  },
+  {
+    "skin_id": "modern_png",
+    "name": "Retrofitted '70s Portal Device",
+    "description": "Theres something so clinical about this, it smells like insulin.",
+    "framerate": 0,
+    "tintable": false,
+    "texture": "textures/modern_png.png",
+    "model": "models/portalgun_mel.bbmodel",
+    "animations": "models/portalgun_mel_animations.json"
+  },
+  {
+    "skin_id": "revolution_png",
+    "name": "Revolution '70s Portal Device",
+    "description": "Maybe in another timeline, maybe.",
+    "framerate": 0,
+    "tintable": false,
+    "texture": "textures/revolution_png.png",
+    "model": "models/portalgun_mel.bbmodel",
+    "animations": "models/portalgun_mel_animations.json"
+  },
+  {
+    "skin_id": "revolution_porta_gun",
+    "name": "Revolution Portal Gun",
+    "description": "The design department did a great job.",
+    "framerate": 0,
+    "tintable": false,
+    "texture": "textures/revolution_porta_gun.png"
+  },
+  {
+    "skin_id": "shattered",
+    "name": "Revolution-Shattered",
+    "description": "My rendition of the \"Destroyed\" Portal device from Revolution!",
+    "framerate": 0,
+    "tintable": false,
+    "texture": "textures/shattered.png"
+  },
+  {
+    "skin_id": "sanchez",
+    "name": "Rick and Morty Portal Gun",
+    "description": "Morty, we need to kill GLaDOS from portal, Morty.. - by Fanulite",
+    "framerate": 0,
+    "tintable": false,
+    "texture": "textures/sanchez.png"
+  },
+  {
+    "skin_id": "rifle",
+    "name": "Rifle",
+    "description": "For all your pew pew needs",
+    "framerate": 0,
+    "tintable": false,
+    "texture": "textures/rifle.png",
+    "model": "models/rifle.bbmodel",
+    "animations": "models/rifle_animations.json"
+  },
+  {
+    "skin_id": "rinkidy_gun",
+    "name": "rINKIDY GUN",
+    "description": "RED RED PINK RADDY AND PINKI",
+    "framerate": 0,
+    "tintable": false,
+    "texture": "textures/rinkidy_gun.png"
+  },
+  {
+    "skin_id": "rtd_gun_1_0_1",
+    "name": "RND Gun",
+    "description": "Straight out of the R&D Department. Overheats. A lot",
+    "framerate": 0,
+    "tintable": false,
+    "texture": "textures/rtd_gun_1_0_1.png",
+    "model": "models/rtd_gun_1_0_1.bbmodel",
+    "animations": "models/rtd_gun_1_0_1_animations.json"
+  },
+  {
+    "skin_id": "rubyredgun",
+    "name": "Ruby Red Gun",
+    "description": "It's RED!!!!!",
+    "framerate": 0,
+    "tintable": false,
+    "texture": "textures/rubyredgun.png"
+  },
+  {
+    "skin_id": "rusted_bloody_portal_gun",
+    "name": "Rusted Bloody Portal Gun",
+    "description": "Fight your friends, Its battle ready!",
+    "framerate": 0,
+    "tintable": false,
+    "texture": "textures/rusted_bloody_portal_gun.png"
+  },
+  {
+    "skin_id": "rusticmel",
+    "name": "Rustic Mel Gun",
+    "description": "Even older",
+    "framerate": 0,
+    "tintable": false,
+    "texture": "textures/rusticmel.png",
+    "model": "models/rusticmel.bbmodel",
+    "animations": "models/rusticmel_animations.json"
+  },
+  {
+    "skin_id": "rustic",
+    "name": "Rustic Portalgun",
+    "description": "A old and worn down Portalgun",
+    "framerate": 0,
+    "tintable": false,
+    "texture": "textures/rustic.png"
+  },
+  {
+    "skin_id": "sailor",
+    "name": "Sailor gun",
+    "description": "yo ho! you still cannot put the device in water",
+    "framerate": 0,
+    "tintable": false,
+    "texture": "textures/sailor.png"
+  },
+  {
+    "skin_id": "sculk_gun",
+    "name": "Sculk Portal Gun",
+    "description": "A Sculkified Version of the Portal Gun, What caused this?",
+    "framerate": 0,
+    "tintable": false,
+    "texture": "textures/sculk_gun.png"
+  },
+  {
+    "skin_id": "shark",
+    "name": "Shark",
+    "description": "As seen on TV",
+    "framerate": 0,
+    "tintable": false,
+    "texture": "textures/shark.png",
+    "model": "models/shark.bbmodel",
+    "animations": "models/shark_animations.json"
+  },
+  {
+    "skin_id": "shock_roach",
+    "name": "Shock Roach",
+    "description": "If you like HL: Opposing Force, You are going to like it",
+    "framerate": 0,
+    "tintable": false,
+    "texture": "textures/shock_roach.png",
+    "model": "models/shock_roach.bbmodel",
+    "animations": "models/shock_roach_animations.json"
+  },
+  {
+    "skin_id": "shotgun",
+    "name": "Shotgun",
+    "description": "Only uses 35% of the bullet",
+    "framerate": 0,
+    "tintable": false,
+    "texture": "textures/shotgun.png",
+    "model": "models/shotgun.bbmodel",
+    "animations": "models/shotgun_animations.json"
+  },
+  {
+    "skin_id": "silvermel",
+    "name": "Silver Mel Gun",
+    "description": "If Aperture was a little richer",
+    "framerate": 0,
+    "tintable": false,
+    "texture": "textures/silvermel.png",
+    "model": "models/silvermel.bbmodel",
+    "animations": "models/silvermel_animations.json"
+  },
+  {
+    "skin_id": "simpleportalgun",
+    "name": "Simple gun",
+    "description": "Made in MS Paint with the default colours",
+    "framerate": 0,
+    "tintable": false,
+    "texture": "textures/simpleportalgun.png"
+  },
+  {
+    "skin_id": "barebones",
+    "name": "Smooth Gun",
+    "description": "Tired of looking at your too detailed gun? Use with barebones!",
+    "framerate": 0,
+    "tintable": false,
+    "texture": "textures/barebones.png"
+  },
+  {
+    "skin_id": "snowy_shack",
+    "name": "Snowy Shack",
+    "description": "Close the door behind you, it's cold outside. (Not official!)",
+    "framerate": 0,
+    "tintable": false,
+    "texture": "textures/snowy_shack.png"
+  },
+  {
+    "skin_id": "neo_portalgun",
+    "name": "SPAMTON P SPAMTON",
+    "description": "KRIS WAS THAT A [[pit fling]] JUST NOW?!?!\n\nMade by maybejahmess",
+    "framerate": 0,
+    "tintable": false,
+    "texture": "textures/neo_portalgun.png"
+  },
+  {
+    "skin_id": "springfield",
+    "name": "Springfield 1873 Rifle",
+    "description": "Authentic Gun",
+    "framerate": 0,
+    "tintable": false,
+    "texture": "textures/springfield.png",
+    "model": "models/springfield.bbmodel",
+    "animations": "models/springfield_animations.json"
+  },
+  {
+    "skin_id": "spruce",
+    "name": "Spruce Gun",
+    "description": "Based off the texture of Spruce",
+    "framerate": 0,
+    "tintable": false,
+    "texture": "textures/spruce.png"
+  },
+  {
+    "skin_id": "sunset_lunvii",
+    "name": "Sunset",
+    "description": "",
+    "framerate": 0,
+    "tintable": false,
+    "texture": "textures/sunset_lunvii.png"
+  },
+  {
+    "skin_id": "155232354",
+    "name": "Techn0 gun",
+    "description": "",
+    "framerate": 0,
+    "tintable": false,
+    "texture": "textures/155232354.png"
+  },
+  {
+    "skin_id": "animatedv2",
+    "name": "TEST GUN WILL BE DELETED SOON",
+    "description": "So this is what Piracy Tastes like.. MMMMMM",
+    "framerate": 30,
+    "tintable": false,
+    "texture": "textures/animatedv2_anim.png"
+  },
+  {
+    "skin_id": "25percent_redder_portalgun",
+    "name": "THE 25% Redder Portalgun",
+    "description": "Yep The Title Says it all.",
+    "framerate": 0,
+    "tintable": false,
+    "texture": "textures/25percent_redder_portalgun.png"
+  },
+  {
+    "skin_id": "tintable_revamped",
+    "name": "The All New Tintable PortalGun",
+    "description": "for the price of NOTHING you can use this today- by maybejahmess",
+    "framerate": 0,
+    "tintable": true,
+    "texture": "textures/tintable_revamped.png"
+  },
+  {
+    "skin_id": "hand",
+    "name": "THE Handheld Portal Device",
+    "description": "Designed for the User's Hands",
+    "framerate": 0,
+    "tintable": false,
+    "texture": "textures/hand.png",
+    "model": "models/hand.bbmodel",
+    "animations": "models/hand_animations.json"
+  },
+  {
+    "skin_id": "pks_portalgun",
+    "name": "The Penguin Kings Portal Gun",
+    "description": "The Legendary Penguin King's Portal Gun",
+    "framerate": 0,
+    "tintable": false,
+    "texture": "textures/pks_portalgun.png"
+  },
+  {
+    "skin_id": "pyromaniac",
+    "name": "The Pyromaniac",
+    "description": "\"Things are heating up...\"",
+    "framerate": 0,
+    "tintable": false,
+    "texture": "textures/pyromaniac.png"
+  },
+  {
+    "skin_id": "white",
+    "name": "The Tintable one - maybejahmess",
+    "description": "Designed to be tintable",
+    "framerate": 0,
+    "tintable": true,
+    "texture": "textures/white.png"
+  },
+  {
+    "skin_id": "the_vadim_head",
+    "name": "The Vadim Head",
+    "description": "its just he head of my skin, nothing to say really",
+    "framerate": 0,
+    "tintable": false,
+    "texture": "textures/the_vadim_head.png",
+    "model": "models/the_vadim_head.bbmodel",
+    "animations": "models/the_vadim_head_animations.json"
+  },
+  {
+    "skin_id": "thecrepcat_s_portalgun",
+    "name": "TheCrepCat's Portal Gun",
+    "description": "Mostly just a recolor of the base portal gun",
+    "framerate": 0,
+    "tintable": false,
+    "texture": "textures/thecrepcat_s_portalgun.png"
+  },
+  {
+    "skin_id": "thick_mel",
+    "name": "Thick Mel Skin",
+    "description": "Mel portal gun texture on normal portal gun model.",
+    "framerate": 0,
+    "tintable": false,
+    "texture": "textures/thick_mel.png"
+  },
+  {
+    "skin_id": "prongs",
+    "name": "Too Many Prongs",
+    "description": "You could pick GLaDOS up with this thing!",
+    "framerate": 0,
+    "tintable": false,
+    "texture": "textures/prongs.png",
+    "model": "models/prongs.bbmodel",
+    "animations": "models/prongs_animations.json"
+  },
+  {
+    "skin_id": "100",
+    "name": "Top 100",
+    "description": "This is so :100:.",
+    "framerate": 0,
+    "tintable": false,
+    "texture": "textures/100.png"
+  },
+  {
+    "skin_id": "trans_png",
+    "name": "Trans '70s Portal Device",
+    "description": "We tried testing gels, turns out we made HRT by mistake!",
+    "framerate": 0,
+    "tintable": false,
+    "texture": "textures/trans_png.png",
+    "model": "models/portalgun_mel.bbmodel",
+    "animations": "models/portalgun_mel_animations.json"
+  },
+  {
+    "skin_id": "transgender",
+    "name": "Transgender Portal Gun",
+    "description": "For all the trans boisengirls! <3",
+    "framerate": 0,
+    "tintable": false,
+    "texture": "textures/transgender.png"
+  },
+  {
+    "skin_id": "tuneler_gun",
+    "name": "tuneler gun",
+    "description": "This is the tunnel gun from the Roblox game Tunneler.",
+    "framerate": 0,
+    "tintable": false,
+    "texture": "textures/tuneler_gun.png"
+  },
+  {
+    "skin_id": "turret",
+    "name": "Turret",
+    "description": "There you are...",
+    "framerate": 0,
+    "tintable": false,
+    "texture": "textures/turret.png",
+    "model": "models/turret.bbmodel",
+    "animations": "models/turret_animations.json"
+  },
+  {
+    "skin_id": "ultra",
+    "name": "Ultra gun",
+    "description": "unleash terror inside low poly games",
+    "framerate": 0,
+    "tintable": false,
+    "texture": "textures/ultra.png"
+  },
+  {
+    "skin_id": "uranium",
+    "name": "Uranium gun",
+    "description": "it glows! you will also glow soon..",
+    "framerate": 0,
+    "tintable": false,
+    "texture": "textures/uranium.png"
+  },
+  {
+    "skin_id": "v1_portalgun",
+    "name": "V1 MODEL PORTALGUN",
+    "description": "APERTURE IS DEAD. TESTS ARE FUEL. CHAMBERS ARE FULL.",
+    "framerate": 0,
+    "tintable": false,
+    "texture": "textures/v1_portalgun.png"
+  },
+  {
+    "skin_id": "portal_gun",
+    "name": "welcome center portal device",
+    "description": "this portal gun comes from the aperture welcome center",
+    "framerate": 0,
+    "tintable": false,
+    "texture": "textures/portal_gun.png",
+    "model": "models/portal_gun.bbmodel",
+    "animations": "models/portal_gun_animations.json"
+  },
+  {
+    "skin_id": "portalgun",
+    "name": "welcome centrer p gun new",
+    "description": "",
+    "framerate": 0,
+    "tintable": false,
+    "texture": "textures/portalgun.png",
+    "model": "models/portalgun.bbmodel",
+    "animations": "models/portalgun_animations.json"
+  },
+  {
+    "skin_id": "withered",
+    "name": "Withered",
+    "description": "As long you don'y shake it, this planet mught be fine",
+    "framerate": 0,
+    "tintable": false,
+    "texture": "textures/withered.png"
+  },
+  {
+    "skin_id": "wooden",
+    "name": "Wooden gun",
+    "description": "someone thought it was a good idea....\nhonestly i don't see it",
+    "framerate": 0,
+    "tintable": false,
+    "texture": "textures/wooden.png"
+  },
+  {
+    "skin_id": "x_gun",
+    "name": "X-GUN",
+    "description": "Alien technology from 2001",
+    "framerate": 0,
+    "tintable": false,
+    "texture": "textures/x_gun.png",
+    "model": "models/x_gun.bbmodel",
+    "animations": "models/x_gun_animations.json"
+  },
+  {
+    "skin_id": "yeepsportalgun_1",
+    "name": "Yeeps Portal gun",
+    "description": "A recreation of the portal gun item from YEEPS by Trass Games.",
+    "framerate": 0,
+    "tintable": false,
+    "texture": "textures/yeepsportalgun_1.png",
+    "model": "models/yeepsportalgun_1.bbmodel",
+    "animations": "models/yeepsportalgun_1_animations.json"
+  },
+  {
+    "skin_id": "yeepsportalgun",
+    "name": "Yeeps PortalGun",
+    "description": "This is a recreation of the portal gun item in YEEPS by TRASS.",
+    "framerate": 0,
+    "tintable": false,
+    "texture": "textures/yeepsportalgun.png",
+    "model": "models/yeepsportalgun.bbmodel",
+    "animations": "models/yeepsportalgun_animations.json"
+  }
+]

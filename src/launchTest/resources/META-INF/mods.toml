@@ -1,0 +1,15 @@
+modLoader="javafml"
+loaderVersion="[36,)"
+license="MIT"
+
+[[mods]]
+modId="cpgslaunchtest"
+version="1"
+displayName="CPGS launch test"
+
+[[dependencies.cpgslaunchtest]]
+modId="customizableportalgunskins"
+mandatory=true
+versionRange="[1,)"
+ordering="AFTER"
+side="CLIENT"

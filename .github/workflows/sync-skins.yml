@@ -1,0 +1,33 @@
+name: Sync skins
+
+# Copies the approved skins from https://portal-skin-forge.base44.app/api-skins into skins/.
+# Scheduled runs can start a few minutes late when GitHub is busy.
+on:
+  schedule:
+    - cron: '3-59/10 * * * *'
+  workflow_dispatch:
+  push:
+    branches: [main]
+    paths: ['skins/portalmod_skin_override/**', 'tools/sync_skins.py', '.github/workflows/sync-skins.yml']
+
+permissions:
+  contents: write
+
+concurrency: sync-skins
+
+jobs:
+  sync:
+    runs-on: ubuntu-latest
+    timeout-minutes: 15
+    steps:
+      - uses: actions/checkout@v4
+      - run: python3 tools/sync_skins.py
+      - name: Commit when something changed
+        run: |
+          git add -A skins
+          git diff --cached --quiet && exit 0
+          git config user.name 'github-actions[bot]'
+          git config user.email '41898282+github-actions[bot]@users.noreply.github.com'
+          git commit -qm 'Sync skins from the site'
+          git pull -q --rebase
+          git push

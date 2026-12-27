@@ -1,0 +1,32 @@
+modLoader="javafml"
+loaderVersion="[36,)"
+license="MIT"
+
+[[mods]]
+modId="customizableportalgunskins"
+version="${file.jarVersion}"
+displayName="Customizable Portal Gun Skins (Fork)"
+authors="Sellingbakedpotatoes, MyloTheMaker"
+description="Fork of Customizable Portal Gun Skins with animated custom portal guns."
+
+[[dependencies.customizableportalgunskins]]
+modId="forge"
+mandatory=true
+versionRange="[36,)"
+ordering="NONE"
+side="BOTH"
+
+[[dependencies.customizableportalgunskins]]
+modId="minecraft"
+mandatory=true
+versionRange="[1.16.5]"
+ordering="NONE"
+side="BOTH"
+
+# BEFORE: the skin override must rewrite portalmod/cache/skins before PortalMod loads it.
+[[dependencies.customizableportalgunskins]]
+modId="portalmod"
+mandatory=true
+versionRange="[1.3,)"
+ordering="BEFORE"
+side="BOTH"

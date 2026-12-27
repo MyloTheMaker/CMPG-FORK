@@ -1,0 +1,1174 @@
+package net.cpgs.model;
+
+import com.google.gson.JsonArray;
+import com.google.gson.JsonElement;
+import com.google.gson.JsonObject;
+import com.google.gson.JsonParser;
+import com.mojang.blaze3d.matrix.MatrixStack;
+import com.mojang.blaze3d.matrix.MatrixStack.Entry;
+import com.mojang.blaze3d.vertex.IVertexBuilder;
+import java.io.File;
+import java.io.IOException;
+import java.util.ArrayList;
+import java.util.Collections;
+import java.util.LinkedHashMap;
+import java.util.List;
+import java.util.Locale;
+import java.util.Map;
+import net.cpgs.anim.GunAction;
+import net.cpgs.anim.GunAnimation;
+import net.cpgs.anim.GunPose;
+import net.minecraft.client.renderer.FaceDirection;
+import net.minecraft.client.renderer.LightTexture;
+import net.minecraft.client.renderer.FaceDirection.VertexInformation;
+import net.minecraft.client.renderer.model.BlockFaceUV;
+import net.minecraft.util.Direction;
+import net.minecraft.util.math.vector.Matrix3f;
+import net.minecraft.util.math.vector.Matrix4f;
+import net.portalmod.core.util.Colour;
+
+public final class CustomPortalGunModel {
+   private static final String[] FACE_NAMES = new String[]{"north", "south", "east", "west", "up", "down"};
+   private static final float BLOCKBENCH_FACE_BIAS = 4.5E-4F;
+   private static final float PORTAL_GUN_TOP_Y = 18.5F;
+   private static final float DEFAULT_BLOCKBENCH_Y_ANCHOR = 24.0F;
+   private static final float FIRST_PERSON_PORTALMOD_SCALE_COMPENSATION = 0.6666667F;
+   private static final float PREVIEW_TARGET_MAX_SIZE = 1.15F;
+   private static final float PREVIEW_TARGET_CENTER_Y = 1.35F;
+   private static final float PREVIEW_CENTER_Y_TOLERANCE = 0.16F;
+   private static final float[] BLOCKBENCH_DISPLAY_ORIGIN = new float[]{8.0F, 8.0F, 8.0F};
+   private final List<CustomPortalGunModel.Element> elements;
+   private final int uvWidth;
+   private final int uvHeight;
+   private final String suggestedTexturePath;
+   private final boolean blockbenchModel;
+   private final float blockbenchYAnchor;
+   private final float blockbenchPreviewXAnchor;
+   private final float blockbenchPreviewZAnchor;
+   private final float blockbenchPreviewFitScale;
+   private final float[] blockbenchPreviewFitOrigin;
+   private final float blockbenchPreviewCenterYOffset;
+   private final CustomPortalGunModel.DisplayTransform firstPersonDisplayTransform;
+   private final Map<GunAction, GunAnimation> animations;
+
+   private CustomPortalGunModel(
+      List<CustomPortalGunModel.Element> var1,
+      int var2,
+      int var3,
+      String var4,
+      boolean var5,
+      float var6,
+      float var7,
+      float var8,
+      float var9,
+      float[] var10,
+      float var11,
+      CustomPortalGunModel.DisplayTransform var12,
+      Map<GunAction, GunAnimation> animations
+   ) {
+      this.elements = var1;
+      this.uvWidth = var2;
+      this.uvHeight = var3;
+      this.suggestedTexturePath = var4;
+      this.blockbenchModel = var5;
+      this.blockbenchYAnchor = var6;
+      this.blockbenchPreviewXAnchor = var7;
+      this.blockbenchPreviewZAnchor = var8;
+      this.blockbenchPreviewFitScale = var9;
+      this.blockbenchPreviewFitOrigin = var10;
+      this.blockbenchPreviewCenterYOffset = var11;
+      this.firstPersonDisplayTransform = var12;
+      this.animations = animations;
+   }
+
+   public Map<GunAction, GunAnimation> getAnimations() {
+      return this.animations;
+   }
+
+   /**
+    * Animations saved inside the .bbmodel win, so saving the project in Blockbench is enough. The separate
+    * animations file of the skin pack format is used when the project itself has no gun animations.
+    */
+   private static Map<GunAction, GunAnimation> readAnimations(JsonObject model, File animationsFile) {
+      Map<String, String> bones = new LinkedHashMap<>();
+      collectBones(array(model, "groups"), bones);
+      collectBones(array(model, "outliner"), bones);
+      GunAnimation.BoneResolver resolver = (uuid, name) -> {
+         if (bones.containsKey(uuid)) {
+            return uuid;
+         }
+
+         for (java.util.Map.Entry<String, String> bone : bones.entrySet()) {
+            if (name != null && name.equalsIgnoreCase(bone.getValue())) {
+               return bone.getKey();
+            }
+         }
+
+         return null;
+      };
+      JsonObject meta = object(model, "meta");
+      boolean legacyAxes = meta == null || number(meta, "format_version", 0.0F) < 5.0F;
+
+      try {
+         Map<GunAction, GunAnimation> embedded = GunAnimation.readAll(model.get("animations"), legacyAxes, resolver);
+         if (!embedded.isEmpty() || animationsFile == null || !animationsFile.isFile()) {
+            return embedded;
+         }
+
+         try (java.io.Reader reader = new java.io.InputStreamReader(
+               new java.io.FileInputStream(animationsFile), java.nio.charset.StandardCharsets.UTF_8
+            )) {
+            return GunAnimation.readAll(new JsonParser().parse(reader), legacyAxes, resolver);
+         }
+      } catch (IOException | RuntimeException exception) {
+         System.err.println("[CPGS] Could not read portal gun animations: " + exception);
+         return Collections.emptyMap();
+      }
+   }
+
+   private static void collectBones(JsonArray groups, Map<String, String> bones) {
+      if (groups != null) {
+         for (JsonElement element : groups) {
+            if (element.isJsonObject()) {
+               JsonObject group = element.getAsJsonObject();
+               String uuid = string(group, "uuid", null);
+               if (uuid != null) {
+                  bones.putIfAbsent(uuid, string(group, "name", ""));
+               }
+
+               collectBones(array(group, "children"), bones);
+            }
+         }
+      }
+   }
+
+   public static CustomPortalGunModel load(File var0, File animationsFile) throws IOException {
+      java.io.Reader var2 = new java.io.InputStreamReader(new java.io.FileInputStream(var0), java.nio.charset.StandardCharsets.UTF_8);
+
+      JsonObject var1;
+      try {
+         var1 = new JsonParser().parse(var2).getAsJsonObject();
+      } catch (Throwable var151) {
+         try {
+            var2.close();
+         } catch (Throwable var14) {
+            var151.addSuppressed(var14);
+         }
+
+         throw var151;
+      }
+
+      var2.close();
+      boolean var15 = isBlockbenchModel(var1, var0);
+      int[] var3 = var15 ? readBlockbenchTextureSize(var1) : new int[]{16, 16};
+      String var4 = readSuggestedTexturePath(var1);
+      CustomPortalGunModel.DisplayTransform var5 = var15 ? readFirstPersonDisplayTransform(var1) : CustomPortalGunModel.DisplayTransform.NONE;
+      Map<GunAction, GunAnimation> animations = var15 ? readAnimations(var1, animationsFile) : Collections.emptyMap();
+      Map var6 = var15 ? readGroups(var1, !animations.isEmpty()) : Collections.emptyMap();
+      ArrayList var7 = new ArrayList();
+      JsonArray var8 = array(var1, "elements");
+      if (var8 != null) {
+         int var9 = 0;
+
+         for (JsonElement var11 : var8) {
+            if (var11 != null && var11.isJsonObject()) {
+               CustomPortalGunModel.Element var12 = var15
+                  ? readBlockbenchElement(var11.getAsJsonObject(), (List<CustomPortalGunModel.GroupTransform>)var6.get(var9), var9)
+                  : readElement(var11.getAsJsonObject(), (List<CustomPortalGunModel.GroupTransform>)var6.get(var9), var9);
+               if (var12 != null) {
+                  var7.add(var12);
+               }
+            }
+
+            var9++;
+         }
+      }
+
+      float var16 = var15 ? calculateBlockbenchYAnchor(var7) : 24.0F;
+      float[] var17 = var15 ? calculateBlockbenchPreviewAnchors(var7) : new float[]{8.0F, 4.0F};
+      float[] var18 = var15 ? calculateBlockbenchPreviewFit(var7, var16, var17) : new float[]{1.0F, 0.0F, 0.0F, 0.0F, 0.0F};
+      return new CustomPortalGunModel(
+         var7, var3[0], var3[1], var4, var15, var16, var17[0], var17[1], var18[0], new float[]{var18[1], var18[2], var18[3]}, var18[4], var5, animations
+      );
+   }
+
+   public String getSuggestedTexturePath() {
+      return this.suggestedTexturePath;
+   }
+
+   public void render(
+      MatrixStack var1, IVertexBuilder var2, int var3, int var4, Colour var5, boolean var6, boolean var7, boolean var8, float var9, float[] var10
+   ) {
+      Entry var11 = var1.last();
+      Matrix4f var12 = var11.pose();
+      Matrix3f var13 = var11.normal();
+
+      for (CustomPortalGunModel.Element var15 : this.elements) {
+         Colour var16 = var15.portalColored && var5 != null ? var5 : Colour.WHITE;
+         int var17 = var15.portalColored && var6 ? LightTexture.pack(15, 15) : var3;
+
+         for (java.util.Map.Entry var19 : var15.faces.entrySet()) {
+            this.renderFace(
+               var15, (String)var19.getKey(), (CustomPortalGunModel.Face)var19.getValue(), var2, var12, var13, var17, var4, var16, var7, var8, var9, var10, null
+            );
+         }
+      }
+   }
+
+   private void renderFace(
+      CustomPortalGunModel.Element var1,
+      String var2,
+      CustomPortalGunModel.Face var3,
+      IVertexBuilder var4,
+      Matrix4f var5,
+      Matrix3f var6,
+      int var7,
+      int var8,
+      Colour var9,
+      boolean var10,
+      boolean var11,
+      float var12,
+      float[] var13,
+      GunPose pose
+   ) {
+      Direction var14 = direction(var2);
+      if (var14 != null) {
+         float[][] var15 = new float[4][3];
+         float[] var16 = buildCoordinateMap(var1.from, var1.to);
+         FaceDirection var17 = FaceDirection.fromFacing(var14);
+
+         for (int var18 = 0; var18 < 4; var18++) {
+            VertexInformation var19 = var17.getVertexInfo(var18);
+            float[] var20 = new float[]{var16[var19.xFace], var16[var19.yFace], var16[var19.zFace]};
+            float[] var21 = rotateElementVertex(var20, var1);
+            var21 = applyGroupTransforms(var21, var1.groupTransforms, pose);
+            if (this.blockbenchModel && var10) {
+               var21 = this.firstPersonDisplayTransform.applyToModelSpace(var21);
+            }
+
+            if (var10 && var12 != 1.0F) {
+               var21 = scaleAround(var21, this.blockbenchModel ? this.firstPersonDisplayTransform.getScaleOrigin() : BLOCKBENCH_DISPLAY_ORIGIN, var12);
+            }
+
+            float[] var22 = toRenderVertex(
+               var21, this.blockbenchModel, this.blockbenchYAnchor, var11 ? this.blockbenchPreviewXAnchor : 8.0F, var11 ? this.blockbenchPreviewZAnchor : 4.0F
+            );
+            if (var11 && this.blockbenchModel && this.blockbenchPreviewFitScale != 1.0F) {
+               var22 = scaleAround(var22, this.blockbenchPreviewFitOrigin, this.blockbenchPreviewFitScale);
+            }
+
+            if (var11 && this.blockbenchModel && this.blockbenchPreviewCenterYOffset != 0.0F) {
+               var22[1] += this.blockbenchPreviewCenterYOffset;
+            }
+
+            if (var10) {
+               var22 = translateRenderVertex(var22, var13);
+            }
+
+            var15[var18] = var22;
+         }
+
+         if (!isDegenerate(var15)) {
+            float[] var23 = computeNormal(var15);
+            if (this.blockbenchModel) {
+               applyDepthBias(var15, var23, var1.ordinal, var14);
+            }
+
+            BlockFaceUV var24 = new BlockFaceUV(var3.uv, var3.rotationDegrees);
+
+            for (int var25 = 0; var25 < 4; var25++) {
+               var4.vertex(var5, var15[var25][0], var15[var25][1], var15[var25][2])
+                  .color(var9.getIntR(), var9.getIntG(), var9.getIntB(), var9.getIntA())
+                  .uv(var24.getU(var25) / (float)this.uvWidth, var24.getV(var25) / (float)this.uvHeight)
+                  .overlayCoords(var8 & 65535, var8 >> 16 & 65535)
+                  .uv2(var7 & 65535, var7 >> 16 & 65535)
+                  .normal(var6, var23[0], var23[1], var23[2])
+                  .endVertex();
+            }
+         }
+      }
+   }
+
+   private static CustomPortalGunModel.Element readElement(JsonObject var0, List<CustomPortalGunModel.GroupTransform> var1, int var2) {
+      float[] var3 = readVector(var0, "from", null);
+      float[] var4 = readVector(var0, "to", null);
+      if (var3 != null && var4 != null) {
+         CustomPortalGunModel.ElementRotation var5 = CustomPortalGunModel.ElementRotation.NONE;
+         JsonObject var6 = object(var0, "rotation");
+         if (var6 != null) {
+            float var7 = number(var6, "angle", 0.0F);
+            String var8 = string(var6, "axis", "y").toLowerCase(Locale.ROOT);
+            float[] var9 = readVector(var6, "origin", new float[]{8.0F, 8.0F, 8.0F});
+            var5 = new CustomPortalGunModel.ElementRotation(var8, var7, var9);
+         }
+
+         LinkedHashMap var16 = new LinkedHashMap();
+         JsonObject var17 = object(var0, "faces");
+         if (var17 != null) {
+            for (String var12 : FACE_NAMES) {
+               JsonObject var13 = object(var17, var12);
+               if (var13 != null) {
+                  float[] var14 = readVector4(var13, "uv");
+                  if (var14 != null) {
+                     int var15 = (int)number(var13, "rotation", 0.0F);
+                     var16.put(var12, new CustomPortalGunModel.Face(var14, var15));
+                  }
+               }
+            }
+         }
+
+         return var16.isEmpty() ? null : new CustomPortalGunModel.Element(var3, var4, var5, var16, var2, false, var1 == null ? Collections.emptyList() : var1);
+      } else {
+         return null;
+      }
+   }
+
+   private static CustomPortalGunModel.Element readBlockbenchElement(JsonObject var0, List<CustomPortalGunModel.GroupTransform> var1, int var2) {
+      if (var0.has("export") && var0.get("export").isJsonPrimitive() && !var0.get("export").getAsBoolean()) {
+         return null;
+      } else if (var0.has("type") && var0.get("type").isJsonPrimitive() && !"cube".equals(var0.get("type").getAsString())) {
+         return null;
+      } else {
+         float[] var3 = readVector(var0, "from", null);
+         float[] var4 = readVector(var0, "to", null);
+         if (var3 != null && var4 != null) {
+            String var5 = string(var0, "name", "");
+            float[] var6 = readVector(var0, "origin", new float[]{8.0F, 8.0F, 8.0F});
+            float[] var7 = readVector(var0, "rotation", new float[]{0.0F, 0.0F, 0.0F});
+            CustomPortalGunModel.ElementRotation var8 = new CustomPortalGunModel.ElementRotation(var7, var6);
+            LinkedHashMap var9 = new LinkedHashMap();
+            JsonObject var10 = object(var0, "faces");
+            if (var10 != null) {
+               for (String var14 : FACE_NAMES) {
+                  JsonObject var15 = object(var10, var14);
+                  if (var15 != null && !isNullTexture(var15)) {
+                     float[] var16 = readVector4(var15, "uv");
+                     if (var16 != null) {
+                        int var17 = (int)number(var15, "rotation", 0.0F);
+                        var9.put(var14, new CustomPortalGunModel.Face(var16, var17));
+                     }
+                  }
+               }
+            }
+
+            return var9.isEmpty()
+               ? null
+               : new CustomPortalGunModel.Element(
+                  var3, var4, var8, var9, var2, isPortalColorElement(var5), "accent".equals(var5), var1 == null ? Collections.emptyList() : var1
+               );
+         } else {
+            return null;
+         }
+      }
+   }
+
+   private static boolean isNullTexture(JsonObject var0) {
+      JsonElement var1 = var0.get("texture");
+      return var1 != null && var1.isJsonNull();
+   }
+
+   private static boolean isBlockbenchModel(JsonObject var0, File var1) {
+      String var2 = var1.getName().toLowerCase(Locale.ROOT);
+      if (var2.endsWith(".bbmodel")) {
+         return true;
+      } else {
+         JsonObject var3 = object(var0, "meta");
+         return var3 != null && "java_block".equals(string(var3, "model_format", ""));
+      }
+   }
+
+   /**
+    * @param animated keep every group as a movable bone, nested exactly like in Blockbench. Models without animations
+    *                 keep the original behaviour, where groups do not turn cubes that have a rotation of their own.
+    */
+   private static Map<Integer, List<CustomPortalGunModel.GroupTransform>> readGroups(JsonObject var0, boolean animated) {
+      JsonArray var1 = array(var0, "groups");
+      if (var1 == null && animated) {
+         var1 = new JsonArray();
+      }
+
+      if (var1 == null) {
+         return Collections.emptyMap();
+      } else {
+         LinkedHashMap var2 = new LinkedHashMap();
+         LinkedHashMap var3 = new LinkedHashMap();
+
+         for (JsonElement var5 : var1) {
+            if (var5 != null && var5.isJsonObject()) {
+               JsonObject var6 = var5.getAsJsonObject();
+               String var7 = string(var6, "uuid", null);
+               if (var7 != null && var7.length() > 0) {
+                  var3.put(var7, var6);
+               }
+
+               if (!animated) {
+                  collectGroupTransforms(var6, Collections.emptyList(), var2);
+               }
+            }
+         }
+
+         JsonArray var9 = array(var0, "outliner");
+         if (var9 != null) {
+            Map var10 = readElementUuidMap(var0);
+            Map var11 = readElementRotationMap(var0);
+
+            for (JsonElement var8 : var9) {
+               collectOutlinerGroupTransforms(var8, Collections.emptyList(), var3, var10, var11, var2, animated);
+            }
+         }
+
+         return var2;
+      }
+   }
+
+   private static Map<String, Integer> readElementUuidMap(JsonObject var0) {
+      JsonArray var1 = array(var0, "elements");
+      if (var1 == null) {
+         return Collections.emptyMap();
+      } else {
+         LinkedHashMap var2 = new LinkedHashMap();
+         int var3 = 0;
+
+         for (JsonElement var5 : var1) {
+            if (var5 != null && var5.isJsonObject()) {
+               String var6 = string(var5.getAsJsonObject(), "uuid", null);
+               if (var6 != null && var6.length() > 0) {
+                  var2.put(var6, Integer.valueOf(var3));
+               }
+            }
+
+            var3++;
+         }
+
+         return var2;
+      }
+   }
+
+   private static Map<String, Boolean> readElementRotationMap(JsonObject var0) {
+      JsonArray var1 = array(var0, "elements");
+      if (var1 == null) {
+         return Collections.emptyMap();
+      } else {
+         LinkedHashMap var2 = new LinkedHashMap();
+
+         for (JsonElement var4 : var1) {
+            if (var4 != null && var4.isJsonObject()) {
+               JsonObject var5 = var4.getAsJsonObject();
+               String var6 = string(var5, "uuid", null);
+               if (var6 != null && var6.length() > 0) {
+                  var2.put(var6, Boolean.valueOf(hasElementRotation(var5)));
+               }
+            }
+         }
+
+         return var2;
+      }
+   }
+
+   private static void collectOutlinerGroupTransforms(
+      JsonElement var0,
+      List<CustomPortalGunModel.GroupTransform> var1,
+      Map<String, JsonObject> var2,
+      Map<String, Integer> var3,
+      Map<String, Boolean> var4,
+      Map<Integer, List<CustomPortalGunModel.GroupTransform>> var5,
+      boolean animated
+   ) {
+      if (var0 != null && !var0.isJsonNull()) {
+         if (var0.isJsonPrimitive()) {
+            String var13 = var0.getAsString();
+            Integer var14 = var3.get(var13);
+            boolean var15 = Boolean.TRUE.equals(var4.get(var13));
+            if (var14 != null && !var1.isEmpty() && (animated || !var15)) {
+               var5.put(var14, var1);
+            }
+         } else if (var0.isJsonObject()) {
+            JsonObject var6 = var0.getAsJsonObject();
+            String var7 = string(var6, "uuid", null);
+            JsonObject var8 = var7 == null ? null : var2.get(var7);
+            if (var8 == null && animated) {
+               var8 = var6;
+            }
+
+            List<CustomPortalGunModel.GroupTransform> var9 = var1;
+            if (var8 != null) {
+               CustomPortalGunModel.GroupTransform var10 = readGroupTransform(var8, animated);
+               if (var10 != null) {
+                  var9 = new ArrayList<>(var1);
+                  var9.add(var10);
+               }
+            }
+
+            JsonArray var16 = array(var6, "children");
+            if (var16 != null) {
+               for (JsonElement var12 : var16) {
+                  collectOutlinerGroupTransforms(var12, var9, var2, var3, var4, var5, animated);
+               }
+            }
+         }
+      }
+   }
+
+   private static boolean hasElementRotation(JsonObject var0) {
+      float[] var1 = readVector(var0, "rotation", new float[]{0.0F, 0.0F, 0.0F});
+      return var1[0] != 0.0F || var1[1] != 0.0F || var1[2] != 0.0F;
+   }
+
+   private static void collectGroupTransforms(
+      JsonObject var0, List<CustomPortalGunModel.GroupTransform> var1, Map<Integer, List<CustomPortalGunModel.GroupTransform>> var2
+   ) {
+      List<CustomPortalGunModel.GroupTransform> var3 = var1;
+      CustomPortalGunModel.GroupTransform var4 = readGroupTransform(var0, false);
+      if (var4 != null) {
+         var3 = new ArrayList<>(var1);
+         var3.add(var4);
+      }
+
+      JsonArray var5 = array(var0, "children");
+      if (var5 != null) {
+         for (JsonElement var7 : var5) {
+            if (var7 != null) {
+               if (var7.isJsonPrimitive() && var7.getAsJsonPrimitive().isNumber()) {
+                  var2.put(var7.getAsInt(), var3);
+               } else if (var7.isJsonObject()) {
+                  collectGroupTransforms(var7.getAsJsonObject(), var3, var2);
+               }
+            }
+         }
+      }
+   }
+
+   private static CustomPortalGunModel.GroupTransform readGroupTransform(JsonObject var0, boolean animated) {
+      float[] var1 = readVector(var0, "rotation", new float[]{0.0F, 0.0F, 0.0F});
+      if (!animated && var1[0] == 0.0F && var1[1] == 0.0F && var1[2] == 0.0F) {
+         return null;
+      } else {
+         float[] var2 = readVector(var0, "origin", animated ? new float[]{0.0F, 0.0F, 0.0F} : new float[]{8.0F, 8.0F, 8.0F});
+         return new CustomPortalGunModel.GroupTransform(string(var0, "uuid", null), var2, var1);
+      }
+   }
+
+   private static int[] readTextureSize(JsonObject var0) {
+      JsonArray var1 = array(var0, "texture_size");
+      if (var1 != null && var1.size() >= 2) {
+         int var2 = Math.max(1, var1.get(0).getAsInt());
+         int var3 = Math.max(1, var1.get(1).getAsInt());
+         return new int[]{var2, var3};
+      } else {
+         return new int[]{16, 16};
+      }
+   }
+
+   private static int[] readBlockbenchTextureSize(JsonObject var0) {
+      JsonObject var1 = object(var0, "resolution");
+      if (var1 != null) {
+         int var2 = Math.max(1, (int)number(var1, "width", 16.0F));
+         int var3 = Math.max(1, (int)number(var1, "height", 16.0F));
+         return new int[]{var2, var3};
+      } else {
+         return readTextureSize(var0);
+      }
+   }
+
+   private static CustomPortalGunModel.DisplayTransform readFirstPersonDisplayTransform(JsonObject var0) {
+      JsonObject var1 = object(var0, "display");
+      if (var1 == null) {
+         return CustomPortalGunModel.DisplayTransform.NONE;
+      } else {
+         JsonObject var2 = object(var1, "firstperson_righthand");
+         if (var2 == null) {
+            var2 = object(var1, "firstperson_lefthand");
+         }
+
+         if (var2 == null) {
+            return CustomPortalGunModel.DisplayTransform.NONE;
+         } else {
+            float[] var3 = readVector(var2, "rotation", new float[]{0.0F, 0.0F, 0.0F});
+            float[] var4 = readVector(var2, "translation", new float[]{0.0F, 0.0F, 0.0F});
+            float[] var5 = readVector(var2, "scale", new float[]{1.0F, 1.0F, 1.0F});
+            return new CustomPortalGunModel.DisplayTransform(var3, var4, var5);
+         }
+      }
+   }
+
+   private static String readSuggestedTexturePath(JsonObject var0) {
+      JsonElement var1 = var0.get("textures");
+      if (var1 == null || var1.isJsonNull()) {
+         return null;
+      } else if (var1.isJsonArray()) {
+         JsonArray var6 = var1.getAsJsonArray();
+         if (var6.size() != 0 && var6.get(0).isJsonObject()) {
+            JsonObject var7 = var6.get(0).getAsJsonObject();
+            String var8 = string(var7, "name", null);
+            return var8 != null && !var8.trim().isEmpty() ? textureReferenceToFile(var8) : null;
+         } else {
+            return null;
+         }
+      } else if (!var1.isJsonObject()) {
+         return null;
+      } else {
+         JsonObject var2 = var1.getAsJsonObject();
+         String var3 = null;
+         if (var2.has("0")) {
+            var3 = var2.get("0").getAsString();
+         } else {
+            for (java.util.Map.Entry var5 : var2.entrySet()) {
+               if (!"particle".equals(var5.getKey()) && ((JsonElement)var5.getValue()).isJsonPrimitive()) {
+                  var3 = ((JsonElement)var5.getValue()).getAsString();
+                  break;
+               }
+            }
+         }
+
+         return textureReferenceToFile(var3);
+      }
+   }
+
+   private static String textureReferenceToFile(String var0) {
+      if (var0 != null && !var0.trim().isEmpty() && !var0.startsWith("#")) {
+         String var1 = var0.trim().replace('\\', '/');
+         int var2 = var1.indexOf(58);
+         if (var2 >= 0) {
+            var1 = var1.substring(var2 + 1);
+         }
+
+         if (var1.endsWith(".png")) {
+            return var1.indexOf(47) >= 0 ? var1 : "textures/" + var1;
+         } else if (var1.startsWith("textures/")) {
+            return var1 + ".png";
+         } else {
+            int var3 = var1.lastIndexOf(47);
+            String var4 = var3 >= 0 ? var1.substring(var3 + 1) : var1;
+            return "textures/" + var4 + ".png";
+         }
+      } else {
+         return null;
+      }
+   }
+
+   private static boolean isPortalColorElement(String var0) {
+      return "color".equals(var0);
+   }
+
+   private static float[] buildCoordinateMap(float[] var0, float[] var1) {
+      float[] var2 = new float[Direction.values().length];
+      var2[Direction.WEST.get3DDataValue()] = var0[0];
+      var2[Direction.DOWN.get3DDataValue()] = var0[1];
+      var2[Direction.NORTH.get3DDataValue()] = var0[2];
+      var2[Direction.EAST.get3DDataValue()] = var1[0];
+      var2[Direction.UP.get3DDataValue()] = var1[1];
+      var2[Direction.SOUTH.get3DDataValue()] = var1[2];
+      return var2;
+   }
+
+   private static Direction direction(String var0) {
+      if ("north".equals(var0)) {
+         return Direction.NORTH;
+      } else if ("south".equals(var0)) {
+         return Direction.SOUTH;
+      } else if ("east".equals(var0)) {
+         return Direction.EAST;
+      } else if ("west".equals(var0)) {
+         return Direction.WEST;
+      } else if ("up".equals(var0)) {
+         return Direction.UP;
+      } else {
+         return "down".equals(var0) ? Direction.DOWN : null;
+      }
+   }
+
+   private static float[] rotateElementVertex(float[] var0, CustomPortalGunModel.Element var1) {
+      CustomPortalGunModel.ElementRotation var2 = var1.rotation;
+      if (var2 != CustomPortalGunModel.ElementRotation.NONE && !var2.isNone()) {
+         float[] var3 = var0;
+         if (var2.rotation[0] != 0.0F) {
+            var3 = rotateAroundAxis(var0, var2.origin, "x", var2.rotation[0]);
+         }
+
+         if (var2.rotation[1] != 0.0F) {
+            var3 = rotateAroundAxis(var3, var2.origin, "y", var2.rotation[1]);
+         }
+
+         if (var2.rotation[2] != 0.0F) {
+            var3 = rotateAroundAxis(var3, var2.origin, "z", var2.rotation[2]);
+         }
+
+         return var3;
+      } else {
+         return var0;
+      }
+   }
+
+   private static float[] applyGroupTransforms(float[] var0, List<CustomPortalGunModel.GroupTransform> var1) {
+      if (var1.isEmpty()) {
+         return var0;
+      } else {
+         float[] var2 = var0;
+
+         for (int var3 = var1.size() - 1; var3 >= 0; var3--) {
+            var2 = rotateAround(var2, var1.get(var3));
+         }
+
+         return var2;
+      }
+   }
+
+   private static float[] applyGroupTransforms(float[] vertex, List<CustomPortalGunModel.GroupTransform> groups, GunPose pose) {
+      if (pose == null) {
+         return applyGroupTransforms(vertex, groups);
+      }
+
+      for (int i = groups.size() - 1; i >= 0; i--) {
+         CustomPortalGunModel.GroupTransform group = groups.get(i);
+         GunPose.Bone bone = pose.get(group.uuid);
+         if (bone == null) {
+            vertex = rotateAround(vertex, group);
+         } else {
+            float[] origin = group.origin;
+            float[] scaled = new float[3];
+            float[] rotation = new float[3];
+
+            for (int axis = 0; axis < 3; axis++) {
+               scaled[axis] = origin[axis] + (vertex[axis] - origin[axis]) * bone.scale[axis];
+               rotation[axis] = group.rotation[axis] + bone.rotation[axis];
+            }
+
+            vertex = rotateAround(scaled, new CustomPortalGunModel.GroupTransform(group.uuid, origin, rotation));
+            vertex = new float[]{vertex[0] + bone.position[0], vertex[1] + bone.position[1], vertex[2] + bone.position[2]};
+         }
+      }
+
+      return vertex;
+   }
+
+   private static float[] rotateAround(float[] var0, CustomPortalGunModel.GroupTransform var1) {
+      float[] var2 = var0;
+      if (var1.rotation[0] != 0.0F) {
+         var2 = rotateAroundAxis(var0, var1.origin, "x", var1.rotation[0]);
+      }
+
+      if (var1.rotation[1] != 0.0F) {
+         var2 = rotateAroundAxis(var2, var1.origin, "y", var1.rotation[1]);
+      }
+
+      if (var1.rotation[2] != 0.0F) {
+         var2 = rotateAroundAxis(var2, var1.origin, "z", var1.rotation[2]);
+      }
+
+      return var2;
+   }
+
+   private static float[] scaleAround(float[] var0, float[] var1, float var2) {
+      return new float[]{var1[0] + (var0[0] - var1[0]) * var2, var1[1] + (var0[1] - var1[1]) * var2, var1[2] + (var0[2] - var1[2]) * var2};
+   }
+
+   private static float[] translateRenderVertex(float[] var0, float[] var1) {
+      if (var1 != null && var1.length >= 3) {
+         return var1[0] == 0.0F && var1[1] == 0.0F && var1[2] == 0.0F
+            ? var0
+            : new float[]{var0[0] + var1[0] / 16.0F, var0[1] + var1[1] / 16.0F, var0[2] + var1[2] / 16.0F};
+      } else {
+         return var0;
+      }
+   }
+
+   private static float[] rotateAroundAxis(float[] var0, float[] var1, String var2, float var3) {
+      double var4 = Math.toRadians((double)var3);
+      double var6 = Math.sin(var4);
+      double var8 = Math.cos(var4);
+      float var10 = var0[0] - var1[0];
+      float var11 = var0[1] - var1[1];
+      float var12 = var0[2] - var1[2];
+      float var13 = var10;
+      float var14 = var11;
+      float var15 = var12;
+      if ("x".equals(var2)) {
+         var14 = (float)((double)var11 * var8 - (double)var12 * var6);
+         var15 = (float)((double)var11 * var6 + (double)var12 * var8);
+      } else if ("y".equals(var2)) {
+         var13 = (float)((double)var10 * var8 + (double)var12 * var6);
+         var15 = (float)((double)(-var10) * var6 + (double)var12 * var8);
+      } else if ("z".equals(var2)) {
+         var13 = (float)((double)var10 * var8 - (double)var11 * var6);
+         var14 = (float)((double)var10 * var6 + (double)var11 * var8);
+      }
+
+      return new float[]{var13 + var1[0], var14 + var1[1], var15 + var1[2]};
+   }
+
+   private static float calculateBlockbenchYAnchor(List<CustomPortalGunModel.Element> var0) {
+      float var1 = Float.NEGATIVE_INFINITY;
+
+      for (CustomPortalGunModel.Element var3 : var0) {
+         float[] var4 = buildCoordinateMap(var3.from, var3.to);
+
+         for (int var5 = 0; var5 < 2; var5++) {
+            for (int var6 = 0; var6 < 2; var6++) {
+               for (int var7 = 0; var7 < 2; var7++) {
+                  float[] var8 = new float[]{
+                     var4[var5 == 0 ? Direction.WEST.get3DDataValue() : Direction.EAST.get3DDataValue()],
+                     var4[var6 == 0 ? Direction.DOWN.get3DDataValue() : Direction.UP.get3DDataValue()],
+                     var4[var7 == 0 ? Direction.NORTH.get3DDataValue() : Direction.SOUTH.get3DDataValue()]
+                  };
+                  float[] var9 = rotateElementVertex(var8, var3);
+                  var9 = applyGroupTransforms(var9, var3.groupTransforms);
+                  var1 = Math.max(var1, var9[1]);
+               }
+            }
+         }
+      }
+
+      return var1 == Float.NEGATIVE_INFINITY ? 24.0F : 18.5F + var1;
+   }
+
+   private static float[] calculateBlockbenchPreviewAnchors(List<CustomPortalGunModel.Element> var0) {
+      float var1 = Float.POSITIVE_INFINITY;
+      float var2 = Float.NEGATIVE_INFINITY;
+      float var3 = Float.POSITIVE_INFINITY;
+      float var4 = Float.NEGATIVE_INFINITY;
+
+      for (CustomPortalGunModel.Element var6 : var0) {
+         float[] var7 = buildCoordinateMap(var6.from, var6.to);
+
+         for (int var8 = 0; var8 < 2; var8++) {
+            for (int var9 = 0; var9 < 2; var9++) {
+               for (int var10 = 0; var10 < 2; var10++) {
+                  float[] var11 = new float[]{
+                     var7[var8 == 0 ? Direction.WEST.get3DDataValue() : Direction.EAST.get3DDataValue()],
+                     var7[var9 == 0 ? Direction.DOWN.get3DDataValue() : Direction.UP.get3DDataValue()],
+                     var7[var10 == 0 ? Direction.NORTH.get3DDataValue() : Direction.SOUTH.get3DDataValue()]
+                  };
+                  float[] var12 = rotateElementVertex(var11, var6);
+                  var12 = applyGroupTransforms(var12, var6.groupTransforms);
+                  var1 = Math.min(var1, var12[0]);
+                  var2 = Math.max(var2, var12[0]);
+                  var3 = Math.min(var3, var12[2]);
+                  var4 = Math.max(var4, var12[2]);
+               }
+            }
+         }
+      }
+
+      return var1 != Float.POSITIVE_INFINITY && var3 != Float.POSITIVE_INFINITY
+         ? new float[]{(var1 + var2) * 0.5F, (var3 + var4) * 0.5F}
+         : new float[]{8.0F, 4.0F};
+   }
+
+   private static float[] calculateBlockbenchPreviewFit(List<CustomPortalGunModel.Element> var0, float var1, float[] var2) {
+      float var3 = Float.POSITIVE_INFINITY;
+      float var4 = Float.POSITIVE_INFINITY;
+      float var5 = Float.POSITIVE_INFINITY;
+      float var6 = Float.NEGATIVE_INFINITY;
+      float var7 = Float.NEGATIVE_INFINITY;
+      float var8 = Float.NEGATIVE_INFINITY;
+
+      for (CustomPortalGunModel.Element var10 : var0) {
+         float[] var11 = buildCoordinateMap(var10.from, var10.to);
+
+         for (int var12 = 0; var12 < 2; var12++) {
+            for (int var13 = 0; var13 < 2; var13++) {
+               for (int var14 = 0; var14 < 2; var14++) {
+                  float[] var15 = new float[]{
+                     var11[var12 == 0 ? Direction.WEST.get3DDataValue() : Direction.EAST.get3DDataValue()],
+                     var11[var13 == 0 ? Direction.DOWN.get3DDataValue() : Direction.UP.get3DDataValue()],
+                     var11[var14 == 0 ? Direction.NORTH.get3DDataValue() : Direction.SOUTH.get3DDataValue()]
+                  };
+                  float[] var16 = rotateElementVertex(var15, var10);
+                  var16 = applyGroupTransforms(var16, var10.groupTransforms);
+                  float[] var17 = toRenderVertex(var16, true, var1, var2[0], var2[1]);
+                  var3 = Math.min(var3, var17[0]);
+                  var4 = Math.min(var4, var17[1]);
+                  var5 = Math.min(var5, var17[2]);
+                  var6 = Math.max(var6, var17[0]);
+                  var7 = Math.max(var7, var17[1]);
+                  var8 = Math.max(var8, var17[2]);
+               }
+            }
+         }
+      }
+
+      if (var3 != Float.POSITIVE_INFINITY && var4 != Float.POSITIVE_INFINITY && var5 != Float.POSITIVE_INFINITY) {
+         float var18 = Math.max(var6 - var3, Math.max(var7 - var4, var8 - var5));
+         float var19 = var18 <= 1.15F ? 1.0F : 1.15F / var18;
+         float var20 = (var4 + var7) * 0.5F;
+         float var21 = Math.abs(var20 - 1.35F) > 0.16F ? 1.35F - var20 : 0.0F;
+         return new float[]{var19, (var3 + var6) * 0.5F, var20, (var5 + var8) * 0.5F, var21};
+      } else {
+         return new float[]{1.0F, 0.0F, 0.0F, 0.0F, 0.0F};
+      }
+   }
+
+   private static float[] toRenderVertex(float[] var0, boolean var1, float var2, float var3, float var4) {
+      return new float[]{(var0[0] - var3) / 16.0F, (var1 ? var2 - var0[1] : var0[1] + 16.0F) / 16.0F, (var0[2] - var4) / 16.0F};
+   }
+
+   private static float[] computeNormal(float[][] var0) {
+      float var1 = var0[1][0] - var0[0][0];
+      float var2 = var0[1][1] - var0[0][1];
+      float var3 = var0[1][2] - var0[0][2];
+      float var4 = var0[2][0] - var0[1][0];
+      float var5 = var0[2][1] - var0[1][1];
+      float var6 = var0[2][2] - var0[1][2];
+      float var7 = var2 * var6 - var3 * var5;
+      float var8 = var3 * var4 - var1 * var6;
+      float var9 = var1 * var5 - var2 * var4;
+      float var10 = (float)Math.sqrt((double)(var7 * var7 + var8 * var8 + var9 * var9));
+      return var10 < 1.0E-5F ? new float[]{0.0F, 1.0F, 0.0F} : new float[]{var7 / var10, var8 / var10, var9 / var10};
+   }
+
+   private static boolean isDegenerate(float[][] var0) {
+      float var1 = var0[1][0] - var0[0][0];
+      float var2 = var0[1][1] - var0[0][1];
+      float var3 = var0[1][2] - var0[0][2];
+      float var4 = var0[2][0] - var0[1][0];
+      float var5 = var0[2][1] - var0[1][1];
+      float var6 = var0[2][2] - var0[1][2];
+      float var7 = var2 * var6 - var3 * var5;
+      float var8 = var3 * var4 - var1 * var6;
+      float var9 = var1 * var5 - var2 * var4;
+      return var7 * var7 + var8 * var8 + var9 * var9 < 1.0E-10F;
+   }
+
+   private static void applyDepthBias(float[][] var0, float[] var1, int var2, Direction var3) {
+      float var4 = 4.5E-4F + (float)var2 * 3.5E-5F + (float)var3.get3DDataValue() * 6.0E-6F;
+
+      for (int var5 = 0; var5 < var0.length; var5++) {
+         var0[var5][0] = var0[var5][0] + var1[0] * var4;
+         var0[var5][1] = var0[var5][1] + var1[1] * var4;
+         var0[var5][2] = var0[var5][2] + var1[2] * var4;
+      }
+   }
+
+   private static float[] readVector(JsonObject var0, String var1, float[] var2) {
+      JsonArray var3 = array(var0, var1);
+      return var3 != null && var3.size() >= 3 ? new float[]{var3.get(0).getAsFloat(), var3.get(1).getAsFloat(), var3.get(2).getAsFloat()} : var2;
+   }
+
+   private static float[] readVector4(JsonObject var0, String var1) {
+      JsonArray var2 = array(var0, var1);
+      return var2 != null && var2.size() >= 4
+         ? new float[]{var2.get(0).getAsFloat(), var2.get(1).getAsFloat(), var2.get(2).getAsFloat(), var2.get(3).getAsFloat()}
+         : null;
+   }
+
+   private static JsonObject object(JsonObject var0, String var1) {
+      JsonElement var2 = var0.get(var1);
+      return var2 != null && var2.isJsonObject() ? var2.getAsJsonObject() : null;
+   }
+
+   private static JsonArray array(JsonObject var0, String var1) {
+      JsonElement var2 = var0.get(var1);
+      return var2 != null && var2.isJsonArray() ? var2.getAsJsonArray() : null;
+   }
+
+   private static String string(JsonObject var0, String var1, String var2) {
+      JsonElement var3 = var0.get(var1);
+      return var3 != null && var3.isJsonPrimitive() ? var3.getAsString() : var2;
+   }
+
+   private static float number(JsonObject var0, String var1, float var2) {
+      JsonElement var3 = var0.get(var1);
+      return var3 != null && var3.isJsonPrimitive() ? var3.getAsFloat() : var2;
+   }
+
+   public void renderWithAccent(
+      MatrixStack var1, IVertexBuilder var2, int var3, int var4, Colour var5, Colour var6, boolean var7, boolean var8, boolean var9, float var10, float[] var11, GunPose pose
+   ) {
+      Entry var12 = var1.last();
+      Matrix4f var13 = var12.pose();
+      Matrix3f var14 = var12.normal();
+
+      for (CustomPortalGunModel.Element var16 : this.elements) {
+         Colour var10000;
+         label28: {
+            if (var16.accentColored) {
+               if (var6 != null) {
+                  var10000 = var6;
+                  break label28;
+               }
+            } else if (var16.portalColored && var5 != null) {
+               var10000 = var5;
+               break label28;
+            }
+
+            var10000 = Colour.WHITE;
+         }
+
+         Colour var17 = var10000;
+         int var18 = var16.portalColored && var7 ? LightTexture.pack(15, 15) : var3;
+
+         for (java.util.Map.Entry var20 : var16.faces.entrySet()) {
+            this.renderFace(
+               var16, (String)var20.getKey(), (CustomPortalGunModel.Face)var20.getValue(), var2, var13, var14, var18, var4, var17, var8, var9, var10, var11, pose
+            );
+         }
+      }
+   }
+
+   private static final class DisplayTransform {
+      static final CustomPortalGunModel.DisplayTransform NONE = new CustomPortalGunModel.DisplayTransform(
+         new float[]{0.0F, 0.0F, 0.0F}, new float[]{0.0F, 0.0F, 0.0F}, new float[]{1.0F, 1.0F, 1.0F}
+      );
+      private final float[] rotation;
+      private final float[] translation;
+      private final float[] scale;
+
+      DisplayTransform(float[] var1, float[] var2, float[] var3) {
+         this.rotation = var1;
+         this.translation = var2;
+         this.scale = var3;
+      }
+
+      float[] applyToModelSpace(float[] var1) {
+         float[] var2 = new float[]{
+            (var1[0] - CustomPortalGunModel.BLOCKBENCH_DISPLAY_ORIGIN[0]) * this.scale[0] * 0.6666667F,
+            (var1[1] - CustomPortalGunModel.BLOCKBENCH_DISPLAY_ORIGIN[1]) * this.scale[1] * 0.6666667F,
+            (var1[2] - CustomPortalGunModel.BLOCKBENCH_DISPLAY_ORIGIN[2]) * this.scale[2] * 0.6666667F
+         };
+         if (this.rotation[2] != 0.0F) {
+            var2 = rotateLocalAroundAxis(var2, "z", this.rotation[2]);
+         }
+
+         if (this.rotation[1] != 0.0F) {
+            var2 = rotateLocalAroundAxis(var2, "y", this.rotation[1]);
+         }
+
+         if (this.rotation[0] != 0.0F) {
+            var2 = rotateLocalAroundAxis(var2, "x", this.rotation[0]);
+         }
+
+         return new float[]{
+            var2[0] + CustomPortalGunModel.BLOCKBENCH_DISPLAY_ORIGIN[0] + this.translation[0],
+            var2[1] + CustomPortalGunModel.BLOCKBENCH_DISPLAY_ORIGIN[1] + this.translation[1],
+            var2[2] + CustomPortalGunModel.BLOCKBENCH_DISPLAY_ORIGIN[2] + this.translation[2]
+         };
+      }
+
+      float[] getScaleOrigin() {
+         return new float[]{
+            CustomPortalGunModel.BLOCKBENCH_DISPLAY_ORIGIN[0] + this.translation[0],
+            CustomPortalGunModel.BLOCKBENCH_DISPLAY_ORIGIN[1] + this.translation[1],
+            CustomPortalGunModel.BLOCKBENCH_DISPLAY_ORIGIN[2] + this.translation[2]
+         };
+      }
+
+      private static float[] rotateLocalAroundAxis(float[] var0, String var1, float var2) {
+         double var3 = Math.toRadians((double)var2);
+         double var5 = Math.sin(var3);
+         double var7 = Math.cos(var3);
+         float var9 = var0[0];
+         float var10 = var0[1];
+         float var11 = var0[2];
+         float var12 = var9;
+         float var13 = var10;
+         float var14 = var11;
+         if ("x".equals(var1)) {
+            var13 = (float)((double)var10 * var7 - (double)var11 * var5);
+            var14 = (float)((double)var10 * var5 + (double)var11 * var7);
+         } else if ("y".equals(var1)) {
+            var12 = (float)((double)var9 * var7 + (double)var11 * var5);
+            var14 = (float)((double)(-var9) * var5 + (double)var11 * var7);
+         } else if ("z".equals(var1)) {
+            var12 = (float)((double)var9 * var7 - (double)var10 * var5);
+            var13 = (float)((double)var9 * var5 + (double)var10 * var7);
+         }
+
+         return new float[]{var12, var13, var14};
+      }
+   }
+
+   private static final class Element {
+      final float[] from;
+      final float[] to;
+      final CustomPortalGunModel.ElementRotation rotation;
+      final Map<String, CustomPortalGunModel.Face> faces;
+      final int ordinal;
+      final boolean portalColored;
+      final List<CustomPortalGunModel.GroupTransform> groupTransforms;
+      final boolean accentColored;
+
+      Element(
+         float[] var1,
+         float[] var2,
+         CustomPortalGunModel.ElementRotation var3,
+         Map<String, CustomPortalGunModel.Face> var4,
+         int var5,
+         boolean var6,
+         List<CustomPortalGunModel.GroupTransform> var7
+      ) {
+         this(var1, var2, var3, var4, var5, var6, false, var7);
+      }
+
+      Element(
+         float[] var1,
+         float[] var2,
+         CustomPortalGunModel.ElementRotation var3,
+         Map<String, CustomPortalGunModel.Face> var4,
+         int var5,
+         boolean var6,
+         boolean var7,
+         List<CustomPortalGunModel.GroupTransform> var8
+      ) {
+         this.from = var1;
+         this.to = var2;
+         this.rotation = var3;
+         this.faces = var4;
+         this.ordinal = var5;
+         this.portalColored = var6;
+         this.groupTransforms = var8;
+         this.accentColored = var7;
+      }
+   }
+
+   private static final class ElementRotation {
+      static final CustomPortalGunModel.ElementRotation NONE = new CustomPortalGunModel.ElementRotation(
+         new float[]{0.0F, 0.0F, 0.0F}, new float[]{8.0F, 8.0F, 8.0F}
+      );
+      final float[] rotation;
+      final float[] origin;
+
+      ElementRotation(String var1, float var2, float[] var3) {
+         this.rotation = new float[]{0.0F, 0.0F, 0.0F};
+         if ("x".equals(var1)) {
+            this.rotation[0] = var2;
+         } else if ("y".equals(var1)) {
+            this.rotation[1] = var2;
+         } else if ("z".equals(var1)) {
+            this.rotation[2] = var2;
+         }
+
+         this.origin = var3;
+      }
+
+      ElementRotation(float[] var1, float[] var2) {
+         this.rotation = var1;
+         this.origin = var2;
+      }
+
+      boolean isNone() {
+         return this.rotation[0] == 0.0F && this.rotation[1] == 0.0F && this.rotation[2] == 0.0F;
+      }
+   }
+
+   private static final class Face {
+      final float[] uv;
+      final int rotationDegrees;
+
+      Face(float[] var1, int var2) {
+         this.uv = var1;
+         this.rotationDegrees = var2;
+      }
+   }
+
+   private static final class GroupTransform {
+      final String uuid;
+      final float[] origin;
+      final float[] rotation;
+
+      GroupTransform(String uuid, float[] var1, float[] var2) {
+         this.uuid = uuid;
+         this.origin = var1;
+         this.rotation = var2;
+      }
+   }
+}
