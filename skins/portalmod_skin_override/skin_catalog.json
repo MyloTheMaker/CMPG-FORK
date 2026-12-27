@@ -110,6 +110,16 @@
     "animations": "models/innovations_animations_animations.json"
   },
   {
+    "skin_id": "5rp2b29x6v",
+    "name": "Animated Mel Gun",
+    "description": "The portalgun from mel, but animated",
+    "framerate": 0,
+    "tintable": false,
+    "texture": "textures/5rp2b29x6v.png",
+    "model": "models/5rp2b29x6v.bbmodel",
+    "animations": "models/5rp2b29x6v_animations.json"
+  },
+  {
     "skin_id": "seasonal",
     "name": "Animated Seasonal",
     "description": "Spring, Summer, Fall!",
@@ -1216,6 +1226,16 @@
     "texture": "textures/painted_png.png",
     "model": "models/portalgun_mel.bbmodel",
     "animations": "models/portalgun_mel_animations.json"
+  },
+  {
+    "skin_id": "az52ybpc6q",
+    "name": "PaperClip Portalgun",
+    "description": "a portalgun with a paperclip on a prong",
+    "framerate": 0,
+    "tintable": false,
+    "texture": "textures/az52ybpc6q.png",
+    "model": "models/az52ybpc6q.bbmodel",
+    "animations": "models/az52ybpc6q_animations.json"
   },
   {
     "skin_id": "pastelnotexture",
