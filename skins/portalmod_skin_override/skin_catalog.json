@@ -80,6 +80,16 @@
     "texture": "textures/newglooby.png"
   },
   {
+    "skin_id": "fzprywh02t",
+    "name": "Advanced Portal Device",
+    "description": "The base mod portal gun but more advanced!",
+    "framerate": 0,
+    "tintable": false,
+    "texture": "textures/fzprywh02t.png",
+    "model": "models/fzprywh02t.bbmodel",
+    "animations": "models/fzprywh02t_animations.json"
+  },
+  {
     "skin_id": "americangun",
     "name": "American Gun",
     "description": "AMERICA!! FUCK YEAH",
@@ -2256,6 +2266,16 @@
     "texture": "textures/shark.png",
     "model": "models/shark.bbmodel",
     "animations": "models/shark_animations.json"
+  },
+  {
+    "skin_id": "ere6ytgb0d",
+    "name": "Shelled gun",
+    "description": "it appears to be the inner workings of a portal gun.. my god does this thing still work?!",
+    "framerate": 0,
+    "tintable": false,
+    "texture": "textures/ere6ytgb0d.png",
+    "model": "models/ere6ytgb0d.bbmodel",
+    "animations": "models/ere6ytgb0d_animations.json"
   },
   {
     "skin_id": "shock_roach",
