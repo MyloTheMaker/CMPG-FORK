@@ -310,6 +310,16 @@
     "texture": "textures/broken_portal_gun.png"
   },
   {
+    "skin_id": "959qqv4mwx",
+    "name": "Bulwark",
+    "description": "Belt-fed, camouflaged and very serious about portals. Works the bolt and throws brass.",
+    "framerate": 0,
+    "tintable": false,
+    "texture": "textures/959qqv4mwx.png",
+    "model": "models/959qqv4mwx.bbmodel",
+    "animations": "models/959qqv4mwx_animations.json"
+  },
+  {
     "skin_id": "cake",
     "name": "Cake - by kitykil1",
     "description": "True birthday skin!",
@@ -544,6 +554,16 @@
     "texture": "textures/elly_portal_gun.png"
   },
   {
+    "skin_id": "dtrb5me2hk",
+    "name": "Daybreaker",
+    "description": "A small sun in a gimbal, with flares, a corona and solar panels that unfold in the air.",
+    "framerate": 0,
+    "tintable": false,
+    "texture": "textures/dtrb5me2hk.png",
+    "model": "models/dtrb5me2hk.bbmodel",
+    "animations": "models/dtrb5me2hk_animations.json"
+  },
+  {
     "skin_id": "nullasillysvintage",
     "name": "Decayed Portal Device",
     "description": "\"A Decayed Handheld Portal Device...Looks Old\"",
@@ -746,6 +766,16 @@
     "texture": "textures/advanced2.png",
     "model": "models/advanced2.bbmodel",
     "animations": "models/advanced2_animations.json"
+  },
+  {
+    "skin_id": "3zg1uaa2a5",
+    "name": "Geode",
+    "description": "Cracked open and still growing. Six shards hover around its heart.",
+    "framerate": 0,
+    "tintable": false,
+    "texture": "textures/3zg1uaa2a5.png",
+    "model": "models/3zg1uaa2a5.bbmodel",
+    "animations": "models/3zg1uaa2a5_animations.json"
   },
   {
     "skin_id": "glass",
@@ -1292,6 +1322,16 @@
     "framerate": 0,
     "tintable": false,
     "texture": "textures/path.png"
+  },
+  {
+    "skin_id": "6h3r1sb2nu",
+    "name": "Permafrost",
+    "description": "Frozen solid, with fresh snow on top. The snowflakes spin up before it freezes a hole in space.",
+    "framerate": 0,
+    "tintable": false,
+    "texture": "textures/6h3r1sb2nu.png",
+    "model": "models/6h3r1sb2nu.bbmodel",
+    "animations": "models/6h3r1sb2nu_animations.json"
   },
   {
     "skin_id": "puz_gun",
@@ -1934,6 +1974,16 @@
     "framerate": 0,
     "tintable": false,
     "texture": "textures/sunset_lunvii.png"
+  },
+  {
+    "skin_id": "szhgxpz1ol",
+    "name": "Symbiont",
+    "description": "Half machine, half something else. It breathes, it blinks, and it bites when you fire.",
+    "framerate": 0,
+    "tintable": false,
+    "texture": "textures/szhgxpz1ol.png",
+    "model": "models/szhgxpz1ol.bbmodel",
+    "animations": "models/szhgxpz1ol_animations.json"
   },
   {
     "skin_id": "155232354",
