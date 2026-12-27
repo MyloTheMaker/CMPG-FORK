@@ -3,6 +3,7 @@ package net.cpgs.anim;
 import java.util.EnumMap;
 import java.util.Map;
 import java.util.UUID;
+import java.util.function.Consumer;
 
 /**
  * What one player and their portal gun are doing, and the pose that follows from it. {@link GunStateTracker} keeps one
@@ -25,6 +26,8 @@ public final class GunState {
    private GunAction action;
    private long actionStart = NEVER;
    private UUID actionGun;
+   /** Up to when the sounds and particles of the action have been played. */
+   private long actionHeard = NEVER;
    private boolean holding;
    private boolean lowHealth;
    private final Map<GunAction, Long> events = new EnumMap<>(GunAction.class);
@@ -91,6 +94,7 @@ public final class GunState {
    public void start(GunAction next, UUID gun, long now) {
       this.action = next;
       this.actionStart = now;
+      this.actionHeard = now - 1L;
       this.actionGun = gun;
    }
 
@@ -140,6 +144,57 @@ public final class GunState {
       loop(pose, animations.get(GunAction.OVERLAY), now);
       if (lastPortal != 0) {
          loop(pose, animations.get(lastPortal < 0 ? GunAction.OVERLAY_PRIMARY : GunAction.OVERLAY_SECONDARY), now);
+      }
+   }
+
+   /** Finds the sounds and particles that are due since the last call. */
+   void playEffects(Map<GunAction, GunAnimation> animations, int lastPortal, long before, long now, Consumer<GunEffect> output) {
+      loopEffects(animations.get(GunAction.OVERLAY), before, now, output);
+      if (lastPortal != 0) {
+         loopEffects(animations.get(lastPortal < 0 ? GunAction.OVERLAY_PRIMARY : GunAction.OVERLAY_SECONDARY), before, now, output);
+      }
+
+      if (this.lowHealth) {
+         loopEffects(animations.get(GunAction.LOW_HEALTH), before, now, output);
+      }
+
+      for (Map.Entry<GunAction, Long> event : this.events.entrySet()) {
+         GunAnimation animation = animations.get(event.getKey());
+         if (animation != null) {
+            animation.effectsBetween(seconds(before - event.getValue()), seconds(now - event.getValue()), false, output);
+         }
+      }
+
+      // Which portal was shot is only known a moment later, so wait for it before playing the wrong sound.
+      if (this.action != null && (this.action != GunAction.SHOOT || now - this.actionStart > 150L)) {
+         GunAnimation animation = animations.get(this.action.in(animations));
+         double length = 0.0;
+         if (animation != null) {
+            length = (double)animation.getLength();
+            animation.effectsBetween(seconds(this.actionHeard - this.actionStart), seconds(now - this.actionStart), false, output);
+         }
+
+         GunAnimation hold = animations.get(GunAction.HOLD);
+         if (hold != null && (this.holding || this.action == GunAction.LIFT)) {
+            hold.effectsBetween(seconds(before - this.actionStart) - length, seconds(now - this.actionStart) - length, true, output);
+         }
+
+         this.actionHeard = now;
+      }
+
+      // Movements follow what is on the screen. Players nobody sees make no sounds.
+      Movement movement = now - this.firstPerson.drawn < 250L ? this.firstPerson : this.thirdPerson;
+      if (now - movement.drawn < 250L && movement.gun == animations && movement.playing != null) {
+         GunAnimation animation = animations.get(movement.playing);
+         if (animation != null) {
+            animation.effectsBetween(seconds(before - movement.start), seconds(now - movement.start), movement.wraps, output);
+         }
+      }
+   }
+
+   private static void loopEffects(GunAnimation animation, long before, long now, Consumer<GunEffect> output) {
+      if (animation != null) {
+         animation.effectsBetween(seconds(before), seconds(now), true, output);
       }
    }
 
@@ -193,6 +248,8 @@ public final class GunState {
       private GunPose shown;
       private GunPose fadeFrom;
       private long fadeStart;
+      private boolean wraps;
+      private long drawn = NEVER;
 
       void addTo(GunPose pose, Map<GunAction, GunAnimation> animations, long now) {
          GunAction next = null;
@@ -240,12 +297,14 @@ public final class GunState {
 
          this.playing = next;
          this.start = nextStart;
+         this.wraps = loops;
+         this.drawn = now;
          GunPose target = new GunPose();
          GunAnimation animation = next == null ? null : animations.get(next);
          if (animation != null) {
             double time = seconds(Math.max(0L, now - nextStart));
             double length = (double)animation.getLength();
-            boolean wraps = loops || animation.isLooping() && (next == GunAction.JUMP || next == GunAction.FALL);
+            boolean wraps = this.wraps = loops || animation.isLooping() && (next == GunAction.JUMP || next == GunAction.FALL);
             animation.addTo(target, (float)(wraps ? time % length : Math.min(time, length)));
          }
 

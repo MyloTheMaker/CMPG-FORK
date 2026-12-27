@@ -36,7 +36,7 @@ h1 i{flex:none;width:12px;height:24px;border-radius:50%;border:3px solid var(--b
 </style>
 <header>
   <h1><i></i><i></i><span id="title">Portal gun animator</span></h1>
-  <button id="open">Open model or zip</button><input id="file" type="file" accept=".bbmodel,.zip,.png,.json" multiple hidden>
+  <button id="open">Open model or zip</button><input id="file" type="file" accept=".bbmodel,.zip,.png,.json,.ogg" multiple hidden>
   <button id="undo" aria-label="Undo" title="Undo (Ctrl+Z)">Undo</button><button id="redo" title="Redo (Ctrl+Y)">Redo</button>
   <button id="auto">Animate for me</button>
   <button id="export" class="main">Export</button>
@@ -76,7 +76,7 @@ main.drop::after{content:"Drop it here";position:absolute;inset:12px;border:4px 
   <p id="boot">Loading the 3D view…</p>
   <div class="bar" role="group" aria-label="Edit tools">
     <button id="mRotate" aria-pressed="true" title="Turn (R)">Turn</button><button id="mMove" aria-pressed="false" title="Move (G)">Move</button><button id="mScale" aria-pressed="false" title="Size (S)">Size</button>
-    <button id="light" title="Color of the portal light">Light: blue</button>
+    <button id="light" title="Color of the portal light">Light: blue</button><button id="night" title="Shows what glows in the dark">Night</button>
   </div>
   <div class="bar" role="group" aria-label="View">
     <button id="vHand">In hand</button><button id="vSide">Side</button><button id="vFront">Front</button><button id="vTop">Top</button>
@@ -105,6 +105,7 @@ footer{grid-column:1/-1;border-top:1px solid var(--line);height:clamp(190px,30vh
 .row>div{position:relative;flex:1}
 .row i{position:absolute;top:6px;width:12px;height:12px;margin-left:-6px;transform:rotate(45deg);background:var(--dim);border:1px solid var(--side);cursor:grab;touch-action:none}
 .row i.hold{transform:none}.row i.linear{background:var(--blue)}.row i.sharp{background:var(--orange)}.row i.on{background:var(--ink);outline:2px solid var(--orange)}
+.row.fx i{border-radius:50%;background:var(--blue)}.row.fx i.particle{background:var(--orange);border-radius:3px}
 .row.ruler{height:24px;position:sticky;top:0;z-index:3;background:var(--bg)}.row.ruler>span{background:var(--bg);z-index:4}
 .ruler u{position:absolute;bottom:2px;font-size:13px;text-decoration:none;color:var(--dim);padding-left:3px;border-left:1px solid var(--line)}
 #head{position:absolute;top:0;bottom:0;width:2px;background:var(--orange);z-index:3;pointer-events:none}
@@ -117,6 +118,7 @@ footer{grid-column:1/-1;border-top:1px solid var(--line);height:clamp(190px,30vh
     <button id="addKey" title="K">Add key</button><button id="delKey" title="Delete">Delete key</button>
     <label>Movement <select id="ease"><option value="">–</option><option value="ease">smooth stop</option><option value="sharp">hard hit</option><option value="linear">even speed</option><option value="flow">flowing</option><option value="hold">jump</option><option value="custom" hidden>handmade curve</option></select></label>
     <label>Speed <select id="rate"><option value="1">normal</option><option value=".5">half</option><option value=".2">slow</option></select></label>
+    <button id="addSound" title="Plays at the orange line">Add sound</button><button id="addSpark" title="Appear at the orange line">Add particles</button>
     <button id="clearAnim">Delete animation</button>
   </div>
   <div id="lines"><div id="grid"><div id="rows"></div><div id="head"></div></div></div>
@@ -151,7 +153,15 @@ code{font-family:ui-monospace,Consolas,monospace}
   <div id="done" hidden style="display:grid;gap:8px"><video id="xVideo" controls loop muted playsinline style="width:100%;border-radius:6px"></video><p id="doneText"></p></div>
   <menu><button type="button" id="xClose">Close</button><button type="button" id="xMake" class="main">Make the zip</button><button type="button" id="xSave" class="main" hidden>Save the zip</button></menu>
 </form></dialog>
-<dialog id="chooseBox"><form method="dialog"><h2>Which gun?</h2><p>This zip holds more than one.</p><label>Gun <select id="choose"></select></label><menu><button value="no">Cancel</button><button value="yes" class="main">Open</button></menu></form></dialog>
+<dialog id="fxBox"><form method="dialog"><h2 id="fxTitle">Sound</h2>
+<div id="fxSound"><label>Sound <select id="fxPick"></select></label><p><button type="button" id="fxFile">Add an .ogg file</button><input id="fxInput" type="file" accept=".ogg,audio/ogg" multiple hidden> <button type="button" id="fxHear">Listen</button></p>
+<label>Or a sound of the game <input id="fxGame" placeholder="minecraft:block.note_block.bell"></label>
+<label>Volume <input id="fxVolume" type="range" min="0" max="2" step="0.05"></label><label>Pitch <input id="fxPitch" type="range" min="0.5" max="2" step="0.05"></label></div>
+<div id="fxSpark"><label>Particle <input id="fxName" list="fxNames"></label><datalist id="fxNames"></datalist><small>A particle of the game, or dust with a colour, like dust#ff2a9f.</small>
+<label>Comes from <select id="fxFrom"></select></label><label>How many <input id="fxCount" type="range" min="1" max="40" step="1"></label><label>Spread <input id="fxSpread" type="range" min="0" max="0.6" step="0.02"></label><label>Speed <input id="fxSpeed" type="range" min="0" max="0.4" step="0.01"></label></div>
+<label>Time in seconds <input id="fxTime" type="number" min="0" step="0.01"></label>
+<menu><button value="delete" id="fxDelete">Delete</button><button value="no">Cancel</button><button value="yes" class="main">Done</button></menu></form></dialog>
+<dialog id="chooseBox"><form method="dialog"><h2>Which gun?</h2><p id="chooseText">This zip holds more than one.</p><label>Gun <select id="choose"></select></label><menu><button value="no">Cancel</button><button value="yes" class="main">Open</button></menu></form></dialog>
 
 <script type="module">
 const $ = id => document.getElementById(id);
@@ -276,7 +286,10 @@ const renderer = new THREE.WebGLRenderer({antialias: true});
 renderer.setClearColor(0x2c2f33); stage.prepend(renderer.domElement);
 const sun = new THREE.DirectionalLight(0xffffff, 1.9); sun.position.set(-30, 60, 25);
 const fill = new THREE.DirectionalLight(0xffffff, .5); fill.position.set(40, -10, -50);
-scene.add(sun, fill, new THREE.AmbientLight(0xffffff, 1.35));
+const sky = new THREE.AmbientLight(0xffffff, 1.35); scene.add(sun, fill, sky);
+/** 0 is day, 1 is a dark night in which only glowing textures are easy to see. */
+function setNight(k) { sun.intensity = 1.9 - 1.8 * k; fill.intensity = .5 - .46 * k; sky.intensity = 1.35 - 1.2 * k; }
+let night = false; const sparks = new THREE.Group(); scene.add(sparks);
 const helpers = new THREE.Group(); scene.add(helpers);
 const floor = new THREE.GridHelper(96, 12, 0x6b7178, 0x43484e); helpers.add(floor);
 const orbit = new OrbitControls(camera, renderer.domElement); orbit.enableDamping = false;
@@ -286,6 +299,24 @@ let root = new THREE.Group(), texture = null, N = new Map(), order = [], bounds 
 scene.add(root);
 const material = new THREE.MeshLambertMaterial({alphaTest: .1, side: THREE.DoubleSide, transparent: false});
 const lightMaterial = new THREE.MeshLambertMaterial({alphaTest: .1, side: THREE.DoubleSide});
+// Glowing textures: Blockbench calls them "emissive". The first is the main texture on parts marked as glowing.
+const glowMaterial = new THREE.MeshBasicMaterial({alphaTest: .1, side: THREE.DoubleSide}), glowLight = new THREE.MeshBasicMaterial({alphaTest: .1, side: THREE.DoubleSide});
+let glows = new Map();
+const isGlow = t => t?.render_mode === 'emissive';
+const usesTexture = i => (P.model.elements ?? []).some(e => Object.values(e.faces ?? {}).some(f => f?.texture === i));
+const hasGlow = () => (P.model.textures ?? []).some(isGlow) || order.some(n => P.parts[n.uuid]?.glow && n.own.length);
+/** Reads the emissive textures packed in the project. One that no face uses covers the whole gun as a glow map. */
+async function loadGlows() {
+  for (const g of glows.values()) { g.map?.dispose(); g.plain.dispose(); g.light.dispose(); }
+  glows = new Map();
+  for (const [i, t] of (P.model.textures ?? []).entries()) if (isGlow(t) && (i === 0 || t.source?.startsWith('data:image'))) {
+    let map = texture; if (i > 0) { const img = new Image(); img.src = t.source; try { await img.decode(); } catch { continue; } map = new THREE.Texture(img); map.magFilter = map.minFilter = THREE.NearestFilter; map.generateMipmaps = false; map.colorSpace = THREE.SRGBColorSpace; map.needsUpdate = true; }
+    const cover = !usesTexture(i), more = cover ? {transparent: true, polygonOffset: true, polygonOffsetFactor: -1, polygonOffsetUnits: -1} : {}, m = () => new THREE.MeshBasicMaterial({map, alphaTest: .1, side: THREE.DoubleSide, ...more});
+    glows.set(i, {map: i > 0 ? map : null, cover, plain: m(), light: m()});
+  }
+  tintGlow();
+}
+function tintGlow() { glowLight.color.copy(lightMaterial.color); for (const g of glows.values()) g.light.color.copy(lightMaterial.color); }
 const pickMaterial = new THREE.MeshBasicMaterial({color: 0xff9a3d, side: THREE.DoubleSide});
 
 // corners as [x, y, z] picks: 0 takes "from", 1 takes "to"
@@ -293,21 +324,26 @@ const FACES = {down: [[0, 0, 1], [0, 0, 0], [1, 0, 0], [1, 0, 1]], up: [[0, 1, 0
 const NORMAL = {down: [0, -1, 0], up: [0, 1, 0], north: [0, 0, -1], south: [0, 0, 1], west: [-1, 0, 0], east: [1, 0, 0]};
 const vec = (v, d = 0) => Array.isArray(v) && v.length > 2 ? v.slice(0, 3).map(Number) : [d, d, d];
 
-function cubeMesh(el, origin) {
-  const res = P.model.resolution ?? {width: 16, height: 16}, tx = P.model.textures?.[0], W = tx?.uv_width || res.width || 16, H = tx?.uv_height || res.height || 16;
+function cubeMesh(el, origin, part) {
+  const res = P.model.resolution ?? {width: 16, height: 16}, isLight = el.name === 'color', mats = [isLight ? lightMaterial : material], groups = [], covers = [...glows.values()].filter(g => g.cover);
+  const use = m => { let i = mats.indexOf(m); if (i < 0) i = mats.push(m) - 1; return i; };
   const pivot = vec(el.origin), grow = +el.inflate || 0, lo = vec(el.from).map((v, i) => v - grow - pivot[i]), hi = vec(el.to).map((v, i) => v + grow - pivot[i]);
   const pos = [], uv = [], nor = [], idx = [];
   for (const [name, corners] of Object.entries(FACES)) {
     const f = el.faces?.[name];
     if (!f || f.texture === null || !f.uv) continue;
+    const own = glows.get(f.texture), mine = own && !own.cover, tx = P.model.textures?.[mine ? f.texture : 0], W = tx?.uv_width || res.width || 16, H = tx?.uv_height || res.height || 16;
     const at = pos.length / 3, [u0, v0, u1, v1] = f.uv, turn = (f.rotation || 0) / 90, C = [[u0, v0], [u0, v1], [u1, v1], [u1, v0]];
     corners.forEach((c, i) => { pos.push(...c.map((p, a) => p ? hi[a] : lo[a])); const [u, v] = C[(i + turn) % 4]; uv.push(u / W, 1 - v / H); nor.push(...NORMAL[name]); });
+    groups.push([idx.length, mine ? use(isLight ? own.light : own.plain) : P.parts[part]?.glow ? use(isLight ? glowLight : glowMaterial) : 0]);
+    if (!mine) for (const g of covers) groups.push([idx.length, use(isLight ? g.light : g.plain)]);
     idx.push(at, at + 1, at + 2, at, at + 2, at + 3);
   }
   const g = new THREE.BufferGeometry();
   g.setAttribute('position', new THREE.Float32BufferAttribute(pos, 3)); g.setAttribute('uv', new THREE.Float32BufferAttribute(uv, 2)); g.setAttribute('normal', new THREE.Float32BufferAttribute(nor, 3)); g.setIndex(idx);
-  const mesh = new THREE.Mesh(g, el.name === 'color' ? lightMaterial : material), rot = vec(el.rotation);
-  mesh.position.set(...pivot.map((v, i) => v - origin[i])); mesh.rotation.set(rot[0] * RAD, rot[1] * RAD, rot[2] * RAD, 'ZYX'); mesh.userData.el = el;
+  for (const [start, m] of groups) g.addGroup(start, 6, m);
+  const mesh = new THREE.Mesh(g, mats), rot = vec(el.rotation);
+  mesh.position.set(...pivot.map((v, i) => v - origin[i])); mesh.rotation.set(rot[0] * RAD, rot[1] * RAD, rot[2] * RAD, 'ZYX'); mesh.userData.el = el; mesh.userData.mats = mats;
   return mesh;
 }
 const groupData = node => P.model.groups?.find?.(g => g.uuid === node.uuid) ?? node;
@@ -320,7 +356,7 @@ function build() {
   const walk = (node, parent) => {
     if (typeof node === 'string') {
       const el = elements.get(node);
-      if (el && (el.type ?? 'cube') === 'cube' && el.export !== false) { const m = cubeMesh(el, parent?.origin ?? [0, 0, 0]); m.userData.part = parent?.uuid; (parent?.obj ?? root).add(m); cubes.push(m); if (parent) parent.own.push(m); }
+      if (el && (el.type ?? 'cube') === 'cube' && el.export !== false) { const m = cubeMesh(el, parent?.origin ?? [0, 0, 0], parent?.uuid); m.userData.part = parent?.uuid; (parent?.obj ?? root).add(m); cubes.push(m); if (parent) parent.own.push(m); }
       return;
     }
     const g = groupData(node), n = {uuid: node.uuid, name: g.name || 'part', origin: vec(g.origin), rest: vec(g.rotation), parent, depth: parent ? parent.depth + 1 : 0, own: [], obj: new THREE.Group()};
@@ -541,7 +577,7 @@ function animate(names, power) {
   for (const name of names) {
     const M = MOTIONS[name], tracks = {}; index = 0;
     for (const n of order) { const part = P.parts[n.uuid]; if (!part?.job) continue; const T = jobTracks(n, part, name, power, part.job === 'claw' ? index++ : 0, size); if (Object.keys(T).length) tracks[n.uuid] = T; }
-    P.anims[name] = {loop: M.loop, length: M.length, tracks};
+    const effects = P.anims[name]?.effects; P.anims[name] = {loop: M.loop, length: M.length, tracks, ...(effects?.length ? {effects} : {})};
   }
 }
 /** First guess from the names of the parts. The artist has the last word. */
@@ -577,10 +613,11 @@ function frame(now) {
   const dt = (now - before) / 1000; before = now;
   if (busy) return;
   if (playing && P.anims[cur]) {
-    time += dt * +$('rate').value; const len = P.anims[cur].length;
+    const from = time === 0 ? -1 : time; time += dt * +$('rate').value; const len = P.anims[cur].length; for (const k of P.anims[cur].effects ?? []) if (k.t > from && k.t <= time) playEffect(k); if (P.anims[cur].loop === 'loop' && time > len) for (const k of P.anims[cur].effects ?? []) if (k.t <= time % len) playEffect(k);
     if (time > len) time = P.anims[cur].loop === 'loop' ? time % len : time > len + .5 ? 0 : time;
     needs = true; placeHead();
   }
+  for (const m of [...sparks.children]) { m.userData.life -= dt; if (m.userData.life <= 0) sparks.remove(m); else m.position.addScaledVector(m.userData.v, dt); needs = true; }
   if (!needs && !mixing) return;
   needs = false;
   if (!dragging) { pose(layers(cur, Math.min(time, P.anims[cur]?.length ?? 0))); root.updateMatrixWorld(true); }
@@ -615,6 +652,19 @@ gizmo.addEventListener('dragging-changed', e => {
   dragging = false; setKey(n.uuid, ch, v.map(x => round(x, 3))); commit();
 });
 
+const heard = new Map();
+function hear(name, volume = 1, pitch = 1) {
+  const url = P.sounds?.[name]; if (!url) return false;
+  const a = heard.get(url) ?? new Audio(url); heard.set(url, a); const b = a.cloneNode(); b.volume = clamp(volume, 0, 1); b.preservesPitch = false; b.playbackRate = clamp(pitch, .5, 2); b.play().catch(() => {}); return true;
+}
+const sparkShape = new THREE.BoxGeometry(.45, .45, .45);
+function playEffect(k) {
+  if (k.kind === 'sound') return hear(k.name, k.volume, k.pitch);
+  const n = order.find(n => n.name === k.from), at = n ? n.obj.getWorldPosition(new THREE.Vector3()) : new THREE.Vector3((bounds.min.x + bounds.max.x) / 2, (bounds.min.y + bounds.max.y) / 2, bounds.min.z), hex = /^dust#([0-9a-f]{6})$/i.exec(k.name)?.[1];
+  const color = hex ? parseInt(hex, 16) : /flame|lava|fire/.test(k.name) ? 0xff9a2e : /smoke|ash/.test(k.name) ? 0x777777 : /portal|witch|dragon/.test(k.name) ? 0xb03bd6 : 0xffffff, m = new THREE.MeshBasicMaterial({color}), g = () => (Math.random() + Math.random() + Math.random() - 1.5) * 1.2;
+  for (let i = 0; i < k.count; i++) { const o = new THREE.Mesh(sparkShape, m); o.position.copy(at).add(new THREE.Vector3(g(), g(), g()).multiplyScalar(k.spread * 24)); o.userData = {life: .4 + Math.random() * .5, v: new THREE.Vector3(g(), g(), g()).multiplyScalar(k.speed * 24 * 10)}; sparks.add(o); }
+}
+
 /** The open animation, made on first use. */
 function anim() { return P.anims[cur] ??= {loop: MOTIONS[cur]?.loop ?? 'once', length: MOTIONS[cur]?.length ?? 1, tracks: {}}; }
 function valueAt(id, ch) { const T = raw(cur)[id]?.[ch]; return T ? [...sample(T, time, [0, 0, 0])] : ch === 'scale' ? [1, 1, 1] : [0, 0, 0]; }
@@ -642,7 +692,7 @@ function draw() {
 }
 function drawAnims() {
   $('anims').replaceChildren(...ACTIONS.flatMap(([title, list]) => [make('h3', {textContent: title}), ...list.map(([name, when]) => {
-    const has = Object.keys(P.anims[name]?.tracks ?? {}).length > 0, b = make('button', {title: 'Plays when: ' + when, onclick: () => open(name)}, make('b', {className: has ? 'has' : ''}), make('span', {textContent: name}), make('em', {textContent: has ? P.anims[name].length + ' s' : ''}));
+    const has = Object.keys(P.anims[name]?.tracks ?? {}).length > 0 || P.anims[name]?.effects?.length > 0, b = make('button', {title: 'Plays when: ' + when, onclick: () => open(name)}, make('b', {className: has ? 'has' : ''}), make('span', {textContent: name}), make('em', {textContent: has ? P.anims[name].length + ' s' : ''}));
     b.setAttribute('aria-current', name === cur); return b;
   })]));
 }
@@ -665,6 +715,7 @@ function drawRight() {
   out.push(pickList('job', 'Job', JOBS, p.job ?? '', v => { setP({job: v, axis: '', flip: false}); if (v === 'loose' && !p.move?.type) setM({type: 'spring', stiff: .5, wobble: .5, amount: 1}); note(v && v !== 'loose' ? 'Press “Animate for me” to use the new job.' : 'Job changed.'); }), make('small', {textContent: JOBS[p.job ?? ''][1]}));
   if (['claw', 'spinner', 'gear', 'front', 'reach', 'trigger'].includes(p.job)) out.push(pickList('jobAxis', 'Direction', AX, p.axis ?? '', v => setP({axis: v})), make('label', {className: 'check'}, make('input', {id: 'flip', type: 'checkbox', checked: !!p.flip, onchange: e => setP({flip: e.target.checked})}), 'Other way round'));
   if (p.job && p.job !== 'loose') out.push(slider('power', 'Strength', p.power ?? 1, .1, 2.5, .1, v => p.power = v), make('button', {id: 'again', textContent: `Animate “${cur}” again`, onclick: () => { animate([cur], +$('autoPower').value); commit(); time = 0; playing = false; play(); }}));
+  out.push(make('label', {className: 'check'}, make('input', {id: 'glows', type: 'checkbox', checked: !!p.glow, disabled: !n.own.length, onchange: e => { p.glow = e.target.checked; commit(true); note(p.glow ? 'This part is now bright in the dark. “Night” shows it.' : 'This part no longer glows.'); }}), 'Glows in the dark'));
   const f = make('fieldset', {}, pickList('move', 'Behaviour', MOVES, m.type ?? '', v => { if (v === 'tremble') P.anims.overlay ??= {loop: 'loop', length: 4, tracks: {}}; setP({move: v ? {stiff: .5, wobble: .5, amount: 1, ...m, type: v} : null}); }), make('small', {textContent: MOVES[m.type ?? ''][1]}));
   const S = (key, label, d, a = 0, b = 1, st = .05) => slider('m_' + key, label, m[key] ?? d, a, b, st, v => m[key] = v);
   if (['spring', 'dangle', 'slide'].includes(m.type)) f.append(S('stiff', 'Stiffness', .5), S('wobble', 'How long it wobbles', .5));
@@ -690,7 +741,7 @@ function drawTools() {
   const a = P.anims[cur]; $('len').value = a?.length ?? MOTIONS[cur]?.length ?? 1; $('loop').value = a?.loop ?? MOTIONS[cur]?.loop ?? 'once';
   const s = selectedKeys(), kinds = new Set(s.map(k => k[2].e)); $('ease').disabled = !s.length; $('ease').value = kinds.size === 1 ? [...kinds][0] : '';
   $('delKey').disabled = !s.length; $('addKey').disabled = !sel; $('clearAnim').disabled = !a; $('light').textContent = 'Light: ' + light;
-  $('mix').setAttribute('aria-pressed', mixing); for (const [b, m] of [['mRotate', 'rotate'], ['mMove', 'move'], ['mScale', 'scale']]) $(b).setAttribute('aria-pressed', mode === m); placeHead();
+  $('mix').setAttribute('aria-pressed', mixing); $('night').setAttribute('aria-pressed', night); for (const [b, m] of [['mRotate', 'rotate'], ['mMove', 'move'], ['mScale', 'scale']]) $(b).setAttribute('aria-pressed', mode === m); placeHead();
 }
 const across = t => `calc((100% - 20px) * ${t / (P.anims[cur]?.length ?? 1)} + 6px)`;
 function drawLines() {
@@ -703,12 +754,21 @@ function drawLines() {
     for (const k of keys ?? []) { const i = make('i', {className: k.e + (keySel.has(keyId(n.uuid, ch, k)) ? ' on' : ''), title: `${k.t} s: ${k.v.map(v => round(v, 2)).join(', ')}`}); i.style.left = across(k.t); i.key = k; lane.append(i); }
     rows.push(make('div', {className: 'row' + (n.uuid === sel ? ' on' : '')}, make('span', {textContent: `${n.name} ${CH_NAME[ch]}`, onclick: () => select(n.uuid)}), lane));
   }
+  if (a?.effects?.length) {
+    const lane = make('div', {className: 'fx'}); for (const k of a.effects) { const i = make('i', {className: k.kind, title: `${k.t} s: ${k.name}. Click to change, drag to move.`}); i.style.left = across(k.t); i.effect = k; lane.append(i); }
+    rows.splice(1, 0, make('div', {className: 'row fx'}, make('span', {textContent: 'sounds, particles'}), lane));
+  }
   $('rows').replaceChildren(...rows);
 }
 
 // timeline: click to go there, drag keys, double click for a new key
 $('rows').addEventListener('pointerdown', e => {
   const lane = e.target.closest('.row > div'); if (!lane || !P.anims[cur]) return;
+  if (e.target.effect) {
+    const k = e.target.effect, box = lane.getBoundingClientRect(), len = P.anims[cur].length, x0 = e.clientX; let moved = false; stop();
+    const move = ev => { if (!moved && Math.abs(ev.clientX - x0) < 4) return; moved = true; k.t = round(clamp((ev.clientX - box.left - 6) / (box.width - 20), 0, 1) * len, 2); e.target.style.left = across(k.t); }, up = () => { removeEventListener('pointermove', move); removeEventListener('pointerup', up); moved ? commit() : editEffect(k); };
+    addEventListener('pointermove', move); addEventListener('pointerup', up); return;
+  }
   const box = lane.getBoundingClientRect(), len = P.anims[cur].length, at = x => clamp((x - box.left - 6) / (box.width - 20), 0, 1) * len, key = e.target.key;
   stop();
   if (key) {
@@ -731,18 +791,52 @@ $('rows').addEventListener('dblclick', e => { const lane = e.target.closest('.ro
 
 $('undo').onclick = () => travel(undoStack, redoStack); $('redo').onclick = () => travel(redoStack, undoStack);
 $('play').onclick = play;
-$('len').onchange = () => { const v = clamp(+$('len').value || 1, .05, 60), a = anim(); a.length = round(v, 3); for (const T of Object.values(a.tracks)) for (const ch of CHANNELS) if (T[ch]) T[ch] = T[ch].filter(k => k.t <= a.length + 1e-6); prune(); commit(); };
+$('len').onchange = () => { const v = clamp(+$('len').value || 1, .05, 60), a = anim(); a.length = round(v, 3); for (const T of Object.values(a.tracks)) for (const ch of CHANNELS) if (T[ch]) T[ch] = T[ch].filter(k => k.t <= a.length + 1e-6); if (a.effects) a.effects = a.effects.filter(k => k.t <= a.length + 1e-6); prune(); commit(); };
 $('loop').onchange = () => { anim().loop = $('loop').value; commit(); };
 $('addKey').onclick = () => { if (!sel) return; stop(); const ch = {rotate: 'rotation', move: 'position', scale: 'scale'}[mode], k = setKey(sel, ch, valueAt(sel, ch).map(v => round(v, 3))); keySel = new Set([keyId(sel, ch, k)]); commit(); };
 $('delKey').onclick = () => { const s = new Set(selectedKeys().map(k => k[2])); if (!s.size) return; for (const T of Object.values(anim().tracks)) for (const ch of CHANNELS) if (T[ch]) T[ch] = T[ch].filter(k => !s.has(k)); keySel.clear(); prune(); commit(); };
 $('ease').onchange = () => { if (!$('ease').value) return; for (const [, , k] of selectedKeys()) { k.e = $('ease').value; if (k.e !== 'custom') { delete k.l; delete k.r; delete k.lt; delete k.rt; } } commit(); };
 $('clearAnim').onclick = () => { stop(); delete P.anims[cur]; keySel.clear(); time = 0; commit(); note(`“${cur}” is gone. Undo brings it back.`); };
 for (const [b, m] of [['mRotate', 'rotate'], ['mMove', 'move'], ['mScale', 'scale']]) $(b).onclick = () => { mode = m; attach(); drawTools(); };
-$('light').onclick = () => { light = {blue: 'orange', orange: 'off', off: 'blue'}[light]; lightMaterial.color.setHex(LIGHT[light]); drawTools(); needs = true; };
+$('light').onclick = () => { light = {blue: 'orange', orange: 'off', off: 'blue'}[light]; lightMaterial.color.setHex(LIGHT[light]); tintGlow(); drawTools(); needs = true; };
+$('night').onclick = () => { night = !night; setNight(night ? 1 : 0); drawTools(); needs = true; };
 $('mix').onclick = () => { mixing = !mixing; drawTools(); needs = true; };
 $('vHand').onclick = () => look('hand'); $('vSide').onclick = () => look('side'); $('vFront').onclick = () => look('front'); $('vTop').onclick = () => look('top');
 const tab = parts => { $('anims').hidden = parts; $('partsBox').hidden = !parts; $('tabAnims').setAttribute('aria-pressed', !parts); $('tabParts').setAttribute('aria-pressed', parts); };
 $('tabAnims').onclick = () => tab(false); $('tabParts').onclick = () => tab(true);
+const PARTICLES = ['dust#3aa0ff', 'dust#ff9a2e', 'flame', 'soul_fire_flame', 'smoke', 'large_smoke', 'lava', 'portal', 'reverse_portal', 'end_rod', 'enchant', 'enchanted_hit', 'crit', 'electric_spark', 'firework', 'cloud', 'poof', 'snowflake', 'item_snowball', 'witch', 'dragon_breath', 'heart', 'note', 'happy_villager', 'bubble', 'splash', 'dripping_water', 'ash', 'white_ash', 'crimson_spore', 'warped_spore'].filter(n => !['electric_spark', 'snowflake'].includes(n));
+$('fxNames').replaceChildren(...PARTICLES.map(value => make('option', {value})));
+let editing = null, isNew = false;
+function editEffect(k, fresh = false) {
+  editing = k; isNew = fresh; const sound = k.kind === 'sound', own = Object.keys(P.sounds ?? {}); $('fxTitle').textContent = sound ? 'Sound' : 'Particles'; $('fxSound').hidden = !sound; $('fxSpark').hidden = sound; $('fxDelete').hidden = fresh;
+  $('fxPick').replaceChildren(make('option', {value: '', textContent: own.length ? 'choose…' : 'none in this gun yet'}), ...own.map(n => make('option', {value: n, textContent: n}))); $('fxPick').value = own.includes(k.name) ? k.name : ''; $('fxGame').value = sound && !own.includes(k.name) ? k.name : ''; $('fxVolume').value = k.volume ?? 1; $('fxPitch').value = k.pitch ?? 1;
+  $('fxFrom').replaceChildren(make('option', {value: '', textContent: 'the front of the gun'}), ...order.map(n => make('option', {value: n.name, textContent: n.name}))); $('fxFrom').value = k.from ?? ''; $('fxName').value = sound ? '' : k.name; $('fxCount').value = k.count ?? 8; $('fxSpread').value = k.spread ?? .08; $('fxSpeed').value = k.speed ?? .02;
+  $('fxTime').value = k.t; $('fxTime').max = anim().length; $('fxBox').returnValue = ''; if (!$('fxBox').open) $('fxBox').showModal();
+}
+$('fxBox').onclose = () => {
+  const k = editing, a = anim(), v = $('fxBox').returnValue; editing = null; if (!k) return;
+  if (v === 'delete') { a.effects = a.effects.filter(q => q !== k); return commit(); }
+  if (v !== 'yes') return;
+  const name = k.kind === 'sound' ? $('fxPick').value || $('fxGame').value.trim() : $('fxName').value.trim(); if (!name) return note('Nothing was added, because no ' + (k.kind === 'sound' ? 'sound' : 'particle') + ' was chosen.');
+  Object.assign(k, {name, t: round(clamp(+$('fxTime').value || 0, 0, a.length), 2)}, k.kind === 'sound' ? {volume: +$('fxVolume').value, pitch: +$('fxPitch').value} : {from: $('fxFrom').value, count: +$('fxCount').value, spread: +$('fxSpread').value, speed: +$('fxSpeed').value});
+  if (isNew) (a.effects ??= []).push(k); a.effects.sort((x, y) => x.t - y.t); playEffect(k); needs = true; commit();
+};
+$('addSound').onclick = () => { stop(); anim(); editEffect({kind: 'sound', t: round(time, 2), name: '', volume: 1, pitch: 1}, true); };
+$('addSpark').onclick = () => { stop(); anim(); editEffect({kind: 'particle', t: round(time, 2), name: 'dust#3aa0ff', from: '', count: 8, spread: .08, speed: .02}, true); };
+$('fxPick').onchange = () => { if ($('fxPick').value) $('fxGame').value = ''; }; $('fxGame').oninput = () => { if ($('fxGame').value) $('fxPick').value = ''; };
+$('fxHear').onclick = () => { if (!hear($('fxPick').value, +$('fxVolume').value, +$('fxPitch').value)) note('Sounds of the game can only be heard in the game.'); };
+$('fxFile').onclick = () => $('fxInput').click();
+$('fxInput').onchange = async () => { const added = await addSounds($('fxInput').files); $('fxInput').value = ''; if (added.length && editing) { editing.name = added.at(-1); editEffect(editing, isNew); } };
+/** Minecraft only plays Ogg Vorbis. Returns the names of the sounds that could be added. */
+async function addSounds(files) {
+  const added = [];
+  for (const f of files) {
+    const b = new Uint8Array(await f.arrayBuffer()), head = strFromU8(b.subarray(0, 80), true); if (!head.startsWith('OggS') || !head.includes('vorbis')) { note(`“${f.name}” is not an Ogg Vorbis file, and Minecraft plays nothing else. Audacity can save it as one.`); continue; } if (b.length > 2097152) { note(`“${f.name}” is larger than 2 MB.`); continue; }
+    const name = f.name.replace(/\.ogg$/i, '').toLowerCase().replace(/[^a-z0-9]+/g, '_') || 'sound'; (P.sounds ??= {})[name] = await new Promise(r => { const q = new FileReader(); q.onload = () => r('data:audio/ogg;base64,' + q.result.split(',')[1]); q.readAsDataURL(f); }); added.push(name);
+  }
+  if (added.length) autosave(); return added;
+}
+
 addEventListener('keydown', e => {
   if (e.target.closest('input,textarea,select,dialog')) return;
   const c = e.ctrlKey || e.metaKey, k = e.key.toLowerCase();
@@ -763,7 +857,7 @@ renderer.domElement.addEventListener('pointerup', e => {
   if (picking) { if (hit) { const id = hit.userData.el.uuid; picked.has(id) ? picked.delete(id) : picked.add(id); showPicked(); } return; }
   select(hit?.userData.part ?? null); if (hit) document.querySelector('#parts [aria-current=true]')?.scrollIntoView({block: 'nearest'});
 });
-function showPicked() { for (const m of cubes) m.material = picking && picked.has(m.userData.el.uuid) ? pickMaterial : m.userData.el.name === 'color' ? lightMaterial : material; $('pickHint').textContent = picking ? `${picked.size} cubes picked. Click cubes on the gun.` : 'For models where something that should move has no group of its own yet.'; $('makePart').hidden = !picking || !picked.size; needs = true; }
+function showPicked() { for (const m of cubes) m.material = picking && picked.has(m.userData.el.uuid) ? pickMaterial : m.userData.mats; $('pickHint').textContent = picking ? `${picked.size} cubes picked. Click cubes on the gun.` : 'For models where something that should move has no group of its own yet.'; $('makePart').hidden = !picking || !picked.size; needs = true; }
 $('pick').onclick = () => { picking = !picking; picked.clear(); if (picking) { stop(); time = 0; } $('pick').setAttribute('aria-pressed', picking); attach(); showPicked(); };
 function findNode(uuid, list = P.model.outliner) { for (const n of list) if (typeof n === 'object') { if (n.uuid === uuid) return n; const f = findNode(uuid, n.children ?? []); if (f) return f; } return null; }
 /** Adds a group to the Blockbench project, in the way its file version stores them. */
@@ -797,8 +891,9 @@ function readAnimations(list, old) {
   const walk = nodes => { for (const n of nodes ?? []) if (typeof n === 'object') { const g = groupData(n); known.set(n.uuid, 1); if (!names.has(g.name)) names.set(g.name, n.uuid); walk(n.children); } }; walk(P.model.outliner);
   for (const a of list ?? []) {
     const name = actionOf(a.name); if (!name) { skipped++; continue; }
-    const tracks = {}; let end = 0;
+    const tracks = {}, effects = []; let end = 0;
     for (const [uuid, an] of Object.entries(a.animators ?? {})) {
+      if (an.type === 'effect') { for (const k of an.keyframes ?? []) if (['sound', 'particle'].includes(k.channel)) for (const p of k.data_points ?? []) if (p.effect) { const q = (n, d) => Number.isFinite(parseFloat(p[n])) ? parseFloat(p[n]) : d, t = +k.time || 0; end = Math.max(end, t); effects.push(k.channel === 'sound' ? {kind: 'sound', t, name: p.effect, volume: q('volume', 1), pitch: q('pitch', 1)} : {kind: 'particle', t, name: p.effect, from: p.locator || '', count: q('count', 6), spread: q('spread', .08), speed: q('speed', .02)}); } continue; }
       const id = known.has(uuid) ? uuid : names.get(an.name); if (!id || (an.type && an.type !== 'bone')) continue;
       for (const k of an.keyframes ?? []) {
         if (!CHANNELS.includes(k.channel)) continue;
@@ -809,7 +904,7 @@ function readAnimations(list, old) {
       }
     }
     for (const T of Object.values(tracks)) for (const l of Object.values(T)) l.sort((x, y) => x.t - y.t);
-    if (Object.keys(tracks).length || !out[name]) out[name] = {loop: ['loop', 'hold'].includes(a.loop) ? a.loop : 'once', length: +a.length || end || 1, tracks};
+    if (Object.keys(tracks).length || effects.length || !out[name]) out[name] = {...(effects.length ? {effects} : {}), loop: ['loop', 'hold'].includes(a.loop) ? a.loop : 'once', length: +a.length || end || 1, tracks};
   }
   return [out, skipped];
 }
@@ -819,7 +914,7 @@ async function setTexture(url) {
   if (P.texture) { img = new Image(); img.src = P.texture; try { await img.decode(); } catch { img = null; P.texture = ''; } }
   if (!img) { img = document.createElement('canvas'); img.width = img.height = 2; const c = img.getContext('2d'); c.fillStyle = '#c9c9c4'; c.fillRect(0, 0, 2, 2); }
   texture?.dispose(); texture = new THREE.Texture(img); texture.magFilter = texture.minFilter = THREE.NearestFilter; texture.generateMipmaps = false; texture.colorSpace = THREE.SRGBColorSpace; texture.needsUpdate = true;
-  material.map = lightMaterial.map = texture; material.needsUpdate = lightMaterial.needsUpdate = true; needs = true;
+  material.map = lightMaterial.map = glowMaterial.map = glowLight.map = texture; for (const m of [material, lightMaterial, glowMaterial, glowLight]) m.needsUpdate = true; for (const g of glows.values()) if (!g.map) { g.plain.map = g.light.map = texture; } needs = true;
 }
 /** Starts a project from a Blockbench file. */
 async function load(model, png, info = {}) {
@@ -833,10 +928,11 @@ async function load(model, png, info = {}) {
     const b = new THREE.Box3(); for (const e of model.elements) if (e.from && e.to) { b.expandByPoint(new THREE.Vector3(...vec(e.from))); b.expandByPoint(new THREE.Vector3(...vec(e.to))); }
     const c = b.isEmpty() ? new THREE.Vector3(8, 8, 8) : b.getCenter(new THREE.Vector3()); model.outliner = [addGroup('whole gun', [round(c.x), round(c.y), round(b.isEmpty() ? 8 : b.min.z + (b.max.z - b.min.z) * .7)], model.outliner)];
   }
-  const [anims, skipped] = info.anims ? [info.anims, 0] : readAnimations(model.animations, oldFile(model)); P.anims = anims; delete model.animations;
+  const [anims, skipped] = info.anims ? [info.anims, 0] : readAnimations(model.animations, oldFile(model)); P.anims = anims; delete model.animations; P.sounds = info.sounds ?? Object.fromEntries(Object.entries(model.gun_sounds ?? {}).filter(([, v]) => typeof v === 'string' && v.startsWith('data:'))); delete model.gun_sounds;
   if (skipped) notes.push(`${skipped} animations have names the mod does not know and were left out.`);
   const meshes = model.elements.filter(e => e.type && e.type !== 'cube').length; if (meshes) notes.push(`${meshes} meshes are not shown, because the mod only draws cubes.`);
   const own = model.textures?.[0]?.source; await setTexture(png || (own?.startsWith('data:image') ? own : ''));
+  await loadGlows();
   if (!P.texture) notes.push('The texture is not in the file. Open its .png as well.');
   sel = null; keySel.clear(); picking = false; time = 0; undoStack.length = redoStack.length = 0; build(); guessJobs();
   // finished animations already hold their springs, so nothing gets baked twice
@@ -845,26 +941,44 @@ async function load(model, png, info = {}) {
   open(P.anims.idle ? 'idle' : Object.keys(P.anims)[0] ?? 'idle'); autosave(); note(notes.join(' ') || 'Opened. Check the jobs under “Parts”, then press “Animate for me”.');
 }
 const parse = bytes => JSON.parse(strFromU8(bytes));
-async function openZip(bytes) {
-  const files = unzipSync(bytes), names = Object.keys(files), find = end => names.find(n => n.endsWith(end) && !n.startsWith('__MACOSX'));
-  const studio = find('studio.json');
-  if (studio) { const s = parse(files[studio]), png = find('.png') && names.find(n => /textures\/[^/]+\.png$/.test(n)); return load(s.model, png ? await toDataURL(files[png]) : '', s.project); }
-  const list = find('skin_catalog.json'); if (!list) { const bb = find('.bbmodel'); if (!bb) throw new Error('There is no Blockbench model in this zip.'); const png = find('.png'); return load(parse(files[bb]), png ? await toDataURL(files[png]) : ''); }
-  const dir = list.slice(0, -'skin_catalog.json'.length), guns = parse(files[list]).filter(g => g.model && files[dir + g.model]); if (!guns.length) throw new Error('None of the guns in this zip has a model.');
-  let gun = guns[0];
-  if (guns.length > 1) {
-    $('choose').replaceChildren(...guns.map((g, i) => make('option', {value: i, textContent: g.name || g.skin_id}))); $('chooseBox').returnValue = ''; $('chooseBox').showModal();
-    await new Promise(r => $('chooseBox').addEventListener('close', r, {once: true})); if ($('chooseBox').returnValue !== 'yes') return; gun = guns[$('choose').value];
-  }
-  const model = parse(files[dir + gun.model]); if (!model.animations?.length && files[dir + gun.animations]) model.animations = parse(files[dir + gun.animations]);
-  await load(model, files[dir + gun.texture] ? await toDataURL(files[dir + gun.texture]) : '', {name: gun.name ?? '', description: gun.description ?? ''});
+/** Finds every gun in a zip, also in zips inside it. Nothing is opened yet. */
+function gunsInZip(bytes, label, depth = 0) {
+  const files = unzipSync(bytes), names = Object.keys(files).filter(n => !n.startsWith('__MACOSX')), find = end => names.find(n => n.endsWith(end)), out = [], png = async n => n && files[n] ? toDataURL(files[n]) : '';
+  const studio = find('studio.json'), list = find('skin_catalog.json');
+  if (studio) { const s = parse(files[studio]); out.push({name: s.project?.name || label, load: async () => load(s.model, await png(names.find(n => /textures\/[^/]+\.png$/.test(n))), s.project)}); }
+  else if (list) {
+    const dir = list.slice(0, -'skin_catalog.json'.length);
+    for (const g of parse(files[list])) if (g.model && files[dir + g.model]) out.push({name: g.name || g.skin_id, load: async () => { const model = parse(files[dir + g.model]); if (!model.animations?.length && files[dir + g.animations]) model.animations = parse(files[dir + g.animations]); await load(model, await png(dir + g.texture), {name: g.name ?? '', description: g.description ?? ''}); }});
+  } else for (const n of names.filter(n => n.endsWith('.bbmodel'))) out.push({name: n.split('/').pop().replace('.bbmodel', ''), load: async () => load(parse(files[n]), await png(n.replace('.bbmodel', '.png')) || await png(find('.png')))});
+  if (depth < 2) for (const n of names.filter(n => n.toLowerCase().endsWith('.zip'))) try { out.push(...gunsInZip(files[n], n.split('/').pop(), depth + 1)); } catch { /* one broken zip should not stop the others */ }
+  return out;
 }
 async function openFiles(list) {
-  const files = [...list], end = e => files.find(f => f.name.toLowerCase().endsWith(e)), bytes = async f => new Uint8Array(await f.arrayBuffer());
+  const files = [...list], all = e => files.filter(f => f.name.toLowerCase().endsWith(e)), bytes = async f => new Uint8Array(await f.arrayBuffer()), glowName = /(^|[_\- ])(glow|emissive|e)\.png$/i;
   try {
-    const zip = end('.zip'), bb = end('.bbmodel') ?? end('.json'), png = end('.png');
-    if (zip) await openZip(await bytes(zip)); else if (bb) await load(JSON.parse(await bb.text()), png ? await toDataURL(await bytes(png)) : '', {name: bb.name.replace(/\.\w+$/, '').replace(/[_-]+/g, ' ')});
-    else if (png) { await setTexture(await toDataURL(await bytes(png))); autosave(); note('Texture changed.'); } else note('Open a .bbmodel, a .png or a .zip.');
+    const zips = all('.zip'), models = [...all('.bbmodel'), ...all('.json')], pngs = all('.png'), glow = pngs.find(f => glowName.test(f.name)), png = pngs.find(f => f !== glow), sounds = all('.ogg');
+    if (zips.length || models.length > 1) {
+      const guns = [], bad = []; for (const z of zips) try { guns.push(...gunsInZip(await bytes(z), z.name.replace(/\.zip$/i, ''))); } catch (error) { console.error(error); bad.push(z.name); }
+      for (const m of models) guns.push({name: m.name.replace(/\.\w+$/, ''), load: async () => load(JSON.parse(await m.text()), '', {name: m.name.replace(/\.\w+$/, '').replace(/[_-]+/g, ' ')})});
+      if (!guns.length) throw new Error('There is no gun in ' + (zips.length > 1 ? 'these zips.' : 'this zip.'));
+      let gun = guns[0];
+      if (guns.length > 1) {
+        $('chooseText').textContent = `${guns.length} guns were found.${bad.length ? ' Could not read ' + bad.join(', ') + '.' : ''} Open the others later by picking the same files again.`;
+        $('choose').replaceChildren(...guns.map((g, i) => make('option', {value: i, textContent: g.name}))); $('chooseBox').returnValue = ''; $('chooseBox').showModal();
+        await new Promise(r => $('chooseBox').addEventListener('close', r, {once: true})); if ($('chooseBox').returnValue !== 'yes') return; gun = guns[$('choose').value];
+      }
+      return await gun.load();
+    }
+    if (models.length) await load(JSON.parse(await models[0].text()), png ? await toDataURL(await bytes(png)) : '', {name: models[0].name.replace(/\.\w+$/, '').replace(/[_-]+/g, ' ')});
+    else if (png) { await setTexture(await toDataURL(await bytes(png))); note('Texture changed.'); }
+    if (glow) {
+      const t = P.model.textures ??= []; if (!t.length) t.push({name: 'texture.png', id: '0', uuid: crypto.randomUUID()});
+      const old = t.findIndex((q, i) => i > 0 && isGlow(q) && !usesTexture(i)), fresh = {...t[0], name: glow.name, id: String(t.length), uuid: crypto.randomUUID(), render_mode: 'emissive', source: await toDataURL(await bytes(glow))}; old > 0 ? t[old] = fresh : t.push(fresh);
+      await loadGlows(); build(); draw(); note('Glow map added. “Night” shows it.');
+    }
+    if (sounds.length) { const added = await addSounds(sounds); if (added.length) note(`${added.join(', ')} added. Use “Add sound” to play ${added.length > 1 ? 'them' : 'it'}.`); }
+    if (!models.length && !pngs.length && !sounds.length) return note('Open a .bbmodel, a .png, a .zip or an .ogg.');
+    autosave();
   } catch (error) { console.error(error); note('Could not open this file. ' + (error.message ?? '')); }
 }
 $('open').onclick = () => $('file').click(); $('file').onchange = () => { openFiles($('file').files); $('file').value = ''; };
@@ -888,6 +1002,7 @@ function blockbenchAnimations() {
       }
       if (keyframes.length) animators[id] = {name: N.get(id).name, type: 'bone', rotation_global: false, quaternion_interpolation: false, keyframes};
     }
+    if (a.effects?.length) animators.effects = {name: 'effects', type: 'effect', keyframes: a.effects.map(k => ({channel: k.kind, data_points: [k.kind === 'sound' ? {effect: k.name, locator: '', file: '', volume: k.volume, pitch: k.pitch} : {effect: k.name, locator: k.from ?? '', script: '', file: '', count: k.count, spread: k.spread, speed: k.speed}], uuid: crypto.randomUUID(), time: k.t, color: -1, interpolation: 'linear'}))};
     if (Object.keys(animators).length) out.push({uuid: crypto.randomUUID(), name, loop: a.loop, override: false, length: a.length, snapping: 100, selected: false, group_name: '', scope: 0, anim_time_update: '', blend_weight: '', start_delay: '', loop_delay: '', animators});
   }
   return out;
@@ -919,14 +1034,15 @@ async function video(progress) {
   const W = 1280, H = 720, FPS = 30, plan = script(), total = Math.max(6, plan.reduce((s, l) => s + l[1], 0)), frames = Math.round(total * FPS), turns = Math.max(1, Math.round(total / 9));
   shooter.setSize(W, H, false); const cv = document.createElement('canvas'); cv.width = W; cv.height = H; const g = cv.getContext('2d', {alpha: false});
   const c = bounds.getCenter(new THREE.Vector3()), r = bounds.getSize(new THREE.Vector3()).length() / 2, cam = new THREE.PerspectiveCamera(28, W / H, .5, 4000), dist = r / Math.sin(14 * RAD) * .85;
-  const over = P.anims.overlay ? baked('overlay') : null, wall = g.createLinearGradient(0, 0, 0, H); wall.addColorStop(0, '#f4f4f0'); wall.addColorStop(.68, '#dcdcd5'); wall.addColorStop(.681, '#c4c4bc'); wall.addColorStop(1, '#d6d6cf');
+  const glowing = hasGlow(), over = P.anims.overlay ? baked('overlay') : null, wall = g.createLinearGradient(0, 0, 0, H); wall.addColorStop(0, '#f4f4f0'); wall.addColorStop(.68, '#dcdcd5'); wall.addColorStop(.681, '#c4c4bc'); wall.addColorStop(1, '#d6d6cf');
   const paint = i => {
     let t = i / FPS, at = 0, part = plan.at(-1), start = 0; for (const p of plan) { if (t < at + p[1]) { part = p; start = at; break; } at += p[1]; start = at - p[1]; }
     const a = P.anims[part[0]], local = t - start, L = [];
     if (a) { const time = a.loop === 'loop' ? local % a.length : Math.min(local, a.length); L.push([baked(part[0]), time]); } if (over && part[0] !== 'overlay') L.push([over, t % P.anims.overlay.length]);
+    const q = i / frames, dark = glowing ? clamp((q - .42) / .05, 0, 1) - clamp((q - .8) / .05, 0, 1) : 0; setNight(dark * .92);
     pose(L); cam.position.copy(camAt(Math.PI * .82 + 2 * Math.PI * turns * i / frames, .3 + .12 * Math.sin(2 * Math.PI * i / frames), dist, c)); cam.lookAt(c); shooter.render(scene, cam);
-    g.fillStyle = wall; g.fillRect(0, 0, W, H); g.fillStyle = '#0a6fc2'; g.fillRect(0, H - 14, W / 2, 14); g.fillStyle = '#e8720c'; g.fillRect(W / 2, H - 14, W / 2, 14);
-    g.drawImage(shooter.domElement, 0, 0); g.fillStyle = '#17191b'; g.textBaseline = 'alphabetic'; g.textAlign = 'left'; g.font = '700 38px Barlow,sans-serif'; g.fillText(P.name, 40, H - 48, W * .6); if (P.artist) { g.font = '500 24px Barlow,sans-serif'; g.fillText('by ' + P.artist, 40, H - 96, W * .5); }
+    g.fillStyle = wall; g.fillRect(0, 0, W, H); if (dark) { g.fillStyle = `rgba(9,11,20,${dark * .93})`; g.fillRect(0, 0, W, H); } g.fillStyle = '#0a6fc2'; g.fillRect(0, H - 14, W / 2, 14); g.fillStyle = '#e8720c'; g.fillRect(W / 2, H - 14, W / 2, 14);
+    g.drawImage(shooter.domElement, 0, 0); g.fillStyle = dark > .5 ? '#f4f4f0' : '#17191b'; g.textBaseline = 'alphabetic'; g.textAlign = 'left'; g.font = '700 38px Barlow,sans-serif'; g.fillText(P.name, 40, H - 48, W * .6); if (P.artist) { g.font = '500 24px Barlow,sans-serif'; g.fillText('by ' + P.artist, 40, H - 96, W * .5); }
     g.textAlign = 'right'; g.font = '500 28px Barlow,sans-serif'; g.fillText(part[0].replace(/_/g, ' '), W - 40, H - 48);
   };
   if (window.VideoEncoder) {
@@ -961,27 +1077,32 @@ $('xMake').onclick = async () => {
   if (!$('xName').reportValidity() || !$('xDesc').reportValidity()) return; if (!P.texture) return;
   P.name = $('xName').value.trim(); P.description = $('xDesc').value.trim(); P.artist = $('xArtist').value.trim(); if (!P.name || !P.description) return $(P.name ? 'xDesc' : 'xName').focus();
   autosave(); const step = (text, v) => { $('busyText').textContent = text; $('bar').value = v; }; busy = true; $('busy').hidden = false; $('done').hidden = true; for (const b of ['xMake', 'xClose', 'newId']) $(b).disabled = true;
-  const color = lightMaterial.color.getHex(), old = picked; picked = new Set(); picking = false; showPicked(); helpers.visible = false; lightMaterial.color.setHex(LIGHT.blue);
+  const color = lightMaterial.color.getHex(), old = picked; picked = new Set(); picking = false; showPicked(); helpers.visible = false; sparks.clear(); setNight(0); lightMaterial.color.setHex(LIGHT.blue); tintGlow();
   try {
     result = await build_zip(step); const {zip, film, count} = result;
     if ($('xVideo').src) URL.revokeObjectURL($('xVideo').src); $('xVideo').hidden = !film; if (film) { $('xVideo').src = URL.createObjectURL(new Blob([film.bytes], {type: 'video/' + film.ext})); $('xVideo').play().catch(() => {}); }
     $('doneText').textContent = `${fileName()}, ${(zip.length / 1048576).toFixed(1)} MB, ${count} animations.${film ? '' : ' This browser cannot make videos, so the zip has none. Chrome, Edge and Firefox can.'}`; $('done').hidden = false; $('xSave').hidden = false; $('xMake').hidden = true; $('busy').hidden = true; $('xSave').scrollIntoView({block: 'nearest'});
   } catch (error) { console.error(error); step('That did not work: ' + error.message, 0); }
-  helpers.visible = true; lightMaterial.color.setHex(color); picked = old; busy = false; for (const b of ['xMake', 'xClose', 'newId']) $(b).disabled = false; needs = true;
+  helpers.visible = true; setNight(night ? 1 : 0); lightMaterial.color.setHex(color); tintGlow(); picked = old; busy = false; for (const b of ['xMake', 'xClose', 'newId']) $(b).disabled = false; needs = true;
 };
 async function build_zip(step) {
   step('Baking the animations…', .02); await new Promise(r => setTimeout(r, 30)); dirty();
   const animations = blockbenchAnimations(), model = copy(P.model); model.name = P.name; model.animations = animations;
   model.textures = model.textures?.length ? model.textures : [{name: P.id + '.png', id: '0', uuid: crypto.randomUUID()}]; model.textures[0].source = P.texture;
+  // parts marked as glowing get their own copy of the texture, set to "emissive"
+  const shining = new Set(order.filter(n => P.parts[n.uuid]?.glow).flatMap(n => n.own.map(m => m.userData.el.uuid)));
+  if (shining.size) { const i = model.textures.push({...model.textures[0], name: P.id + '_glow.png', id: String(model.textures.length), uuid: crypto.randomUUID(), render_mode: 'emissive'}) - 1; for (const e of model.elements) if (shining.has(e.uuid)) for (const f of Object.values(e.faces ?? {})) if (f && f.texture !== null && !glows.has(f.texture)) f.texture = i; }
+  const used = new Set(Object.values(P.anims).flatMap(a => (a.effects ?? []).filter(k => k.kind === 'sound').map(k => k.name))), sounds = Object.fromEntries(Object.entries(P.sounds ?? {}).filter(([n]) => used.has(n))); if (Object.keys(sounds).length) model.gun_sounds = sounds;
   if (!shooter) { shooter = new THREE.WebGLRenderer({antialias: true, alpha: true, preserveDrawingBuffer: true}); shooter.setClearColor(0, 0); }
   step('Taking pictures…', .08); const shots = await pictures();
   await document.fonts?.load('700 38px Barlow').catch(() => {}); step('Filming…', .12); const film = await video(v => step(`Filming… ${Math.round(v * 100)}%`, .12 + v * .8));
   step('Packing…', .95); await new Promise(r => setTimeout(r, 30)); const id = P.id, img = new Image(); img.src = P.texture; await img.decode();
   const png = document.createElement('canvas'); png.width = img.naturalWidth; png.height = img.naturalHeight; let bytes; if (P.texture.startsWith('data:image/png;base64,')) bytes = Uint8Array.from(atob(P.texture.split(',')[1]), c => c.charCodeAt(0)); else { png.getContext('2d').drawImage(img, 0, 0); bytes = new Uint8Array(await (await new Promise(r => png.toBlob(r, 'image/png'))).arrayBuffer()); }
   const paths = {model: `models/${id}.bbmodel`, animations: `models/${id}_animations.json`, texture: `textures/${id}.png`, video: film ? `preview/video.${film.ext}` : null, screenshots: Object.fromEntries(Object.keys(shots).map(n => [n, `preview/${n}.png`]))};
-  const info = {format: 'portal-gun', format_version: 1, id, name: P.name, description: P.description, artist: P.artist || null, created: new Date().toISOString(), animations: animations.map(a => ({name: a.name, length: a.length, loop: a.loop})), files: {...paths, thumbnail: 'preview/corner.png'}};
+  const info = {format: 'portal-gun', format_version: 1, id, name: P.name, description: P.description, artist: P.artist || null, glows: hasGlow(), sounds: Object.keys(sounds), particles: Object.values(P.anims).some(a => a.effects?.some(k => k.kind === 'particle')), created: new Date().toISOString(), animations: animations.map(a => ({name: a.name, length: a.length, loop: a.loop})), files: {...paths, thumbnail: 'preview/corner.png'}};
   const catalog = [{skin_id: id, name: P.name, description: P.description, framerate: 0, tintable: false, texture: paths.texture, model: paths.model, animations: paths.animations}];
-  const files = {'gun.json': strToU8(JSON.stringify(info, null, 2)), 'skin_catalog.json': strToU8(JSON.stringify(catalog, null, 2)), [paths.model]: compact(model), [paths.animations]: compact(animations), [paths.texture]: [bytes, {level: 0}], 'studio.json': compact({project: {id, name: P.name, description: P.description, artist: P.artist, parts: P.parts, anims: P.anims}, model: P.model})};
+  const files = {'gun.json': strToU8(JSON.stringify(info, null, 2)), 'skin_catalog.json': strToU8(JSON.stringify(catalog, null, 2)), [paths.model]: compact(model), [paths.animations]: compact(animations), [paths.texture]: [bytes, {level: 0}], 'studio.json': compact({project: {id, name: P.name, description: P.description, artist: P.artist, parts: P.parts, anims: P.anims, sounds: P.sounds}, model: P.model})};
+  for (const [n, url] of Object.entries(sounds)) files[`sounds/${n}.ogg`] = [Uint8Array.from(atob(url.split(',')[1]), c => c.charCodeAt(0)), {level: 0}];
   for (const [n, b] of Object.entries(shots)) files[paths.screenshots[n]] = [b, {level: 0}]; if (film) files[paths.video] = [film.bytes, {level: 0}];
   return {zip: zipSync(files, {level: 6}), film, count: animations.length, info};
 }
@@ -1018,7 +1139,7 @@ async function example() {
 }
 
 async function start(saved) {
-  $('boot').remove(); lightMaterial.color.setHex(LIGHT[light]); resize();
+  $('boot').remove(); lightMaterial.color.setHex(LIGHT[light]); tintGlow(); resize();
   try { saved = saved?.model ? saved : JSON.parse(localStorage.getItem('gun-animator') ?? 'null'); } catch { saved = null; }
   try { if (saved?.model) { const {model, texture, ...info} = saved; await load(model, texture, info); } else await example(); } catch (error) { console.error(error); await example(); }
   requestAnimationFrame(frame);

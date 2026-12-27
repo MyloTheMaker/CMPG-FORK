@@ -2,9 +2,12 @@ package net.cpgs;
 
 import net.cpgs.featured.FeaturedSkinCatalog;
 import net.cpgs.override.SkinOverrideLoader;
+import net.cpgs.sound.GunSounds;
+import net.minecraftforge.api.distmarker.Dist;
 import net.minecraftforge.fml.ExtensionPoint;
 import net.minecraftforge.fml.ModLoadingContext;
 import net.minecraftforge.fml.common.Mod;
+import net.minecraftforge.fml.loading.FMLEnvironment;
 import net.minecraftforge.fml.network.FMLNetworkConstants;
 import org.apache.commons.lang3.tuple.Pair;
 import org.apache.logging.log4j.LogManager;
@@ -19,6 +22,10 @@ public class CustomizablePortalGunSkins {
       // Joining servers without this mod is fine, so do not mark them as incompatible in the server list.
       ModLoadingContext.get()
          .registerExtensionPoint(ExtensionPoint.DISPLAYTEST, () -> Pair.of(() -> FMLNetworkConstants.IGNORESERVERONLY, (version, isServer) -> true));
+      if (FMLEnvironment.dist == Dist.CLIENT) {
+         GunSounds.register();
+      }
+
       SkinOverrideLoader.init();
       FeaturedSkinCatalog.ensureLoaded();
    }

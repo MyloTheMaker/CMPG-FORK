@@ -50,6 +50,16 @@ Name the animations in Blockbench after what they are for. All of them are optio
 - `"first_person_scale"` in the catalog sets the size in your own hand. 1.5 is the size of PortalMod's gun.
 - Guns without animations look and behave exactly like in the original mod.
 
+### Glow, sounds and particles
+
+- **Glow:** add a second texture in Blockbench and set its render mode to **Emissive**. Faces that use it are fully bright at night. If no face uses it, it covers the whole gun as a glow map.
+- **Sounds and particles:** put them in the "Effects" row of an animation. A sound can be one of the game's, such as `minecraft:block.note_block.bell`, or an Ogg Vorbis file packed in with the animator. A particle is one that needs no settings, such as `flame`, or coloured dust, such as `dust#ff2a9f`.
+- Other players hear and see them too, if they have this mod and the gun.
+
+### The refresh button
+
+The refresh button in the skin selector asks the site for its approved guns and downloads what is new, without a restart.
+
 ### Multiplayer
 
 Guns animate in third person, on you and on every other player. The server only needs PortalMod, not this mod. Each

@@ -99,6 +99,16 @@ public final class CustomModelManager {
                      float[] var15 = var6 ? FirstPersonScaleSettings.getTranslation(var10.skinId) : new float[]{0.0F, 0.0F, 0.0F};
                      GunPose pose = GunRenderContext.getPose(var11.getAnimations());
                      var11.renderWithAccent(var1, var13, var8, var9, var3 == null ? Colour.WHITE : var3, var4, var5, var6, var7, var14, var15, pose);
+
+                     for (GlowTexture glow : var11.getGlowTextures()) {
+                        ResourceLocation location = getGlowLocation(var10, glow, var12);
+                        if (location != null) {
+                           flush(var2);
+                           var11.renderGlow(
+                              glow, var1, var2.getBuffer(GlowRenderType.of(location)), var9, var3 == null ? Colour.WHITE : var3, var4, var6, var7, var14, var15, pose
+                           );
+                        }
+                     }
                   } finally {
                      var1.popPose();
                   }
@@ -193,6 +203,10 @@ public final class CustomModelManager {
          return var4.model;
       } else {
          CustomPortalGunModel var5 = CustomPortalGunModel.load(var0.modelFile, var0.animationsFile);
+         if (var4 != null) {
+            releaseGlow(var4.model);
+         }
+
          MODEL_CACHE.put(var1, new CustomModelManager.ModelRecord(var2, var5));
          return var5;
       }
@@ -238,6 +252,58 @@ public final class CustomModelManager {
          }
       } else {
          warnOnce("missing-texture:" + var0.skinId, "Missing custom portal gun texture for skin '" + var0.skinId + "'", null);
+         return null;
+      }
+   }
+
+   private static ResourceLocation getGlowLocation(CustomModelEntry entry, GlowTexture glow, ResourceLocation main) {
+      if (glow.image == null) {
+         return main;
+      }
+
+      if (glow.location == null && !glow.failed) {
+         try (InputStream input = new java.io.ByteArrayInputStream(glow.image)) {
+            ResourceLocation location = new ResourceLocation(
+               "customizableportalgunskins", "custom_model/" + sanitize(entry.skinId) + "/glow_" + Integer.toHexString(System.identityHashCode(glow))
+            );
+            Minecraft.getInstance().getTextureManager().register(location, new DynamicTexture(NativeImage.read(input)));
+            glow.location = location;
+         } catch (IOException | RuntimeException exception) {
+            glow.failed = true;
+            warnOnce("glow:" + entry.skinId, "Could not read the glowing texture of skin '" + entry.skinId + "'", exception);
+         }
+      }
+
+      return glow.location;
+   }
+
+   private static void releaseGlow(CustomPortalGunModel model) {
+      for (GlowTexture glow : model.getGlowTextures()) {
+         if (glow.location != null) {
+            Minecraft.getInstance().getTextureManager().release(glow.location);
+            GlowRenderType.forget(glow.location);
+            glow.location = null;
+         }
+      }
+   }
+
+   /** The key of a sound that is packed inside a gun, or null. */
+   public static String getSound(String skinId, String name) {
+      CustomPortalGunModel model = loadedModel(skinId);
+      return model == null ? null : model.getSound(name);
+   }
+
+   /** The pivot of one of the gun's groups, or null. */
+   public static float[] getPartOrigin(String skinId, String name) {
+      CustomPortalGunModel model = loadedModel(skinId);
+      return model == null ? null : model.getPartOrigin(name);
+   }
+
+   private static CustomPortalGunModel loadedModel(String skinId) {
+      try {
+         CustomModelEntry entry = isBlank(skinId) ? null : getEntry(skinId);
+         return entry == null ? null : getModel(entry);
+      } catch (IOException | RuntimeException exception) {
          return null;
       }
    }

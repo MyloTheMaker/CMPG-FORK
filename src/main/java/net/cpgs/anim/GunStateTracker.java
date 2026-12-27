@@ -234,6 +234,7 @@ public final class GunStateTracker {
       private int lastHurtTime;
       private UUID gun;
       private boolean seenGun;
+      private long lastTick;
 
       void tick(PlayerEntity player, boolean local, long now) {
          if (this.entity != player) {
@@ -263,6 +264,11 @@ public final class GunStateTracker {
          this.lastHurtTime = player.hurtTime;
          this.state.setLowHealth(player.isAlive() && player.getHealth() <= player.getMaxHealth() * 0.3F);
          this.trackGun(player, local, now);
+         if (this.lastTick != 0L) {
+            GunEffectPlayer.tick(player, local, this.state, heldGun(player), this.lastTick, now);
+         }
+
+         this.lastTick = now;
       }
 
       private void trackGun(PlayerEntity player, boolean local, long now) {

@@ -18,6 +18,7 @@ import java.util.Map;
 import net.cpgs.anim.GunAction;
 import net.cpgs.anim.GunAnimation;
 import net.cpgs.anim.GunPose;
+import net.cpgs.sound.GunSounds;
 import net.minecraft.client.renderer.FaceDirection;
 import net.minecraft.client.renderer.LightTexture;
 import net.minecraft.client.renderer.FaceDirection.VertexInformation;
@@ -50,6 +51,10 @@ public final class CustomPortalGunModel {
    private final float blockbenchPreviewCenterYOffset;
    private final CustomPortalGunModel.DisplayTransform firstPersonDisplayTransform;
    private final Map<GunAction, GunAnimation> animations;
+   private final List<GlowTexture> glowTextures = new ArrayList<>();
+   /** Name in the animations to the key in {@link GunSounds}. */
+   private final Map<String, String> sounds = new LinkedHashMap<>();
+   private final Map<String, float[]> partOrigins = new LinkedHashMap<>();
 
    private CustomPortalGunModel(
       List<CustomPortalGunModel.Element> var1,
@@ -187,9 +192,110 @@ public final class CustomPortalGunModel {
       float var16 = var15 ? calculateBlockbenchYAnchor(var7) : 24.0F;
       float[] var17 = var15 ? calculateBlockbenchPreviewAnchors(var7) : new float[]{8.0F, 4.0F};
       float[] var18 = var15 ? calculateBlockbenchPreviewFit(var7, var16, var17) : new float[]{1.0F, 0.0F, 0.0F, 0.0F, 0.0F};
-      return new CustomPortalGunModel(
+      CustomPortalGunModel model = new CustomPortalGunModel(
          var7, var3[0], var3[1], var4, var15, var16, var17[0], var17[1], var18[0], new float[]{var18[1], var18[2], var18[3]}, var18[4], var5, animations
       );
+      if (var15) {
+         model.readGlowTextures(var1);
+         model.readSounds(var1);
+         model.readPartOrigins(array(var1, "groups"));
+         model.readPartOrigins(array(var1, "outliner"));
+      }
+
+      return model;
+   }
+
+   public List<GlowTexture> getGlowTextures() {
+      return this.glowTextures;
+   }
+
+   /** The key of a sound that is packed inside the gun, or null. */
+   public String getSound(String name) {
+      return this.sounds.get(name);
+   }
+
+   /** The pivot of a group in Blockbench's pixels, or null. */
+   public float[] getPartOrigin(String name) {
+      return this.partOrigins.get(name);
+   }
+
+   private void readGlowTextures(JsonObject model) {
+      JsonArray textures = array(model, "textures");
+      if (textures == null) {
+         return;
+      }
+
+      for (int index = 0; index < textures.size(); index++) {
+         if (!textures.get(index).isJsonObject()) {
+            continue;
+         }
+
+         JsonObject texture = textures.get(index).getAsJsonObject();
+         byte[] image = index == 0 ? null : dataUrl(string(texture, "source", ""));
+         if (!"emissive".equals(string(texture, "render_mode", "")) || index > 0 && image == null) {
+            continue;
+         }
+
+         List<Face> faces = new ArrayList<>();
+
+         for (Element element : this.elements) {
+            for (Face face : element.faces.values()) {
+               if (face.texture == index) {
+                  faces.add(face);
+               }
+            }
+         }
+
+         float width = number(texture, "uv_width", 0.0F);
+         float height = number(texture, "uv_height", 0.0F);
+         GlowTexture glow = new GlowTexture(
+            index, image, faces.isEmpty(), index > 0 && width > 0.0F ? width : (float)this.uvWidth, index > 0 && height > 0.0F ? height : (float)this.uvHeight
+         );
+         faces.forEach(face -> face.glow = glow);
+         this.glowTextures.add(glow);
+      }
+   }
+
+   private void readSounds(JsonObject model) {
+      JsonObject packed = object(model, "gun_sounds");
+      if (packed != null) {
+         for (java.util.Map.Entry<String, JsonElement> sound : packed.entrySet()) {
+            byte[] file = sound.getValue().isJsonPrimitive() && this.sounds.size() < 32 ? dataUrl(sound.getValue().getAsString()) : null;
+            String key = file == null || file.length > 2097152 ? null : GunSounds.add(file);
+            if (key != null) {
+               this.sounds.put(sound.getKey(), key);
+            }
+         }
+      }
+   }
+
+   private void readPartOrigins(JsonArray groups) {
+      if (groups != null) {
+         for (JsonElement element : groups) {
+            if (element.isJsonObject()) {
+               JsonObject group = element.getAsJsonObject();
+               float[] origin = readVector(group, "origin", null);
+               if (origin != null && !string(group, "name", "").isEmpty()) {
+                  this.partOrigins.putIfAbsent(string(group, "name", ""), origin);
+               }
+
+               this.readPartOrigins(array(group, "children"));
+            }
+         }
+      }
+   }
+
+   private static byte[] dataUrl(String url) {
+      int comma = url.indexOf(";base64,");
+      if (!url.startsWith("data:") || comma < 0) {
+         return null;
+      }
+
+      try {
+         return java.util.Base64.getMimeDecoder().decode(url.substring(comma + 8));
+      } catch (IllegalArgumentException exception) {
+         return null;
+      }
    }
 
    public String getSuggestedTexturePath() {
@@ -279,7 +385,10 @@ public final class CustomPortalGunModel {
             for (int var25 = 0; var25 < 4; var25++) {
                var4.vertex(var5, var15[var25][0], var15[var25][1], var15[var25][2])
                   .color(var9.getIntR(), var9.getIntG(), var9.getIntB(), var9.getIntA())
-                  .uv(var24.getU(var25) / (float)this.uvWidth, var24.getV(var25) / (float)this.uvHeight)
+                  .uv(
+                     var24.getU(var25) / (var3.glow == null ? (float)this.uvWidth : var3.glow.uvWidth),
+                     var24.getV(var25) / (var3.glow == null ? (float)this.uvHeight : var3.glow.uvHeight)
+                  )
                   .overlayCoords(var8 & 65535, var8 >> 16 & 65535)
                   .uv2(var7 & 65535, var7 >> 16 & 65535)
                   .normal(var6, var23[0], var23[1], var23[2])
@@ -345,7 +454,9 @@ public final class CustomPortalGunModel {
                      float[] var16 = readVector4(var15, "uv");
                      if (var16 != null) {
                         int var17 = (int)number(var15, "rotation", 0.0F);
-                        var9.put(var14, new CustomPortalGunModel.Face(var16, var17));
+                        CustomPortalGunModel.Face face = new CustomPortalGunModel.Face(var16, var17);
+                        face.texture = (int)number(var15, "texture", 0.0F);
+                        var9.put(var14, face);
                      }
                   }
                }
@@ -998,9 +1109,33 @@ public final class CustomPortalGunModel {
          int var18 = var16.portalColored && var7 ? LightTexture.pack(15, 15) : var3;
 
          for (java.util.Map.Entry var20 : var16.faces.entrySet()) {
+            if (((CustomPortalGunModel.Face)var20.getValue()).glow != null) {
+               continue;
+            }
+
             this.renderFace(
                var16, (String)var20.getKey(), (CustomPortalGunModel.Face)var20.getValue(), var2, var13, var14, var18, var4, var17, var8, var9, var10, var11, pose
             );
+         }
+      }
+   }
+
+   /** Draws what a glowing texture is on: its own faces, or the whole gun if it is a glow map. */
+   public void renderGlow(
+      GlowTexture glow, MatrixStack stack, IVertexBuilder builder, int overlay, Colour portal, Colour accent, boolean firstPerson, boolean preview, float scale, float[] translation, GunPose pose
+   ) {
+      Entry entry = stack.last();
+
+      for (Element element : this.elements) {
+         Colour colour = element.accentColored ? accent : element.portalColored ? portal : null;
+
+         for (java.util.Map.Entry<String, Face> face : element.faces.entrySet()) {
+            if (glow.overlay ? face.getValue().glow == null : face.getValue().glow == glow) {
+               this.renderFace(
+                  element, face.getKey(), face.getValue(), builder, entry.pose(), entry.normal(), LightTexture.pack(15, 15), overlay,
+                  colour == null ? Colour.WHITE : colour, firstPerson, preview, scale, translation, pose
+               );
+            }
          }
       }
    }
@@ -1153,6 +1288,8 @@ public final class CustomPortalGunModel {
    private static final class Face {
       final float[] uv;
       final int rotationDegrees;
+      int texture;
+      GlowTexture glow;
 
       Face(float[] var1, int var2) {
          this.uv = var1;

@@ -15,6 +15,7 @@ import java.util.UUID;
 import net.cpgs.featured.FeaturedSkinCatalog;
 import net.cpgs.model.CustomModelManager;
 import net.cpgs.override.CustomGunFolder;
+import net.cpgs.override.SiteSkins;
 import net.cpgs.ui.SelectorSelectionHelper;
 import net.minecraft.client.Minecraft;
 import net.minecraft.client.gui.screen.Screen;
@@ -88,6 +89,8 @@ public abstract class SkinSelectorScreenMixin extends Screen {
    private boolean cpgs$favoritesLoaded;
    @Unique
    private long cpgs$featuredVersion;
+   @Unique
+   private int cpgs$siteVersion = SiteSkins.version();
 
    @Invoker(
       value = "initSkinList",
@@ -164,6 +167,15 @@ public abstract class SkinSelectorScreenMixin extends Screen {
          this.cpgs$featuredVersion = var6;
          this.scrollOffset = 0.0F;
          this.cpgs$initSkinList();
+      }
+
+      if (this.cpgs$siteVersion != SiteSkins.version()) {
+         this.cpgs$siteVersion = SiteSkins.version();
+         this.cpgs$initSkinList();
+      }
+
+      if (!SiteSkins.status().isEmpty()) {
+         drawCenteredString(var1, Minecraft.getInstance().font, SiteSkins.status(), this.width / 2, (this.height - 172) / 2 - 27, 16777215);
       }
 
       if (this.cpgs$searchField != null) {

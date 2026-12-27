@@ -149,18 +149,24 @@ public final class CustomGunFolder {
 
    /** Same as {@link #sync} while the game is running. Changed models, animations and textures reload by themselves. */
    public static void syncInGame() {
+      if (sync(Minecraft.getInstance().gameDirectory.toPath(), ClientSkinManager.getInstance().getSkinsFolder().toPath())) {
+         reloadCatalog();
+      }
+   }
+
+   /** Makes PortalMod read the list of skins and their textures again. */
+   static void reloadCatalog() {
       ClientSkinManager manager = ClientSkinManager.getInstance();
-      if (sync(Minecraft.getInstance().gameDirectory.toPath(), manager.getSkinsFolder().toPath())) {
-         try {
-            Method load = SkinManager.class.getDeclaredMethod("loadSkinCatalog");
-            Method upload = ClientSkinManager.class.getDeclaredMethod("uploadAllSkins", boolean.class);
-            load.setAccessible(true);
-            upload.setAccessible(true);
-            load.invoke(manager);
-            upload.invoke(manager, true);
-         } catch (ReflectiveOperationException exception) {
-            log("Could not reload the skin catalog: " + exception);
-         }
+
+      try {
+         Method load = SkinManager.class.getDeclaredMethod("loadSkinCatalog");
+         Method upload = ClientSkinManager.class.getDeclaredMethod("uploadAllSkins", boolean.class);
+         load.setAccessible(true);
+         upload.setAccessible(true);
+         load.invoke(manager);
+         upload.invoke(manager, true);
+      } catch (ReflectiveOperationException exception) {
+         log("Could not reload the skin catalog: " + exception);
       }
    }
 
@@ -248,7 +254,7 @@ public final class CustomGunFolder {
       return null;
    }
 
-   private static boolean mergeCatalog(Path file, JsonArray guns) throws IOException {
+   static boolean mergeCatalog(Path file, JsonArray guns) throws IOException {
       if (guns.size() == 0) {
          return false;
       }
@@ -276,7 +282,8 @@ public final class CustomGunFolder {
       return true;
    }
 
-   private static void copyIfChanged(Path source, Path target) throws IOException {
+   static void copyIfChanged(Path source, Path target) throws IOException {
+      Files.createDirectories(target.getParent());
       if (!Files.isRegularFile(target)
          || Files.size(source) != Files.size(target)
          || !Arrays.equals(Files.readAllBytes(source), Files.readAllBytes(target))) {

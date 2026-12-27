@@ -3,14 +3,22 @@ package net.cpgs.launchtest;
 import com.mojang.authlib.GameProfile;
 import java.io.File;
 import java.io.IOException;
+import java.io.InputStream;
+import java.nio.charset.StandardCharsets;
+import java.nio.file.Files;
+import java.nio.file.StandardCopyOption;
 import java.util.ArrayList;
 import java.util.List;
 import java.util.UUID;
 import java.util.function.Consumer;
 import net.cpgs.anim.GunAction;
+import net.cpgs.anim.GunEffectPlayer;
 import net.cpgs.anim.GunState;
 import net.cpgs.anim.GunStateTracker;
 import net.cpgs.model.CustomModelManager;
+import net.cpgs.override.CustomGunFolder;
+import net.cpgs.override.SiteSkins;
+import net.cpgs.sound.GunSounds;
 import net.minecraft.client.Minecraft;
 import net.minecraft.client.entity.player.RemoteClientPlayerEntity;
 import net.minecraft.client.gui.IGuiEventListener;
@@ -51,6 +59,7 @@ public class LaunchTest {
    private static final String TEMPLATE = "animated_gun_template";
    private final List<Step> steps = new ArrayList<>();
    private RemoteClientPlayerEntity other;
+   private int effects;
    private int next;
    private long due;
    private boolean worldRequested;
@@ -130,6 +139,61 @@ public class LaunchTest {
       this.step(800, () -> this.other.getMainHandItem().getOrCreateTag().putBoolean("Holding", true));
       this.shot(700, "other_lift");
       this.step(0, () -> check(other().getAction() == GunAction.LIFT, "the other player should lift, not " + other().getAction()));
+      // A gun with a glowing texture, its own sound and particles, at midnight.
+      this.step(500, () -> {
+         File target = new File(mc.gameDirectory, "portalmod_custom_guns/glow_gun.zip");
+         target.getParentFile().mkdirs();
+
+         try (InputStream input = LaunchTest.class.getResourceAsStream("/glow_gun.zip")) {
+            Files.copy(input, target.toPath(), StandardCopyOption.REPLACE_EXISTING);
+         } catch (IOException exception) {
+            throw new IllegalStateException(exception);
+         }
+
+         CustomGunFolder.syncInGame();
+         check(ClientSkinManager.getInstance().getSkinCatalog().containsKey("glow_test"), "the glowing gun should be in the skin list");
+         ClientSkinManager.getInstance().onSkinSelected("glow_test", 0);
+         mc.player.chat("/time set midnight");
+      });
+      this.shot(2500, "glow_night");
+      this.step(0, () -> {
+         String key = CustomModelManager.getSound("glow_test", "zap");
+         check(key != null, "the gun should have its own sound");
+         check(mc.getResourceManager().hasResource(GunSounds.file(key)), "the sound should be a resource");
+         this.effects = GunEffectPlayer.getPlayed();
+         PacketInit.INSTANCE.sendToServer(new CPortalGunInteractionPacket.Builder(PortalGunInteraction.SHOOT_PORTAL).end(PortalEnd.PRIMARY).blockHit(aim()).build());
+      });
+      this.shot(260, "glow_shoot");
+      this.step(900, () -> check(GunEffectPlayer.getPlayed() - this.effects == 3, "the shot should play 3 effects, not " + (GunEffectPlayer.getPlayed() - this.effects)));
+      this.step(0, () -> mc.options.setCameraType(PointOfView.THIRD_PERSON_FRONT));
+      this.shot(700, "glow_third_person");
+      this.step(0, () -> mc.options.setCameraType(PointOfView.FIRST_PERSON));
+
+      // The refresh button. One upload is made to look outdated, so that there is something to download from the site.
+      this.step(0, () -> {
+         File list = new File(mc.gameDirectory, "portalmod_skin_override/site_sync.json");
+
+         try {
+            String text = new String(Files.readAllBytes(list.toPath()), StandardCharsets.UTF_8);
+            Files.write(list.toPath(), text.replaceFirst("(\"textures/[^\"]+\": \")", "$1old").getBytes(StandardCharsets.UTF_8));
+         } catch (IOException exception) {
+            throw new IllegalStateException(exception);
+         }
+
+         mc.setScreen(SkinSelectorScreen.getInstance(null));
+         ClientSkinManager.getInstance().onSkinCatalogRefresh();
+         check(SiteSkins.isRunning(), "the refresh should have started");
+      });
+      this.shot(400, "refresh_running");
+      this.steps.add(new Step(0, null) {
+         @Override
+         boolean run() {
+            return !SiteSkins.isRunning();
+         }
+      });
+      this.shot(400, "refresh_done");
+      this.step(0, () -> check(SiteSkins.status().equals("1 new or changed gun"), "one gun should have been downloaded: " + SiteSkins.status()));
+      this.step(0, () -> check(ClientSkinManager.getInstance().getSkinCatalog().size() > 200, "all skins should still be there"));
       this.step(500, () -> {
          System.out.println("[CPGS LAUNCH TEST] PASSED");
          mc.stop();

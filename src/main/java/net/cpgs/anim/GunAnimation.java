@@ -10,6 +10,7 @@ import java.util.EnumMap;
 import java.util.List;
 import java.util.Locale;
 import java.util.Map;
+import java.util.function.Consumer;
 
 /**
  * One animation in Blockbench's project format, played back the way Blockbench previews it.
@@ -20,11 +21,13 @@ public final class GunAnimation {
    private final float length;
    private final String loop;
    private final List<Track> tracks;
+   private final List<GunEffect> effects;
 
-   private GunAnimation(float length, String loop, List<Track> tracks) {
+   private GunAnimation(float length, String loop, List<Track> tracks, List<GunEffect> effects) {
       this.length = length;
       this.loop = loop;
       this.tracks = tracks;
+      this.effects = effects;
    }
 
    public float getLength() {
@@ -77,6 +80,7 @@ public final class GunAnimation {
 
    private static GunAnimation read(JsonObject json, boolean legacyAxes, BoneResolver bones) {
       List<Track> tracks = new ArrayList<>();
+      List<GunEffect> effects = new ArrayList<>();
       float lastKeyframe = 0.0F;
       JsonElement animators = json.get("animators");
       if (animators != null && animators.isJsonObject()) {
@@ -87,6 +91,24 @@ public final class GunAnimation {
 
             JsonObject animator = entry.getValue().getAsJsonObject();
             JsonElement keyframes = animator.get("keyframes");
+            if ("effect".equals(string(animator, "type", "")) && keyframes != null && keyframes.isJsonArray()) {
+               for (JsonElement keyframe : keyframes.getAsJsonArray()) {
+                  if (keyframe.isJsonObject() && keyframe.getAsJsonObject().get("data_points") instanceof JsonArray) {
+                     float time = number(keyframe.getAsJsonObject().get("time"), 0.0F);
+
+                     for (JsonElement point : keyframe.getAsJsonObject().getAsJsonArray("data_points")) {
+                        GunEffect effect = GunEffect.read(string(keyframe.getAsJsonObject(), "channel", ""), time, point);
+                        if (effect != null) {
+                           effects.add(effect);
+                           lastKeyframe = Math.max(lastKeyframe, time);
+                        }
+                     }
+                  }
+               }
+
+               continue;
+            }
+
             if (!"bone".equals(string(animator, "type", "bone")) || keyframes == null || !keyframes.isJsonArray()) {
                continue;
             }
@@ -107,7 +129,7 @@ public final class GunAnimation {
       }
 
       float length = number(json.get("length"), 0.0F);
-      return new GunAnimation(length > 0.0F ? length : lastKeyframe, string(json, "loop", "once").toLowerCase(Locale.ROOT), tracks);
+      return new GunAnimation(length > 0.0F ? length : lastKeyframe, string(json, "loop", "once").toLowerCase(Locale.ROOT), tracks, effects);
    }
 
    private static List<Keyframe> readKeyframes(JsonArray json, Channel channel, boolean legacyAxes) {
@@ -121,6 +143,29 @@ public final class GunAnimation {
 
       keyframes.sort(Comparator.comparingDouble(keyframe -> keyframe.time));
       return keyframes;
+   }
+
+   /** Reports the sounds and particles that are due after the first and up to the second time, both in seconds since the start. */
+   void effectsBetween(double before, double now, boolean loops, Consumer<GunEffect> output) {
+      if (this.effects.isEmpty() || now - before > 1.0) {
+         return;
+      }
+
+      for (GunEffect effect : this.effects) {
+         double due = (double)effect.time;
+         if (loops && this.length > 0.0F) {
+            double round = Math.floor((now - due) / (double)this.length);
+            if (round < 0.0) {
+               continue;
+            }
+
+            due += round * (double)this.length;
+         }
+
+         if (due > before && due <= now) {
+            output.accept(effect);
+         }
+      }
    }
 
    /** Adds this animation at the given time (seconds) on top of the pose. */

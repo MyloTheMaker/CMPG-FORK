@@ -1,5 +1,6 @@
 package net.cpgs.mixin;
 
+import net.cpgs.override.SiteSkins;
 import net.cpgs.relay.RelaySkinSync;
 import org.spongepowered.asm.mixin.Mixin;
 import org.spongepowered.asm.mixin.injection.At;
@@ -11,6 +12,16 @@ import org.spongepowered.asm.mixin.injection.callback.CallbackInfo;
    remap = false
 )
 public abstract class ClientSkinManagerRelayMixin {
+   /** The refresh button of the skin selector. */
+   @Inject(
+      method = {"onSkinCatalogRefresh()V"},
+      at = {@At("TAIL")},
+      remap = false
+   )
+   private void cpgs$refreshFromSite(CallbackInfo info) {
+      SiteSkins.refresh();
+   }
+
    @Inject(
       method = {"onClientLogin()V"},
       at = {@At("TAIL")},
