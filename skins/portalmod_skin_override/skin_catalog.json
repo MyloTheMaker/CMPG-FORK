@@ -176,12 +176,52 @@
     "texture": "textures/portal_claw.png"
   },
   {
+    "skin_id": "bx8k887zub",
+    "name": "Aquarium",
+    "description": "A clean white portal gun that happens to be a fish tank. The duck is important.",
+    "framerate": 0,
+    "tintable": false,
+    "texture": "textures/bx8k887zub.png",
+    "model": "models/bx8k887zub.bbmodel",
+    "animations": "models/bx8k887zub_animations.json"
+  },
+  {
+    "skin_id": "0t5metsf21",
+    "name": "Aquarium, Sprung a Leak",
+    "description": "Most of the water got out. One fish had to move into a bag.",
+    "framerate": 0,
+    "tintable": false,
+    "texture": "textures/0t5metsf21.png",
+    "model": "models/0t5metsf21.bbmodel",
+    "animations": "models/0t5metsf21_animations.json"
+  },
+  {
     "skin_id": "brokengun",
     "name": "Arbored gun",
     "description": "I hope this gun dont destroy",
     "framerate": 0,
     "tintable": false,
     "texture": "textures/brokengun.png"
+  },
+  {
+    "skin_id": "jli1jjct33",
+    "name": "Arcade",
+    "description": "A tiny arcade cabinet. The game on top plays itself, insert a coin to see more.",
+    "framerate": 0,
+    "tintable": false,
+    "texture": "textures/jli1jjct33.png",
+    "model": "models/jli1jjct33.bbmodel",
+    "animations": "models/jli1jjct33_animations.json"
+  },
+  {
+    "skin_id": "r3rz4q1t6q",
+    "name": "Arcade, Out of Order",
+    "description": "Someone was a bad loser. The screen is cracked, a button is gone and the bugs are stuck.",
+    "framerate": 0,
+    "tintable": false,
+    "texture": "textures/r3rz4q1t6q.png",
+    "model": "models/r3rz4q1t6q.bbmodel",
+    "animations": "models/r3rz4q1t6q_animations.json"
   },
   {
     "skin_id": "aspqtd",
@@ -888,6 +928,26 @@
     "animations": "models/heavy_rifle_1_animations.json"
   },
   {
+    "skin_id": "d3mxn2zbyv",
+    "name": "Hologram",
+    "description": "Nothing but light, held up by the small projector underneath.",
+    "framerate": 0,
+    "tintable": false,
+    "texture": "textures/d3mxn2zbyv.png",
+    "model": "models/d3mxn2zbyv.bbmodel",
+    "animations": "models/d3mxn2zbyv_animations.json"
+  },
+  {
+    "skin_id": "d5iuazdypx",
+    "name": "Hologram, Signal Lost",
+    "description": "The projector is cracked and the picture keeps falling to pieces.",
+    "framerate": 0,
+    "tintable": false,
+    "texture": "textures/d5iuazdypx.png",
+    "model": "models/d5iuazdypx.bbmodel",
+    "animations": "models/d5iuazdypx_animations.json"
+  },
+  {
     "skin_id": "homo_gun",
     "name": "homogun",
     "description": "hey this is my flag!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!",
@@ -1328,6 +1388,26 @@
     "texture": "textures/9bghw686cm.png",
     "model": "models/9bghw686cm.bbmodel",
     "animations": "models/9bghw686cm_animations.json"
+  },
+  {
+    "skin_id": "syiee851ju",
+    "name": "Overgrown",
+    "description": "Someone planted a garden in a clean white portal gun, and it is doing very well.",
+    "framerate": 0,
+    "tintable": false,
+    "texture": "textures/syiee851ju.png",
+    "model": "models/syiee851ju.bbmodel",
+    "animations": "models/syiee851ju_animations.json"
+  },
+  {
+    "skin_id": "ar6xt88eg5",
+    "name": "Overgrown, Withered",
+    "description": "Nobody watered it. One small sprout is still trying.",
+    "framerate": 0,
+    "tintable": false,
+    "texture": "textures/ar6xt88eg5.png",
+    "model": "models/ar6xt88eg5.bbmodel",
+    "animations": "models/ar6xt88eg5_animations.json"
   },
   {
     "skin_id": "splattergun",
@@ -2016,6 +2096,26 @@
     "framerate": 0,
     "tintable": false,
     "texture": "textures/spruce.png"
+  },
+  {
+    "skin_id": "2jw7w7fdw3",
+    "name": "Storm",
+    "description": "A thunderstorm in a clean white portal gun. The people inside have got used to it.",
+    "framerate": 0,
+    "tintable": false,
+    "texture": "textures/2jw7w7fdw3.png",
+    "model": "models/2jw7w7fdw3.bbmodel",
+    "animations": "models/2jw7w7fdw3_animations.json"
+  },
+  {
+    "skin_id": "geuvchilfi",
+    "name": "Storm, Out of the Bottle",
+    "description": "The glass broke, the cloud got out, and now it rains on whoever holds it.",
+    "framerate": 0,
+    "tintable": false,
+    "texture": "textures/geuvchilfi.png",
+    "model": "models/geuvchilfi.bbmodel",
+    "animations": "models/geuvchilfi_animations.json"
   },
   {
     "skin_id": "sunset_lunvii",
