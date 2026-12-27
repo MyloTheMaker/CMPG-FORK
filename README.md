@@ -3,34 +3,58 @@
 A fork of Sellingbakedpotatoes' **Customizable Portal Gun Skins**, the addon for PortalMod (Minecraft 1.16.5, Forge).
 It adds animated custom portal guns and loads everything from this repository.
 
-**[Download the animated gun template](https://raw.githubusercontent.com/MyloTheMaker/CMPG-FORK/main/skins/animated_gun_template.zip)**
+- **[Vanilla gun template](https://raw.githubusercontent.com/MyloTheMaker/CMPG-FORK/main/skins/animated_gun_template.zip)**: a copy of PortalMod's gun with every animation, to build your own from
+- **[Portal Innovations gun](https://raw.githubusercontent.com/MyloTheMaker/CMPG-FORK/main/skins/innovations_animated.zip)**: a more mechanical example. Its animations are built into the mod
 
-Use it instead of the original mod, not next to it.
+Use the fork instead of the original mod, not next to it.
 
 ## Animated guns
 
-Name the animations in Blockbench after what they are for:
+Name the animations in Blockbench after what they are for. All of them are optional.
 
-| Animation | Plays when |
-| --- | --- |
-| `shoot` | a portal is fired |
-| `fizzle` | portals are cleared by an emancipation grill |
-| `lift` | something is picked up. Stays on the last frame, or loops, until `drop` |
-| `drop` | the held object is let go |
-| `idle` | always, while you stand or walk. Loops |
-| `jump` | you jump. Stays on the last frame, or loops, until you fall or land |
-| `fall` | you fall. Stays on the last frame, or loops, until you land |
-| `land` | you hit the ground after a jump or a fall |
-| `overlay` | always, whatever else is playing. For gears, fans and lights. Loops |
+| Animation | Plays when | If it is missing |
+| --- | --- | --- |
+| `shoot` | a portal is fired | PortalMod's recoil |
+| `shoot_primary`, `shoot_secondary` | the first or second portal is fired | `shoot` |
+| `miss` | the portal could not open there | |
+| `lift` | something is picked up. Stays on the last frame until `drop` or `hold` | PortalMod's motion |
+| `hold` | loops while something is carried | end of `lift` |
+| `drop` | the held object is let go | |
+| `throw` | it is thrown. Others see `drop` | `drop` |
+| `fizzle` | portals are cleared by an emancipation grill | PortalMod's shake |
+| `equip` | the gun is taken in the hand | |
+| `inspect` | you press the inspect key, V by default. Only you see it | |
+| `hurt` | you take damage | |
+| `teleport` | you go through a portal or get teleported | |
+| `idle` | nothing else fits. Loops | |
+| `fidget` | now and then after standing still for 10 seconds | `idle` |
+| `walk` | you walk | `idle` |
+| `walk_back`, `strafe_left`, `strafe_right`, `sprint` | you move that way | `walk` |
+| `sneak` | you sneak | `idle` |
+| `sneak_walk` | you move while sneaking | `sneak` |
+| `water` | you float in water or lava | `idle` |
+| `swim` | you swim | `water` |
+| `climb`, `ride`, `fly` | ladders, riding, creative flight | `idle` |
+| `glide` | you use an elytra | `fly` |
+| `jump` | you jump. Stays on the last frame, or loops, until you fall or land | |
+| `fall` | you fall. Stays on the last frame, or loops, until you land | `jump` |
+| `land` | you hit the ground after a jump or a fall | |
+| `land_hard` | you fell about 6 blocks or more | `land` |
+| `overlay` | always, on top of everything. For gears, fans and lights | |
+| `overlay_primary`, `overlay_secondary` | the light on the gun shows that portal | |
+| `low_health` | you have 30% health or less | |
 
-`jumping`, `falling`, `landing` and `constant` work as names too.
-
-- Each animation is optional. `shoot`, `fizzle`, `lift` and `drop` replace PortalMod's own motion for that action, recoil included.
-- `idle`, `jump`, `fall` and `land` fade into each other. Everything else plays on top and adds up.
-- They play in your first person view. `overlay` also plays in third person and in menus.
+- The movement animations, from `idle` to `land_hard`, play one at a time and fade into each other. Everything else plays on top and adds up.
 - Animations move groups, with position, rotation and scale. Linear, smooth, bezier and step keyframes work, Molang does not.
 - Animations are read from the `.bbmodel`. If it has none of these, the file in the catalog's `animations` field is used.
+- `"first_person_scale"` in the catalog sets the size in your own hand. 1.5 is the size of PortalMod's gun.
 - Guns without animations look and behave exactly like in the original mod.
+
+### Multiplayer
+
+Guns animate in third person, on you and on every other player. The server only needs PortalMod, not this mod. Each
+player who wants to see the animations needs this mod, and the gun has to be in the skin pack or in their own
+`portalmod_custom_guns` folder.
 
 ### Trying out your own gun
 
