@@ -721,7 +721,7 @@ public final class CustomPortalGunModel {
       this.drawn = 0;
       this.leaveOut = allowed;
       if (allowed) {
-         Minecraft minecraft = Minecraft.getInstance();
+         net.minecraft.client.Minecraft minecraft = net.minecraft.client.Minecraft.getInstance();
          // How big a pixel of the screen is, one block away.
          double pixel = 2.0 * Math.tan(Math.toRadians(minecraft.options.fov) / 2.0) / (double)Math.max(1, minecraft.getWindow().getHeight());
          this.smallest = (float)(pixel * pixel);
