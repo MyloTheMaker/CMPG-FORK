@@ -668,16 +668,6 @@
     "texture": "textures/creeper_gun.png"
   },
   {
-    "skin_id": "ag2rvbiv38",
-    "name": "Cyan portalgun animation test",
-    "description": "testing the animator",
-    "framerate": 0,
-    "tintable": false,
-    "texture": "textures/ag2rvbiv38.png",
-    "model": "models/ag2rvbiv38.bbmodel",
-    "animations": "models/ag2rvbiv38_animations.json"
-  },
-  {
     "skin_id": "cyan_portalgun",
     "name": "Cyan Prototype Portal Gun",
     "description": "Another cool Portal gun I made for a map.",
@@ -836,6 +826,16 @@
     "texture": "textures/rgqkazzdip.png",
     "model": "models/rgqkazzdip.bbmodel",
     "animations": "models/rgqkazzdip_animations.json"
+  },
+  {
+    "skin_id": "xsw5714lza",
+    "name": "Event Horizon",
+    "description": "A black hole, held by twelve magnets. Every shot costs it mass, so the feeder drops in a new pellet.",
+    "framerate": 0,
+    "tintable": false,
+    "texture": "textures/xsw5714lza.png",
+    "model": "models/xsw5714lza.bbmodel",
+    "animations": "models/xsw5714lza_animations.json"
   },
   {
     "skin_id": "portalgun64x64",
@@ -2024,6 +2024,16 @@
     "framerate": 0,
     "tintable": false,
     "texture": "textures/prospekt.png"
+  },
+  {
+    "skin_id": "7nayozb53s",
+    "name": "prototype portalgun animation test",
+    "description": "trying to figure out how the animator works",
+    "framerate": 0,
+    "tintable": false,
+    "texture": "textures/7nayozb53s.png",
+    "model": "models/7nayozb53s.bbmodel",
+    "animations": "models/7nayozb53s_animations.json"
   },
   {
     "skin_id": "green_1",
