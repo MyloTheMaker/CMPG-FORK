@@ -255,11 +255,11 @@ public class LaunchTest {
       this.shot(1800, "light_on");
       this.step(0, () -> {
          check(lightAhead() > 150, "the spotlight should light up the floor, not " + lightAhead());
-         mc.player.chat("/gunlights off");
+         check(net.minecraftforge.common.MinecraftForge.EVENT_BUS.post(new net.minecraftforge.client.event.ClientChatEvent("/gunlights off")), "the command should not reach the server");
       });
       this.step(400, () -> {
          check(net.cpgs.light.GunLights.isEmpty() && lightAhead() < 90, "the command should turn the lights off");
-         mc.player.chat("/gunlights on");
+         check(net.minecraftforge.common.MinecraftForge.EVENT_BUS.post(new net.minecraftforge.client.event.ClientChatEvent("/gunlights on")), "the command should not reach the server");
          GunToggles.flip(LAMP, lamp());
          GunToggles.onRemote(this.other.getUUID(), LAMP, 1 << CustomModelManager.getToggles(LAMP).indexOf(lamp()));
       });

@@ -89,11 +89,16 @@ final class SpecialRenderer {
          float b = (float)(step + 1) / (float)BEAM_STEPS;
          float wide = length * (0.03F + 0.2F * a) / size;
          float wider = length * (0.03F + 0.2F * b) / size;
-         vertex(builder, from.x() + axis[0] * a - side[0] * wide, from.y() + axis[1] * a - side[1] * wide, from.z() + axis[2] * a - side[2] * wide, color, alpha, 0.0F, a);
-         vertex(builder, from.x() + axis[0] * a + side[0] * wide, from.y() + axis[1] * a + side[1] * wide, from.z() + axis[2] * a + side[2] * wide, color, alpha, 1.0F, a);
-         vertex(builder, from.x() + axis[0] * b + side[0] * wider, from.y() + axis[1] * b + side[1] * wider, from.z() + axis[2] * b + side[2] * wider, color, alpha, 1.0F, b);
-         vertex(builder, from.x() + axis[0] * b - side[0] * wider, from.y() + axis[1] * b - side[1] * wider, from.z() + axis[2] * b - side[2] * wider, color, alpha, 0.0F, b);
+         vertex(builder, from.x() + axis[0] * a - side[0] * wide, from.y() + axis[1] * a - side[1] * wide, from.z() + axis[2] * a - side[2] * wide, color, alpha, 0.0F, along(a));
+         vertex(builder, from.x() + axis[0] * a + side[0] * wide, from.y() + axis[1] * a + side[1] * wide, from.z() + axis[2] * a + side[2] * wide, color, alpha, 1.0F, along(a));
+         vertex(builder, from.x() + axis[0] * b + side[0] * wider, from.y() + axis[1] * b + side[1] * wider, from.z() + axis[2] * b + side[2] * wider, color, alpha, 1.0F, along(b));
+         vertex(builder, from.x() + axis[0] * b - side[0] * wider, from.y() + axis[1] * b - side[1] * wider, from.z() + axis[2] * b - side[2] * wider, color, alpha, 0.0F, along(b));
       }
+   }
+
+   /** Stays inside the texture, which would otherwise start again at its bright end. */
+   private static float along(float step) {
+      return 0.012F + step * 0.976F;
    }
 
    private static void vertex(IVertexBuilder builder, float x, float y, float z, int[] color, int alpha, float u, float v) {
