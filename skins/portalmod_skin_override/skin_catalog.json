@@ -2000,6 +2000,16 @@
     "texture": "textures/pridegun.png"
   },
   {
+    "skin_id": "s3d2khujya",
+    "name": "Prime Mover",
+    "description": "One crankshaft, and everything else follows from it. Try slow motion and pull it apart.",
+    "framerate": 0,
+    "tintable": false,
+    "texture": "textures/s3d2khujya.png",
+    "model": "models/s3d2khujya.bbmodel",
+    "animations": "models/s3d2khujya_animations.json"
+  },
+  {
     "skin_id": "prprprprprpprprr",
     "name": "ProCore",
     "description": "POV: Noob Vs Pro Vs Hacker",
