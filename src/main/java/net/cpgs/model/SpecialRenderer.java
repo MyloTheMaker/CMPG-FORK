@@ -51,7 +51,7 @@ final class SpecialRenderer {
       float radius = distance(at, view(matrix, placer.place(new float[]{middle[0], middle[1] + (float)part.amount * 0.5F, middle[2]}))) * strength;
       // A bit closer to the viewer, so that the part it surrounds does not cut it in half.
       float z = at.z() + radius * 0.6F;
-      int[] color = color(part, portal);
+      int[] color = color(part, portal, pose);
       int alpha = (int)(200.0F * strength);
       IVertexBuilder builder = buffers.getBuffer(GlowRenderType.additive(halo()));
       vertex(builder, at.x() - radius, at.y() - radius, z, color, alpha, 0.0F, 1.0F);
@@ -80,7 +80,7 @@ final class SpecialRenderer {
          return;
       }
 
-      int[] color = color(part, portal);
+      int[] color = color(part, portal, pose);
       int alpha = (int)(150.0F * strength);
       IVertexBuilder builder = buffers.getBuffer(GlowRenderType.additive(beam()));
 
@@ -111,12 +111,10 @@ final class SpecialRenderer {
          .endVertex();
    }
 
-   private static int[] color(SpecialPart part, Colour portal) {
-      if (part.color >= 0) {
-         return new int[]{part.color >> 16 & 255, part.color >> 8 & 255, part.color & 255};
-      }
-
-      return portal == null ? new int[]{255, 255, 255} : new int[]{portal.getIntR(), portal.getIntG(), portal.getIntB()};
+   private static int[] color(SpecialPart part, Colour portal, GunPose pose) {
+      int color = part.color >= 0 ? part.color : portal == null ? 16777215 : portal.getIntR() << 16 | portal.getIntG() << 8 | portal.getIntB();
+      color = part.paint(color, pose);
+      return new int[]{color >> 16 & 255, color >> 8 & 255, color & 255};
    }
 
    private static Vector4f view(Matrix4f matrix, float[] point) {

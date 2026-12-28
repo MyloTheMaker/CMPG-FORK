@@ -76,6 +76,7 @@ public final class GunRenderContext {
 
       long now = System.currentTimeMillis();
       GunPose pose = new GunPose();
+      GunInputs.show(state == null ? null : GunStateTracker.getInputs(owner), Minecraft.getInstance().getFrameTime(), firstPerson, toggles, skin, owner, now);
       GunState.addOverlays(pose, animations, lastPortal, now);
       if (state != null) {
          state.addTo(pose, animations, gun, firstPerson, now);

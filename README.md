@@ -77,6 +77,7 @@ like every other group. The animator adds them with "Add light or hands".
 | `halo.10.core` | a soft shine, 10 pixels wide |
 | `beam.40.torch` | a beam you can see, 40 pixels long, towards the front of the gun |
 | `light.12.ff3020.lamp` | the same in your own color. This works for lights, spotlights, halos and beams. Without one they have the color of the portal |
+| `color.lamp` | changes the color of the lights with the same last word, see below |
 | `hand_right`, `hand_left` | the player's own arm with their skin, in first person. The pivot is the middle of the fist and the arm points to the front |
 | `camera` | its rotation tilts the view of the player holding the gun, up to 20 degrees. Aiming stays the same |
 
@@ -87,6 +88,50 @@ like every other group. The animator adds them with "Add light or hands".
 - The light is worked out on every player's own computer, so everyone with this mod sees it, on any server. It is painted onto the blocks, so no chunk has to be built again. It stops at walls, but keeps no monsters away and melts no ice. Players and mobs get brighter, but not colored.
 - A light without a color takes the color of a halo or beam that ends with the same name, such as `light.12.lamp` and `halo.9.ffd890.lamp`. A spotlight without either is warm white.
 - `/gunlights off` turns the lights off for yourself, `/gunlights fast` shows fewer and simpler ones on slow computers, `/gunlights on` is normal.
+
+### Formulas: animations that react to the game
+
+A keyframe can hold a formula instead of a number, in Blockbench and in the animator. The mod works it out in every frame:
+
+| Formula | What it does |
+| --- | --- |
+| `q.speed * 5` | turns further the faster the player moves |
+| `math.sin(q.life_time * 180) * 4` | swings back and forth once in 2 seconds |
+| `-q.yaw` | a compass needle |
+| `q.distance * 90` | a wheel that rolls while walking |
+| `q.is_sneaking ? 30 : 0` | folds down while sneaking |
+
+One keyframe at 0 seconds in `overlay` is enough for something that always reacts. `q.` is short for `query.`, and angles are in degrees.
+
+| | Values |
+| --- | --- |
+| The player | `health` (health points), `max_health` (health points when unhurt), `health_ratio` (health from 0 to 1), `armor` (armor points), `food` (hunger. Other players see 20), `xp_level` (experience level. Other players see 0), `air_ratio` (breath under water from 0 to 1), `since_hurt` (seconds since taking damage), `is_on_fire` (burning), `is_first_person` (seen through the eyes of the player), `is_me` (you hold it, not another player) |
+| Moving | `speed` (blocks per second. Walking is 4.3, sprinting 5.6), `forward_speed` (forwards, or backwards below 0), `side_speed` (to the right, or left below 0), `vertical_speed` (up, or down below 0), `distance` (blocks walked so far. For wheels), `fall_distance` (blocks fallen), `is_on_ground` (standing on something), `is_sneaking` (sneaking), `is_sprinting` (sprinting), `is_swimming` (swimming), `is_in_water` (in water), `is_climbing` (on a ladder), `is_flying` (creative flight), `is_gliding` (with an elytra), `is_riding` (riding) |
+| Looking | `yaw` (direction. 0 is south, 180 is north. For compasses), `pitch` (looking down, or up below 0), `turn_speed` (degrees per second to the right), `look_speed` (degrees per second downwards), `target_distance` (blocks to what the player looks at) |
+| Where | `x` (coordinate), `y` (height), `z` (coordinate), `dimension` (0 overworld, 1 nether, 2 end, 3 others), `light` (light level around the player), `temperature` (of the biome. Snow is below 0.15, desert 2), `nearest_player` (blocks to the nearest other player), `nearest_monster` (blocks to the nearest monster) |
+| The world | `time_of_day` (0 midnight, 0.25 sunrise, 0.5 noon), `day` (days since the world began), `moon_phase` (0 is the full moon), `rain` (how much it rains), `thunder` (how much it storms) |
+| The gun | `portal` (1 first portal, 2 second, 0 none yet), `shots` (portals fired. For counters), `since_shot` (seconds since the last shot), `since_equip` (seconds since it was drawn), `is_carrying` (carrying something) |
+| Time | `anim_time` (seconds into this animation), `life_time` (seconds, always running), `clock_hour` (the real time, on the computer of whoever looks), `clock_minute` (real minutes), `clock_second` (real seconds), `clock_month` (real month), `clock_day` (real day of the month) |
+| Toggles | `toggle_name` (0 to 1, how far that toggle is switched on) |
+
+- Functions: `math.` with abs, acos, asin, atan, atan2, ceil, clamp, cos, exp, floor, hermite_blend, lerp, lerprotate, ln, max, min, mod, pi, pow, random, random_integer, round, sin, sqrt and trunc.
+- Signs: `+ - * / ( )`, `< > <= >= == !=`, `&& || !` and `a ? b : c`.
+- It works for the guns of all players. The server only tells everyone their own hunger and levels, so `food` is 20 and `xp_level` 0 for others.
+- "Game values" in the animator has a slider for each of them, to try it out. In Blockbench, type for example `q.speed = 4` into the variable placeholders.
+- A formula that can not be read counts as a missing number, and the game log says why. Version 1.12.0 and older ignore formulas.
+
+### Lights that change color
+
+Add a group called `color.lamp`. It paints every light, spotlight, halo and beam whose name ends with the same word, such as `light.12.lamp`, and every cube inside the group. It is animated like any other group, but it moves nothing:
+
+| Channel | What it does |
+| --- | --- |
+| rotation X | goes round the rainbow, in degrees. 120 turns red into green. White stays white |
+| position X, Y, Z | adds red, green and blue, from -255 to 255 |
+| scale X | how colorful it is. 0 is gray, 1 is normal |
+| scale Y | how bright it is |
+
+`q.life_time * 60` as rotation X is a rainbow. In a toggle, it changes the color with the toggle wheel.
 
 ### Glow, sounds and particles
 

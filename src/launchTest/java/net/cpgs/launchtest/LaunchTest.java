@@ -248,12 +248,16 @@ public class LaunchTest {
       });
       this.shot(3000, "light_off");
       this.step(0, () -> {
-         check(CustomModelManager.getSpecialParts(LAMP).size() == 9, "there should be 9 special parts, not " + CustomModelManager.getSpecialParts(LAMP).size());
+         check(CustomModelManager.getSpecialParts(LAMP).size() == 10, "there should be 10 special parts, not " + CustomModelManager.getSpecialParts(LAMP).size());
          check(lightAhead() < 90, "it should be dark, not " + lightAhead());
          GunToggles.flip(LAMP, lamp());
       });
       this.shot(1800, "light_on");
       this.step(0, () -> {
+         net.cpgs.anim.GunStateTracker.getPose(mc.player, true, LAMP, System.currentTimeMillis());
+         float health = net.cpgs.anim.GunInputs.get(net.cpgs.anim.GunInputs.HEALTH);
+         float height = net.cpgs.anim.GunInputs.get(net.cpgs.anim.GunInputs.Y);
+         check(health == mc.player.getHealth() && Math.abs((double)height - mc.player.getY()) < 0.1, "formulas should know the player, not health " + health + " at height " + height);
          check(net.cpgs.light.GunLights.getPainted() > 20, "the light should be painted on the blocks, not on " + net.cpgs.light.GunLights.getPainted() + " faces");
          check(lightAhead() > 150, "the spotlight should light up the floor, not " + lightAhead());
          check(net.minecraftforge.common.MinecraftForge.EVENT_BUS.post(new net.minecraftforge.client.event.ClientChatEvent("/gunlights off")), "the command should not reach the server");

@@ -26,6 +26,9 @@ public final class GunState {
    private GunAction action;
    private long actionStart = NEVER;
    private UUID actionGun;
+   private int shots;
+   private long shotStart = NEVER;
+   private long equipStart = NEVER;
    /** Up to when the sounds and particles of the action have been played. */
    private long actionHeard = NEVER;
    private boolean holding;
@@ -96,6 +99,25 @@ public final class GunState {
       this.actionStart = now;
       this.actionHeard = now - 1L;
       this.actionGun = gun;
+      if (next == GunAction.EQUIP) {
+         this.equipStart = now;
+      } else if (next != null && next.isShot()) {
+         this.shots++;
+         this.shotStart = now;
+      }
+   }
+
+   int getShots() {
+      return this.shots;
+   }
+
+   /** In seconds, but never more than 1000. */
+   double sinceShot(long now) {
+      return Math.min(1000.0, seconds(now - this.shotStart));
+   }
+
+   double sinceEquip(long now) {
+      return Math.min(1000.0, seconds(now - this.equipStart));
    }
 
    /** The first news of a shot does not say which portal it was. */

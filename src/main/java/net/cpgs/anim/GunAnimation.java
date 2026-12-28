@@ -14,7 +14,7 @@ import java.util.function.Consumer;
 
 /**
  * One animation in Blockbench's project format, played back the way Blockbench previews it.
- * Supports position, rotation and scale with linear, smooth (catmullrom), bezier and step keyframes.
+ * Supports position, rotation and scale with linear, smooth (catmullrom), bezier and step keyframes, and formulas in them.
  */
 public final class GunAnimation {
    private static final float EPSILON = 1.0F / 1200.0F;
@@ -187,6 +187,7 @@ public final class GunAnimation {
 
    /** @param presence whether the parts it moves count as being animated */
    void addTo(GunPose pose, float time, float weight, float presence) {
+      GunInputs.setAnimTime(time);
       float[] values = new float[3];
       boolean looping = this.isLooping();
 
@@ -262,28 +263,28 @@ public final class GunAnimation {
 
       private float sample(int next, float time, int axis, boolean looping) {
          if (next == this.keyframes.size()) {
-            return this.keyframes.get(next - 1).post[axis];
+            return this.keyframes.get(next - 1).post(axis);
          }
 
          Keyframe after = this.keyframes.get(next);
          if (Math.abs(after.time - time) <= EPSILON) {
-            return after.time < time ? after.post[axis] : after.pre[axis];
+            return after.time < time ? after.post(axis) : after.pre(axis);
          }
 
          if (next == 0) {
-            return after.pre[axis];
+            return after.pre(axis);
          }
 
          Keyframe before = this.keyframes.get(next - 1);
          float alpha = (time - before.time) / (after.time - before.time);
          if ("step".equals(before.interpolation)) {
-            return before.post[axis];
+            return before.post(axis);
          } else if ("catmullrom".equals(before.interpolation) || "catmullrom".equals(after.interpolation)) {
             return this.catmullRom(next - 1, alpha, axis, looping);
          } else if ("bezier".equals(before.interpolation) || "bezier".equals(after.interpolation)) {
             return bezier(before, after, time, axis);
          } else {
-            return before.post[axis] + (after.pre[axis] - before.post[axis]) * alpha;
+            return before.post(axis) + (after.pre(axis) - before.post(axis)) * alpha;
          }
       }
 
@@ -293,10 +294,10 @@ public final class GunAnimation {
          Keyframe after = this.keyframes.get(index + 1);
          Keyframe first = index > 0 ? this.keyframes.get(index - 1) : (looping && size >= 3 ? this.keyframes.get(size - 2) : null);
          Keyframe last = index + 2 < size ? this.keyframes.get(index + 2) : (looping && size >= 3 ? this.keyframes.get(1) : null);
-         float p1 = before.post[axis];
-         float p2 = after.pre[axis];
-         float p0 = first != null && !before.split ? first.post[axis] : p1;
-         float p3 = last != null && !after.split ? last.pre[axis] : p2;
+         float p1 = before.post(axis);
+         float p2 = after.pre(axis);
+         float p0 = first != null && !before.split ? first.post(axis) : p1;
+         float p3 = last != null && !after.split ? last.pre(axis) : p2;
          float v0 = (p2 - p0) * 0.5F;
          float v1 = (p3 - p1) * 0.5F;
          return (2.0F * p1 - 2.0F * p2 + v0 + v1) * t * t * t + (-3.0F * p1 + 3.0F * p2 - 2.0F * v0 - v1) * t * t + v0 * t + p1;
@@ -308,8 +309,8 @@ public final class GunAnimation {
          boolean curveIn = "bezier".equals(after.interpolation);
          float x1 = curveOut ? clamp(before.rightTime[axis], 0.0F, gap) : 0.0F;
          float x2 = gap + (curveIn ? clamp(after.leftTime[axis], -gap, 0.0F) : 0.0F);
-         float y0 = before.post[axis];
-         float y3 = after.pre[axis];
+         float y0 = before.post(axis);
+         float y3 = after.pre(axis);
          float y1 = y0 + (curveOut ? before.rightValue[axis] : 0.0F);
          float y2 = y3 + (curveIn ? after.leftValue[axis] : 0.0F);
          float target = time - before.time;
@@ -338,8 +339,11 @@ public final class GunAnimation {
       final float time;
       final String interpolation;
       /** Value when approached from the left and when leaving to the right. They differ only on split keyframes. */
-      final float[] pre;
-      final float[] post;
+      private final float[] pre = new float[3];
+      private final float[] post = new float[3];
+      /** Null for plain numbers. */
+      private final Formula[] preFormula = new Formula[3];
+      private final Formula[] postFormula = new Formula[3];
       final boolean split;
       final float[] leftTime;
       final float[] leftValue;
@@ -353,26 +357,48 @@ public final class GunAnimation {
          JsonArray array = points != null && points.isJsonArray() ? points.getAsJsonArray() : new JsonArray();
          JsonElement first = array.size() > 0 ? array.get(0) : json;
          this.split = array.size() > 1;
-         this.pre = readPoint(first, channel, legacyAxes);
-         this.post = this.split ? readPoint(array.get(1), channel, legacyAxes) : this.pre;
+         readPoint(first, channel, legacyAxes, this.pre, this.preFormula);
+         readPoint(this.split ? array.get(1) : first, channel, legacyAxes, this.post, this.postFormula);
          this.leftTime = readHandle(json, "bezier_left_time", -0.1F, channel, false);
          this.leftValue = readHandle(json, "bezier_left_value", 0.0F, channel, legacyAxes);
          this.rightTime = readHandle(json, "bezier_right_time", 0.1F, channel, false);
          this.rightValue = readHandle(json, "bezier_right_value", 0.0F, channel, legacyAxes);
       }
 
-      private static float[] readPoint(JsonElement json, Channel channel, boolean legacyAxes) {
-         float[] result = new float[]{channel.neutral, channel.neutral, channel.neutral};
-         if (json.isJsonObject()) {
-            String[] axes = new String[]{"x", "y", "z"};
+      float pre(int axis) {
+         return this.preFormula[axis] == null ? this.pre[axis] : (float)this.preFormula[axis].get();
+      }
 
-            for (int axis = 0; axis < 3; axis++) {
-               float value = number(json.getAsJsonObject().get(axes[axis]), channel.neutral);
-               result[axis] = legacyAxes ? value * channel.legacySign(axis) : value;
+      float post(int axis) {
+         return this.postFormula[axis] == null ? this.post[axis] : (float)this.postFormula[axis].get();
+      }
+
+      private static void readPoint(JsonElement json, Channel channel, boolean legacyAxes, float[] numbers, Formula[] formulas) {
+         String[] axes = new String[]{"x", "y", "z"};
+
+         for (int axis = 0; axis < 3; axis++) {
+            JsonElement value = json.isJsonObject() ? json.getAsJsonObject().get(axes[axis]) : null;
+            float sign = legacyAxes ? channel.legacySign(axis) : 1.0F;
+            numbers[axis] = channel.neutral;
+            String text = value != null && value.isJsonPrimitive() ? value.getAsString().trim() : "";
+            if (text.isEmpty()) {
+               continue;
+            }
+
+            try {
+               float number = Float.parseFloat(text);
+               if (!Float.isNaN(number) && !Float.isInfinite(number)) {
+                  numbers[axis] = number * sign;
+               }
+            } catch (NumberFormatException notPlain) {
+               try {
+                  Formula formula = Formula.parse(text);
+                  formulas[axis] = sign < 0.0F ? () -> -formula.get() : formula;
+               } catch (IllegalArgumentException exception) {
+                  System.err.println("[CPGS] Could not read the formula \"" + text + "\" of a gun animation: " + exception.getMessage());
+               }
             }
          }
-
-         return result;
       }
 
       private static float[] readHandle(JsonObject json, String name, float fallback, Channel channel, boolean legacyAxes) {
@@ -398,7 +424,7 @@ public final class GunAnimation {
       return element != null && element.isJsonPrimitive() ? element.getAsString() : fallback;
    }
 
-   /** Blockbench stores keyframe values as numbers or as text. Molang expressions are not supported and count as the fallback. */
+   /** Blockbench stores numbers as numbers or as text. */
    private static float number(JsonElement element, float fallback) {
       if (element == null || !element.isJsonPrimitive()) {
          return fallback;
@@ -413,7 +439,7 @@ public final class GunAnimation {
          float value = Float.parseFloat(text);
          return Float.isNaN(value) || Float.isInfinite(value) ? fallback : value;
       } catch (NumberFormatException exception) {
-         System.err.println("[CPGS] Gun animations only support plain numbers, ignoring keyframe value '" + text + "'");
+         System.err.println("[CPGS] Expected a plain number in a gun animation, not '" + text + "'");
          return fallback;
       }
    }

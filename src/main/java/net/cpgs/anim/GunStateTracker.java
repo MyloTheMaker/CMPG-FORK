@@ -12,11 +12,19 @@ import net.cpgs.ui.GunToggleScreen;
 import net.minecraft.client.Minecraft;
 import net.minecraft.client.entity.player.AbstractClientPlayerEntity;
 import net.minecraft.client.settings.KeyBinding;
+import net.minecraft.client.world.ClientWorld;
+import net.minecraft.entity.LivingEntity;
+import net.minecraft.entity.monster.IMob;
 import net.minecraft.entity.player.PlayerEntity;
 import net.minecraft.item.ItemStack;
 import net.minecraft.util.SoundEvent;
+import net.minecraft.util.math.BlockPos;
+import net.minecraft.util.math.MathHelper;
+import net.minecraft.util.math.RayTraceContext;
 import net.minecraft.util.math.vector.Vector3d;
 import net.minecraft.util.text.TranslationTextComponent;
+import net.minecraft.world.LightType;
+import net.minecraft.world.World;
 import net.minecraftforge.api.distmarker.Dist;
 import net.minecraftforge.event.TickEvent;
 import net.minecraftforge.event.entity.living.LivingEvent;
@@ -238,6 +246,7 @@ public final class GunStateTracker {
       Map<GunAction, GunAnimation> animations = CustomModelManager.getAnimations(skin);
       ItemStack gun = heldGun(player);
       GunPose pose = new GunPose();
+      GunInputs.show(getInputs(player.getUUID()), 1.0F, local && Minecraft.getInstance().options.getCameraType().isFirstPerson(), CustomModelManager.getToggles(skin), skin, local ? null : player.getUUID(), now);
       GunState.addOverlays(pose, animations, gun.hasTag() ? gun.getTag().getInt("LastPortal") : 0, now);
       Tracked tracked = PLAYERS.get(player.getUUID());
       if (tracked != null) {
@@ -246,6 +255,17 @@ public final class GunStateTracker {
 
       GunToggles.addTo(pose, CustomModelManager.getToggles(skin), skin, local ? null : player.getUUID(), now);
       return pose;
+   }
+
+   /** @param player null for the player at this computer */
+   static GunInputs getInputs(UUID player) {
+      if (player == null) {
+         PlayerEntity own = Minecraft.getInstance().player;
+         player = own == null ? null : own.getUUID();
+      }
+
+      Tracked tracked = player == null ? null : PLAYERS.get(player);
+      return tracked == null ? null : tracked.inputs;
    }
 
    private static ItemStack heldGun(PlayerEntity player) {
@@ -268,6 +288,7 @@ public final class GunStateTracker {
       /** Reached after falling about 6 blocks. */
       private static final double HARD_LANDING_SPEED = -0.85;
       final GunState state = new GunState();
+      final GunInputs inputs = new GunInputs();
       private PlayerEntity entity;
       private Vector3d position;
       private boolean wasOnGround;
@@ -310,11 +331,116 @@ public final class GunStateTracker {
          this.lastHurtTime = player.hurtTime;
          this.state.setLowHealth(player.isAlive() && player.getHealth() <= player.getMaxHealth() * 0.3F);
          this.trackGun(player, local, now);
+         if (this.gun != null) {
+            this.readInputs(player, local, teleported ? Vector3d.ZERO : moved, now);
+         }
+
          if (this.lastTick != 0L) {
             GunEffectPlayer.tick(player, local, this.state, heldGun(player), this.lastTick, now);
          }
 
          this.lastTick = now;
+      }
+
+      private void readInputs(PlayerEntity player, boolean local, Vector3d moved, long now) {
+         GunInputs in = this.inputs;
+         World world = player.level;
+         BlockPos head = new BlockPos(player.getEyePosition(1.0F));
+         in.beginTick();
+         in.set(GunInputs.HEALTH, (double)player.getHealth());
+         in.set(GunInputs.MAX_HEALTH, (double)player.getMaxHealth());
+         in.set(GunInputs.HEALTH_RATIO, Math.min(1.0, (double)(player.getHealth() / Math.max(1.0F, player.getMaxHealth()))));
+         in.set(GunInputs.ARMOR, (double)player.getArmorValue());
+         // Servers only tell players about their own hunger and levels.
+         in.set(GunInputs.FOOD, local ? (double)player.getFoodData().getFoodLevel() : 20.0);
+         in.set(GunInputs.XP_LEVEL, local ? (double)player.experienceLevel : 0.0);
+         in.set(GunInputs.AIR_RATIO, Math.max(0.0, Math.min(1.0, (double)player.getAirSupply() / (double)Math.max(1, player.getMaxAirSupply()))));
+         if (player.hurtTime > 0 && player.hurtTime >= player.hurtDuration - 1) {
+            in.set(GunInputs.SINCE_HURT, 0.0);
+         } else {
+            in.add(GunInputs.SINCE_HURT, 0.05);
+         }
+
+         in.set(GunInputs.IS_ON_FIRE, player.isOnFire());
+         in.set(GunInputs.IS_ME, local);
+         double yaw = Math.toRadians((double)player.yRot);
+         double flat = Math.sqrt(moved.x * moved.x + moved.z * moved.z);
+         in.ease(GunInputs.SPEED, flat * 20.0);
+         in.ease(GunInputs.FORWARD_SPEED, (-Math.sin(yaw) * moved.x + Math.cos(yaw) * moved.z) * 20.0);
+         in.ease(GunInputs.SIDE_SPEED, (-Math.cos(yaw) * moved.x - Math.sin(yaw) * moved.z) * 20.0);
+         in.ease(GunInputs.VERTICAL_SPEED, moved.y * 20.0);
+         in.add(GunInputs.DISTANCE, flat);
+         boolean onGround = player.isOnGround();
+         if (onGround || this.flying || player.isInWater() || moved.y > 0.0) {
+            in.set(GunInputs.FALL_DISTANCE, 0.0);
+         } else {
+            in.add(GunInputs.FALL_DISTANCE, -moved.y);
+         }
+
+         in.set(GunInputs.IS_ON_GROUND, onGround);
+         in.set(GunInputs.IS_SNEAKING, player.isCrouching());
+         in.set(GunInputs.IS_SPRINTING, player.isSprinting());
+         in.set(GunInputs.IS_SWIMMING, player.isSwimming());
+         in.set(GunInputs.IS_IN_WATER, player.isInWater());
+         in.set(GunInputs.IS_CLIMBING, player.onClimbable());
+         in.set(GunInputs.IS_FLYING, this.flying);
+         in.set(GunInputs.IS_GLIDING, player.isFallFlying());
+         in.set(GunInputs.IS_RIDING, player.isPassenger());
+         in.set(GunInputs.YAW, (double)player.yRot);
+         in.set(GunInputs.PITCH, (double)player.xRot);
+         in.ease(GunInputs.TURN_SPEED, (double)MathHelper.wrapDegrees(player.yRot - player.yRotO) * 20.0);
+         in.ease(GunInputs.LOOK_SPEED, (double)(player.xRot - player.xRotO) * 20.0);
+         if (GunInputs.isUsed(GunInputs.TARGET_DISTANCE)) {
+            Vector3d eye = player.getEyePosition(1.0F);
+            RayTraceContext ray = new RayTraceContext(eye, eye.add(player.getViewVector(1.0F).scale(64.0)), RayTraceContext.BlockMode.OUTLINE, RayTraceContext.FluidMode.NONE, player);
+            in.set(GunInputs.TARGET_DISTANCE, world.clip(ray).getLocation().distanceTo(eye));
+         }
+
+         in.set(GunInputs.X, player.getX());
+         in.set(GunInputs.Y, player.getY());
+         in.set(GunInputs.Z, player.getZ());
+         in.set(GunInputs.DIMENSION, world.dimension() == World.OVERWORLD ? 0.0 : world.dimension() == World.NETHER ? 1.0 : world.dimension() == World.END ? 2.0 : 3.0);
+         if (GunInputs.isUsed(GunInputs.LIGHT)) {
+            float sky = world instanceof ClientWorld ? ((ClientWorld)world).getSkyDarken(1.0F) : 1.0F;
+            in.set(GunInputs.LIGHT, Math.max((double)world.getBrightness(LightType.BLOCK, head), (double)((float)world.getBrightness(LightType.SKY, head) * sky)));
+         }
+
+         if (GunInputs.isUsed(GunInputs.TEMPERATURE)) {
+            in.set(GunInputs.TEMPERATURE, (double)world.getBiome(head).getBaseTemperature());
+         }
+
+         if (GunInputs.isUsed(GunInputs.NEAREST_PLAYER) || GunInputs.isUsed(GunInputs.NEAREST_MONSTER)) {
+            double friend = 32.0;
+            double monster = 32.0;
+
+            for (LivingEntity other : world.getEntitiesOfClass(LivingEntity.class, player.getBoundingBox().inflate(32.0))) {
+               if (other != player && other.isAlive()) {
+                  if (other instanceof PlayerEntity) {
+                     friend = Math.min(friend, (double)other.distanceTo(player));
+                  } else if (other instanceof IMob) {
+                     monster = Math.min(monster, (double)other.distanceTo(player));
+                  }
+               }
+            }
+
+            in.set(GunInputs.NEAREST_PLAYER, friend);
+            in.set(GunInputs.NEAREST_MONSTER, monster);
+         }
+
+         // 0 is midnight and 0.5 is noon. The game counts from 6 in the morning.
+         in.set(GunInputs.TIME_OF_DAY, (double)((world.getDayTime() + 6000L) % 24000L) / 24000.0);
+         in.set(GunInputs.DAY, (double)(world.getDayTime() / 24000L));
+         in.set(GunInputs.MOON_PHASE, (double)world.getMoonPhase());
+         in.set(GunInputs.RAIN, (double)world.getRainLevel(1.0F));
+         in.set(GunInputs.THUNDER, (double)world.getThunderLevel(1.0F));
+         ItemStack stack = heldGun(player);
+         int portal = stack.hasTag() ? stack.getTag().getInt("LastPortal") : 0;
+         in.set(GunInputs.PORTAL, portal < 0 ? 1.0 : portal > 0 ? 2.0 : 0.0);
+         in.set(GunInputs.SHOTS, (double)this.state.getShots());
+         in.set(GunInputs.SINCE_SHOT, this.state.sinceShot(now));
+         in.set(GunInputs.SINCE_EQUIP, this.state.sinceEquip(now));
+         in.set(GunInputs.IS_CARRYING, this.state.isHolding());
+         in.endTick();
       }
 
       private void trackGun(PlayerEntity player, boolean local, long now) {

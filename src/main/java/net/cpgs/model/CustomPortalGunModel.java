@@ -403,9 +403,11 @@ public final class CustomPortalGunModel {
 
          for (Element element : this.elements) {
             if (element.glass) {
+               Colour colour = paint(element, Colour.WHITE, pose);
+
                for (Quad quad : element.quads) {
                   if (quad.face.glow == null) {
-                     this.draw(element, quad, builder, light, overlay, Colour.WHITE);
+                     this.draw(element, quad, builder, light, overlay, colour);
                   }
                }
             }
@@ -437,6 +439,50 @@ public final class CustomPortalGunModel {
       for (Element element : this.elements) {
          this.glass |= element.glass;
       }
+
+      // A colour changer is for everything inside it, and for what has the same name.
+      for (SpecialPart changer : this.specialParts) {
+         if (changer.kind != SpecialPart.Kind.COLOR) {
+            continue;
+         }
+
+         for (SpecialPart part : this.specialParts) {
+            if (part.kind != SpecialPart.Kind.COLOR && (part.name.equals(changer.name) || contains(part.chain, changer))) {
+               part.changers = with(part.changers, changer);
+            }
+         }
+
+         for (Element element : this.elements) {
+            if (contains(element.groupTransforms, changer)) {
+               element.changers = with(element.changers, changer);
+            }
+         }
+      }
+   }
+
+   private static boolean contains(List<GroupTransform> chain, SpecialPart changer) {
+      for (GroupTransform group : chain) {
+         if (group.uuid != null && group.uuid.equals(changer.getUuid())) {
+            return true;
+         }
+      }
+
+      return false;
+   }
+
+   private static List<SpecialPart> with(List<SpecialPart> list, SpecialPart added) {
+      List<SpecialPart> result = new ArrayList<>(list);
+      result.add(added);
+      return result;
+   }
+
+   private static Colour paint(Element element, Colour colour, GunPose pose) {
+      if (element.changers.isEmpty() || pose == null) {
+         return colour;
+      }
+
+      int color = SpecialPart.paint(colour.getIntR() << 16 | colour.getIntG() << 8 | colour.getIntB(), element.changers, pose);
+      return new Colour(color >> 16 & 255, color >> 8 & 255, color & 255, colour.getIntA());
    }
 
    private void readSpecialParts(JsonArray nodes, List<GroupTransform> parents, Map<String, JsonObject> groups) {
@@ -502,7 +548,7 @@ public final class CustomPortalGunModel {
       }
 
       for (Node node : this.nodes) {
-         GunPose.Bone bone = pose == null ? null : pose.get(node.group.uuid);
+         GunPose.Bone bone = pose == null || node.group.changesColor ? null : pose.get(node.group.uuid);
          node.place(node.parent == null ? this.screen : node.parent.matrix, bone);
       }
    }
@@ -899,7 +945,9 @@ public final class CustomPortalGunModel {
          return null;
       } else {
          float[] var2 = readVector(var0, "origin", animated ? new float[]{0.0F, 0.0F, 0.0F} : new float[]{8.0F, 8.0F, 8.0F});
-         return new CustomPortalGunModel.GroupTransform(string(var0, "uuid", null), var2, var1);
+         CustomPortalGunModel.GroupTransform group = new CustomPortalGunModel.GroupTransform(string(var0, "uuid", null), var2, var1);
+         group.changesColor = SpecialPart.changesColor(string(var0, "name", ""));
+         return group;
       }
    }
 
@@ -1075,7 +1123,7 @@ public final class CustomPortalGunModel {
 
       for (int i = groups.size() - 1; i >= 0; i--) {
          CustomPortalGunModel.GroupTransform group = groups.get(i);
-         GunPose.Bone bone = pose.get(group.uuid);
+         GunPose.Bone bone = group.changesColor ? null : pose.get(group.uuid);
          if (bone == null) {
             vertex = rotateAround(vertex, group);
          } else {
@@ -1311,7 +1359,7 @@ public final class CustomPortalGunModel {
             var10000 = Colour.WHITE;
          }
 
-         Colour var17 = var10000;
+         Colour var17 = paint(var16, var10000, pose);
          int var18 = var16.portalColored && var7 ? LightTexture.pack(15, 15) : var3;
 
          for (Quad quad : var16.quads) {
@@ -1331,10 +1379,11 @@ public final class CustomPortalGunModel {
 
       for (Element element : this.elements) {
          Colour colour = element.accentColored ? accent : element.portalColored ? portal : null;
+         colour = paint(element, colour == null ? Colour.WHITE : colour, pose);
 
          for (Quad quad : element.quads) {
             if (glow.overlay ? quad.face.glow == null : quad.face.glow == glow) {
-               this.draw(element, quad, builder, LightTexture.pack(15, 15), overlay, colour == null ? Colour.WHITE : colour);
+               this.draw(element, quad, builder, LightTexture.pack(15, 15), overlay, colour);
             }
          }
       }
@@ -1425,6 +1474,7 @@ public final class CustomPortalGunModel {
       boolean glass;
       Node node;
       Quad[] quads;
+      List<SpecialPart> changers = Collections.emptyList();
 
       Element(
          float[] var1,
@@ -1575,6 +1625,9 @@ public final class CustomPortalGunModel {
       final String uuid;
       final float[] origin;
       final float[] rotation;
+
+      /** Animating it changes a colour and moves nothing, see {@link SpecialPart}. */
+      boolean changesColor;
 
       GroupTransform(String uuid, float[] var1, float[] var2) {
          this.uuid = uuid;

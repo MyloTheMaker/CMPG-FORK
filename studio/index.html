@@ -81,6 +81,7 @@ main.drop::after{content:"Drop it here";position:absolute;inset:12px;border:4px 
     <button id="light" title="Color of the portal light">Light: blue</button><button id="night" title="Shows what glows in the dark">Night</button>
   </div>
   <div class="bar" role="group" aria-label="View">
+    <button id="openValues" title="Health, speed, coordinates and more, for formulas">Game values</button>
     <button id="vHand">In hand</button><button id="vSide">Side</button><button id="vFront">Front</button><button id="vTop">Top</button>
     <button id="mix" aria-pressed="false" title="Also play idle and overlay, like in the game">Mix with idle and overlay</button>
   </div>
@@ -106,7 +107,7 @@ footer{grid-column:1/-1;border-top:1px solid var(--line);height:clamp(190px,30vh
 .row.on>span{color:var(--blue);font-weight:700}
 .row>div{position:relative;flex:1}
 .row i{position:absolute;top:6px;width:12px;height:12px;margin-left:-6px;transform:rotate(45deg);background:var(--dim);border:1px solid var(--side);cursor:grab;touch-action:none}
-.row i.hold{transform:none}.row i.linear{background:var(--blue)}.row i.sharp{background:var(--orange)}.row i.on{background:var(--ink);outline:2px solid var(--orange)}
+.row i.hold{transform:none}.row i.linear{background:var(--blue)}.row i.sharp{background:var(--orange)}.row i.live{background:#2fae4a}.row i.on{background:var(--ink);outline:2px solid var(--orange)}
 .row.fx i{border-radius:50%;background:var(--blue)}.row.fx i.particle{background:var(--orange);border-radius:3px}
 .row.ruler{height:24px;position:sticky;top:0;z-index:3;background:var(--bg)}.row.ruler>span{background:var(--bg);z-index:4}
 .ruler u{position:absolute;bottom:2px;font-size:13px;text-decoration:none;color:var(--dim);padding-left:3px;border-left:1px solid var(--line)}
@@ -163,6 +164,25 @@ code{font-family:ui-monospace,Consolas,monospace}
 <label>Comes from <select id="fxFrom"></select></label><label>How many <input id="fxCount" type="range" min="1" max="40" step="1"></label><label>Spread <input id="fxSpread" type="range" min="0" max="0.6" step="0.02"></label><label>Speed <input id="fxSpeed" type="range" min="0" max="0.4" step="0.01"></label></div>
 <label>Time in seconds <input id="fxTime" type="number" min="0" step="0.01"></label>
 <menu><button value="delete" id="fxDelete">Delete</button><button value="no">Cancel</button><button value="yes" class="main">Done</button></menu></form></dialog>
+<style>
+#values{position:fixed;right:312px;top:64px;width:min(340px,94vw);max-height:calc(100vh - 380px);min-height:260px;overflow:auto;z-index:20;background:var(--bg);border:1px solid var(--line);border-radius:10px;padding:14px;display:grid;gap:10px;box-shadow:0 8px 30px #0006}
+@media(max-width:900px){#values{right:3vw;max-height:60vh}}
+#values header{padding:0;border:0;justify-content:space-between}#values details>div{display:grid;gap:9px;padding:8px 0 4px}#values summary{cursor:pointer;font-weight:700}
+#values label{grid-template-columns:minmax(0,1fr) auto;align-items:center}#values label input,#values label small{grid-column:1/-1}#values output{font-variant-numeric:tabular-nums}
+#values label button{justify-self:start;min-height:26px;padding:0 7px;font-family:ui-monospace,Consolas,monospace;font-size:13px}#values pre{margin:0;white-space:pre-wrap;font-size:13px}
+</style>
+<section id="values" aria-label="Game values" hidden><header><h2>Game values</h2><button id="closeValues">Close</button></header>
+<small>Move a slider to see how the gun reacts. Click a name to put it into the field you typed in last, or to copy it.</small><button id="restValues">Back to normal</button><div id="valueList" style="display:grid;gap:6px"></div>
+<details><summary>Examples</summary><div><pre>q.speed * 5
+math.sin(q.life_time * 180) * 4
+-q.yaw                     a compass needle
+q.distance * 90            a wheel
+q.health_ratio             size of a health bar
+q.is_sneaking ? 30 : 0
+math.clamp(q.turn_speed / 20, -15, 15)
+q.since_shot &lt; 2 ? 1 : 0   a lamp after shooting
+q.toggle_lights            0 to 1 with a toggle</pre></div></details>
+<details><summary>Functions</summary><div><pre id="mathList"></pre><small>Angles are in degrees. You can use + - * / ( ) and the comparisons &lt; &gt; &lt;= &gt;= == != with &amp;&amp; || ! and a ? b : c. Blockbench reads the same formulas.</small></div></details></section>
 <dialog id="chooseBox"><form method="dialog"><h2>Which gun?</h2><p id="chooseText">This zip holds more than one.</p><label>Gun <select id="choose"></select></label><menu><button value="no">Cancel</button><button value="yes" class="main">Open</button></menu></form></dialog>
 
 <script type="module">
@@ -254,12 +274,78 @@ function autosave() { clearTimeout(saveTimer); saveTimer = setTimeout(() => { tr
 let noteTimer;
 function note(text) { $('note').textContent = text; $('note').hidden = false; clearTimeout(noteTimer); noteTimer = setTimeout(() => $('note').hidden = true, 5500); }
 
+// ------------------------------------------------------------------ formulas: keyframes that react to the game
+
+/** Everything a formula can read: [at rest, smallest, largest, what it is]. The mod has the same names, see GunInputs.java. */
+const INPUTS = {
+  'The player': {
+    health: [20, 0, 20, 'health points'], max_health: [20, 1, 40, 'health points when unhurt'], health_ratio: [1, 0, 1, 'health from 0 to 1'], armor: [0, 0, 20, 'armor points'], food: [20, 0, 20, 'hunger. Other players see 20'], xp_level: [0, 0, 50, 'experience level. Other players see 0'], air_ratio: [1, 0, 1, 'breath under water from 0 to 1'], since_hurt: [1000, 0, 10, 'seconds since taking damage'], is_on_fire: [0, 0, 1, 'burning'], is_first_person: [0, 0, 1, 'seen through the eyes of the player'], is_me: [0, 0, 1, 'you hold it, not another player']},
+  'Moving': {
+    speed: [0, 0, 12, 'blocks per second. Walking is 4.3, sprinting 5.6'], forward_speed: [0, -6, 12, 'forwards, or backwards below 0'], side_speed: [0, -6, 6, 'to the right, or left below 0'], vertical_speed: [0, -30, 10, 'up, or down below 0'], distance: [0, 0, 100, 'blocks walked so far. For wheels'], fall_distance: [0, 0, 40, 'blocks fallen'], is_on_ground: [1, 0, 1, 'standing on something'], is_sneaking: [0, 0, 1, 'sneaking'], is_sprinting: [0, 0, 1, 'sprinting'], is_swimming: [0, 0, 1, 'swimming'], is_in_water: [0, 0, 1, 'in water'], is_climbing: [0, 0, 1, 'on a ladder'], is_flying: [0, 0, 1, 'creative flight'], is_gliding: [0, 0, 1, 'with an elytra'], is_riding: [0, 0, 1, 'riding']},
+  'Looking': {
+    yaw: [0, -180, 180, 'direction. 0 is south, 180 is north. For compasses'], pitch: [0, -90, 90, 'looking down, or up below 0'], turn_speed: [0, -360, 360, 'degrees per second to the right'], look_speed: [0, -360, 360, 'degrees per second downwards'], target_distance: [64, 0, 64, 'blocks to what the player looks at']},
+  'Where': {
+    x: [0, -1000, 1000, 'coordinate'], y: [64, -64, 256, 'height'], z: [0, -1000, 1000, 'coordinate'], dimension: [0, 0, 3, '0 overworld, 1 nether, 2 end, 3 others'], light: [15, 0, 15, 'light level around the player'], temperature: [.8, -.5, 2, 'of the biome. Snow is below 0.15, desert 2'], nearest_player: [32, 0, 32, 'blocks to the nearest other player'], nearest_monster: [32, 0, 32, 'blocks to the nearest monster']},
+  'The world': {
+    time_of_day: [.5, 0, 1, '0 midnight, 0.25 sunrise, 0.5 noon'], day: [0, 0, 100, 'days since the world began'], moon_phase: [0, 0, 7, '0 is the full moon'], rain: [0, 0, 1, 'how much it rains'], thunder: [0, 0, 1, 'how much it storms']},
+  'The gun': {
+    portal: [0, 0, 2, '1 first portal, 2 second, 0 none yet'], shots: [0, 0, 50, 'portals fired. For counters'], since_shot: [1000, 0, 10, 'seconds since the last shot'], since_equip: [1000, 0, 10, 'seconds since it was drawn'], is_carrying: [0, 0, 1, 'carrying something']},
+  'Time': {
+    anim_time: [0, 0, 0, 'seconds into this animation'], life_time: [0, 0, 0, 'seconds, always running'], clock_hour: [12, 0, 24, 'the real time, on the computer of whoever looks'], clock_minute: [0, 0, 60, 'real minutes'], clock_second: [0, 0, 60, 'real seconds'], clock_month: [1, 1, 12, 'real month'], clock_day: [1, 1, 31, 'real day of the month']},
+};
+const REST = Object.fromEntries(Object.values(INPUTS).flatMap(g => Object.entries(g).map(([n, [v]]) => [n, v])));
+/** What formulas see here. The sliders under “Game values” change it. */
+const G = {...REST};
+const MATH = {
+  pi: [0, () => Math.PI], abs: [1, Math.abs], acos: [1, a => Math.acos(a) / RAD], asin: [1, a => Math.asin(a) / RAD], atan: [1, a => Math.atan(a) / RAD], atan2: [2, (a, b) => Math.atan2(a, b) / RAD], ceil: [1, Math.ceil], clamp: [3, (v, a, b) => Math.max(a, Math.min(b, v))], cos: [1, a => Math.cos(a * RAD)], exp: [1, Math.exp], floor: [1, Math.floor],
+  hermite_blend: [1, t => 3 * t * t - 2 * t * t * t], lerp: [3, (a, b, t) => a + (b - a) * t], lerprotate: [3, (a, b, t) => { const w = b - a; return a + (w - 360 * Math.floor((w + 180) / 360)) * t; }], ln: [1, Math.log], max: [2, Math.max], min: [2, Math.min], mod: [2, (a, b) => a % b], pow: [2, Math.pow], random: [-1, (a = 0, b = 1) => a + (b - a) * Math.random()], random_integer: [2, (a, b) => Math.ceil(a) + Math.floor(Math.random() * (Math.floor(b) - Math.ceil(a) + 1))], round: [1, a => Math.floor(a + .5)], sin: [1, a => Math.sin(a * RAD)], sqrt: [1, Math.sqrt], trunc: [1, Math.trunc]};
+/** Reads Molang, the formulas of Blockbench, like Formula.java. Throws an error in plain words. */
+function formula(text) {
+  const s = String(text).trim().toLowerCase(); let at = 0; const unknown = [];
+  const take = q => { while (/\s/.test(s[at] ?? '')) at++; if (!s.startsWith(q, at)) return false; at += q.length; return true; };
+  const expect = q => { if (!take(q) || !q && at < s.length) throw new Error(at >= s.length ? 'it ends too early' : `“${s[at]}” is not expected at character ${at + 1}`); };
+  const chain = (next, ops) => () => { let l = next(); for (;;) { const op = Object.keys(ops).find(take); if (!op) return l; const a = l, b = next(), f = ops[op]; l = () => f(a, b); } };
+  const num = f => (a, b) => f(a(), b()), yes = f => (a, b) => +f(a(), b());
+  const choice = () => { const c = or(); if (!take('?')) return c; const a = choice(); if (!take(':')) return () => c() ? a() : 0; const b = choice(); return () => c() ? a() : b(); };
+  const sign = () => { if (take('-')) { const v = sign(); return () => -v(); } if (take('+')) return sign(); if (take('!')) { const v = sign(); return () => v() ? 0 : 1; } return value(); };
+  const product = chain(sign, {'*': num((a, b) => a * b), '/': num((a, b) => b === 0 ? 0 : a / b)}), sum = chain(product, {'+': num((a, b) => a + b), '-': num((a, b) => a - b)});
+  const compare = chain(sum, {'<=': yes((a, b) => a <= b), '>=': yes((a, b) => a >= b), '<': yes((a, b) => a < b), '>': yes((a, b) => a > b)}), equal = chain(compare, {'==': yes((a, b) => a === b), '!=': yes((a, b) => a !== b)});
+  const and = chain(equal, {'&&': (a, b) => a() && b() ? 1 : 0}), or = chain(and, {'||': (a, b) => a() || b() ? 1 : 0});
+  function value() {
+    if (take('(')) { const v = choice(); expect(')'); return v; }
+    const w = /^[\p{L}\p{N}._]*/u.exec(s.slice(at))[0]; at += w.length; if (!w) expect(')');
+    if (/^[\d.]/.test(w)) { const n = Number(w.replace(/f$/, '')); if (!Number.isFinite(n)) throw new Error(`“${w}” is not a number`); return () => n; }
+    if (w === 'true' || w === 'false') return () => +(w === 'true');
+    if (w.startsWith('math.')) {
+      const name = w.slice(5), list = []; if (take('(') && !take(')')) { do list.push(choice()); while (take(',')); expect(')'); }
+      const [count, f] = Object.hasOwn(MATH, name) ? MATH[name] : []; if (!f) throw new Error(`there is no function math.${name}`);
+      if (count < 0 ? list.length !== 0 && list.length !== 2 : list.length !== count) throw new Error(`math.${name} needs ${Math.abs(count) === 1 && count > 0 ? '1 value' : (count < 0 ? 2 : count) + ' values'} in its brackets`);
+      return () => f(...list.map(q => q()));
+    }
+    const q = /^(?:q|query)\.(.*)$/.exec(w)?.[1]; if (q === undefined) throw new Error(`“${w}” is unknown. Values start with q. and functions with math.`);
+    if (q.startsWith('toggle_')) return () => G[q] ?? 0;
+    if (!Object.hasOwn(REST, q)) { unknown.push(q); return () => 0; }
+    return () => G[q];
+  }
+  const f = choice(); expect(''); const run = () => { const v = +f(); return Number.isFinite(v) ? v : 0; }; run.unknown = unknown; return run;
+}
+const formulas = new Map();
+/** Formulas are kept after the first time. One that can not be read counts as null. */
+function readFormula(text) { if (!formulas.has(text)) { let f = null; try { f = formula(text); } catch { /* shown where it is typed */ } formulas.set(text, f); } return formulas.get(text); }
+const hasFormulas = keys => !!keys?.some(k => k.x?.some(Boolean));
+/** Keys with formulas have them in x, next to the numbers in v. */
+const valueOf = (k, a) => k.f?.[a] ? k.f[a]() : k.v[a];
+
 // ------------------------------------------------------------------ curves: the same maths as Blockbench and the mod
 
 const FLAT = {ease: 0, sharp: .6, linear: 1 / 3};
 /** Gives every key the bezier handles it is exported with, so the preview is exactly what the game plays. */
 function compile(keys, loops) {
   const k = [...keys].sort((a, b) => a.t - b.t), n = k.length;
+  if (hasFormulas(k)) {
+    // Handles are fixed numbers, but the values change. So these only know the simple kinds of movement.
+    const Z3 = [0, 0, 0]; return k.map((key, j) => { const L = k[j - 1], R = k[j + 1], lin = key.e === 'linear', own = key.e === 'custom', dl = L ? key.t - L.t : .3, dr = R ? R.t - key.t : .3; return {t: key.t, v: key.v, x: key.x, f: key.x?.map(x => x ? readFormula(x) : null), step: key.e === 'hold', lin, live: true, l: own ? key.l ?? Z3 : Z3, r: own ? key.r ?? Z3 : Z3, lt: lin ? Z3 : own && key.lt ? key.lt : [-dl / 3, -dl / 3, -dl / 3], rt: lin ? Z3 : own && key.rt ? key.rt : [dr / 3, dr / 3, dr / 3]}; });
+  }
   const tangent = (j, a) => { const p = k[j - 1] ?? (loops && n > 2 ? k[n - 2] : k[j]), q = k[j + 1] ?? (loops && n > 2 ? k[1] : k[j]); return (q.v[a] - p.v[a]) / 2; };
   return k.map((key, j) => {
     const L = k[j - 1], R = k[j + 1], dl = L ? key.t - L.t : .3, dr = R ? R.t - key.t : .3, own = key.e === 'custom';
@@ -268,12 +354,14 @@ function compile(keys, loops) {
   });
 }
 function sample(c, t, out) {
-  let j = 0;
+  let j = 0; G.anim_time = t;
   while (j < c.length && c[j].t <= t + 1e-6) j++;
-  if (!j || j === c.length) { const v = c[j ? j - 1 : 0].v; out[0] = v[0]; out[1] = v[1]; out[2] = v[2]; return out; }
+  if (!j || j === c.length) { const k = c[j ? j - 1 : 0]; for (let a = 0; a < 3; a++) out[a] = valueOf(k, a); return out; }
   const A = c[j - 1], B = c[j], gap = B.t - A.t, x = t - A.t;
   for (let a = 0; a < 3; a++) {
-    if (A.step) { out[a] = A.v[a]; continue; }
+    const from = valueOf(A, a), to = valueOf(B, a);
+    if (A.step) { out[a] = from; continue; }
+    if (A.live && A.lin && B.lin) { out[a] = from + (to - from) * x / gap; continue; }
     const x1 = clamp(A.rt[a], 0, gap), x2 = gap + clamp(B.lt[a], -gap, 0);
     let u = x / gap;
     if (Math.abs(x1 - gap / 3) > 1e-4 || Math.abs(x2 - gap * 2 / 3) > 1e-4) {
@@ -281,7 +369,7 @@ function sample(c, t, out) {
       for (let i = 0; i < 20; i++) { u = (lo + hi) / 2; const w = 1 - u; if (3 * w * w * u * x1 + 3 * w * u * u * x2 + u * u * u * gap < x) lo = u; else hi = u; }
     }
     const w = 1 - u;
-    out[a] = w * w * w * A.v[a] + 3 * w * w * u * (A.v[a] + A.r[a]) + 3 * w * u * u * (B.v[a] + B.l[a]) + u * u * u * B.v[a];
+    out[a] = w * w * w * from + 3 * w * w * u * (from + A.r[a]) + 3 * w * u * u * (to + B.l[a]) + u * u * u * to;
   }
   return out;
 }
@@ -361,14 +449,31 @@ const SPECIAL = {
   spotlight: ['Spotlight', 'Lights up the spot the player looks at. For torches and lasers.', 14, 15, 'How bright'],
   halo: ['Glow', 'A soft shine around a lamp. It has the color of the portal, or its own.', 10, 40, 'Size in pixels'],
   beam: ['Light beam', 'A beam you can see, going forward from its pivot. Turn it by hand to point it elsewhere.', 40, 120, 'Length in pixels'],
+  color: ['Color changer', 'Changes the color of lights, glows and beams with the same last name, and of every cube inside it, while an animation plays.'],
   hand_right: ['Right hand', 'The player’s own right arm, with their skin. It only shows in first person and only in animations that move it, so start and end each one with the hand out of view.'],
   hand_left: ['Left hand', 'The player’s own left arm, with their skin. It only shows in first person and only in animations that move it, so start and end each one with the hand out of view.'],
   camera: ['Camera', 'Turning it tilts the view of the player who holds the gun. For recoil, heavy steps and explosions. It does not change where they aim.'],
 };
 function specialOf(name) {
   const s = String(name).trim().toLowerCase(), plain = /^(hand_right|hand_left|camera)\d*$/.exec(s); if (plain) return {kind: plain[1]};
+  const paints = /^colou?r\.(.*[^\d.].*)$/.exec(s); if (paints) return {kind: 'color', word: paints[1]};
   const m = /^(light|spotlight|halo|beam)\.(\d{1,3})(?:\.([0-9a-f]{6}))?(?:\..*)?$/.exec(s); return m ? {kind: m[1], amount: +m[2], color: m[3] ?? ''} : null;
 }
+/** Turns a color round the rainbow, makes it paler and darker and adds red, green and blue. SpecialPart.java does the same. */
+function paint(hex, turn, colorful, bright, add) {
+  const c = [hex >> 16 & 255, hex >> 8 & 255, hex & 255], most = Math.max(...c), all = most - Math.min(...c), i = c.indexOf(most), hue = (all ? i * 2 + (c[(i + 1) % 3] - c[(i + 2) % 3]) / all : 0) + turn / 60, range = Math.min(most, all * Math.max(0, colorful));
+  return c.reduce((sum, _, k) => { let away = hue - k * 2; away -= 6 * Math.floor(away / 6); away = Math.min(away, 6 - away); return sum << 8 | clamp(Math.floor((most - range * clamp(away - 1, 0, 1)) * Math.max(0, bright) + add[k] + .5), 0, 255); }, 0);
+}
+/** The color something has now: its own one, changed by its color changers. */
+function painted(changers, color) { if (!changers?.length) return color; let hex = color.getHex(); for (const c of changers) if (c.paint) hex = paint(hex, ...c.paint); return new THREE.Color(hex); }
+const lastWord = n => n.special?.kind === 'color' ? n.special.word : n.name.trim().toLowerCase().split('.').slice(n.special?.color ? 3 : 2).join('.');
+/** Finds out what every color changer is for. Cubes inside one get a material of their own. */
+function linkChangers() {
+  const inside = (n, c) => { for (; n; n = n.parent) if (n === c) return true; return false; }, list = order.filter(n => n.special?.kind === 'color');
+  for (const n of order) n.changers = n.special && n.special.kind !== 'color' ? list.filter(c => lastWord(n) === c.special.word || inside(n, c)) : [];
+  for (const m of cubes) { m.userData.changers = list.filter(c => inside(N.get(m.userData.part), c)); if (m.userData.changers.length) { m.userData.from = m.userData.mats; m.material = m.userData.mats = m.userData.from.map(q => q.clone()); } }
+}
+function paintCubes() { for (const m of cubes) if (m.userData.changers?.length) m.userData.mats.forEach((q, i) => { const from = m.userData.from[i]; if (q.map !== from.map) { q.map = from.map; q.needsUpdate = true; } q.color.copy(painted(m.userData.changers, from.color)); }); }
 const shineTexture = shape => { const c = document.createElement('canvas'), x = c.getContext('2d'), d = x.createImageData(c.width = 64, c.height = 64); for (let i = 0; i < 4096; i++) { d.data.set([255, 255, 255, 255 * clamp(shape((i % 64 + .5) / 32 - 1, ((i / 64 | 0) + .5) / 32 - 1), 0, 1)], i * 4); } x.putImageData(d, 0, 0); return new THREE.CanvasTexture(c); };
 const haloTexture = shineTexture((x, y) => { const l = Math.max(0, 1 - Math.hypot(x, y)); return l * l * .65 + l ** 6 * .35; }), beamTexture = shineTexture((x, y) => Math.max(0, 1 - Math.abs(x)) ** 1.6 * ((1 - y) / 2) ** 1.4);
 const skin = new THREE.MeshLambertMaterial({color: 0xc98f6b}), shirt = new THREE.MeshLambertMaterial({color: 0x2f8f8a});
@@ -382,16 +487,17 @@ function preview(n) {
     for (let k = 0; k < 3; k++) for (let i = 0; i <= 8; i++) { const a = i / 8, w = near + (far - near) * a, c = Math.cos(k * Math.PI / 3) * w, d = Math.sin(k * Math.PI / 3) * w, at = pos.length / 3; pos.push(-c, -d, -amount * a, c, d, -amount * a); uv.push(0, 1 - a, 1, 1 - a); if (i < 8) idx.push(at, at + 1, at + 3, at, at + 3, at + 2); }
     const g = new THREE.BufferGeometry(); g.setAttribute('position', new THREE.Float32BufferAttribute(pos, 3)); g.setAttribute('uv', new THREE.Float32BufferAttribute(uv, 2)); g.setIndex(idx); return new THREE.Mesh(g, new THREE.MeshBasicMaterial({...shine(beamTexture, .28), side: THREE.DoubleSide}));
   }
-  if (kind === 'camera') return null;
+  if (kind === 'camera' || kind === 'color') return null;
   const hand = new THREE.Group(), fist = new THREE.Mesh(new THREE.BoxGeometry(5, 5, 6), skin), arm = new THREE.Mesh(new THREE.BoxGeometry(5.02, 5.02, 9), shirt); fist.position.z = .5; arm.position.z = 8; hand.add(fist, arm); return hand;
 }
 /** Lamps follow the size of their group, hands are only there while something moves them. */
 function showSpecials(layers) {
   for (const n of order) if (n.special && n.show) {
-    if (n.show.isPointLight) { const v = n.obj.getWorldScale(new THREE.Vector3()); n.show.intensity = n.show.userData.full * clamp((v.x + v.y + v.z) / 3, 0, 1); n.show.color.copy(n.show.userData.own ?? lightMaterial.color); }
+    if (n.show.isPointLight) { const v = n.obj.getWorldScale(new THREE.Vector3()); n.show.intensity = n.show.userData.full * clamp((v.x + v.y + v.z) / 3, 0, 1); n.show.color.copy(painted(n.changers, n.show.userData.own ?? lightMaterial.color)); }
     else if (n.special.kind.startsWith('hand')) n.show.visible = layers.some(([tracks, , off]) => tracks[n.uuid] && !off) || (n.uuid === sel && !busy);
-    else if (!n.special.color) n.show.material.color.copy(lightMaterial.color);
+    else n.show.material.color.copy(painted(n.changers, n.special.color ? new THREE.Color('#' + n.special.color) : lightMaterial.color));
   }
+  paintCubes();
 }
 
 const groupData = node => P.model.groups?.find?.(g => g.uuid === node.uuid) ?? node;
@@ -419,6 +525,7 @@ function build() {
   floor.position.set((bounds.min.x + bounds.max.x) / 2, bounds.min.y - 1, (bounds.min.z + bounds.max.z) / 2);
   measure();
   for (const n of order) if (n.special = specialOf(n.name)) { n.show = preview(n); if (n.show) n.obj.add(n.show); }
+  linkChangers();
   attach();
 }
 /** Where the free end of each part is at rest. That is what swings, and what tells a claw which way is open. */
@@ -439,7 +546,7 @@ function poseNode(n, rot, pos, scl) {
   n.obj.scale.set(scl[0] || 1e-4, scl[1] || 1e-4, scl[2] || 1e-4);
 }
 const ZERO = [0, 0, 0], ONE = [1, 1, 1];
-function resetPose() { for (const n of order) poseNode(n, ZERO, ZERO, ONE); }
+function resetPose() { for (const n of order) { n.paint = null; poseNode(n, ZERO, ZERO, ONE); } }
 
 /** Adds animations up like the game does. layers: [tracks, seconds] */
 function pose(layers) {
@@ -452,7 +559,7 @@ function pose(layers) {
       if (T.position) { sample(T.position, t, o); p[0] += o[0]; p[1] += o[1]; p[2] += o[2]; }
       if (T.scale) { sample(T.scale, t, o); s[0] *= o[0]; s[1] *= o[1]; s[2] *= o[2]; }
     }
-    poseNode(n, r, p, s);
+    if (n.special?.kind === 'color') { n.paint = [r[0], s[0], s[1], p]; poseNode(n, ZERO, ZERO, ONE); } else poseNode(n, r, p, s);
   }
   showSpecials(layers);
 }
@@ -530,6 +637,7 @@ function baked(name) {
   for (const s of S) {
     const id = s.n.uuid, T = {...out[id]};
     for (const [c, list] of [['rotation', s.rot], ['position', s.pos]]) {
+      if (hasFormulas(base[id]?.[c])) continue;
       const plain = list.map((_, i) => value(id, c, Math.min(i * dt, a.length)));
       if (!list.some((v, i) => v.some((x, j) => Math.abs(x - plain[i][j]) > (c === 'rotation' ? .04 : .01)))) continue;
       // Close the loop, or come to rest exactly where the animation ends.
@@ -664,14 +772,14 @@ const LIGHT = {blue: 0x3aa0ff, orange: 0xff9a2e, off: 0x403b4b};
 function frame(now) {
   requestAnimationFrame(frame);
   const dt = (now - before) / 1000; before = now;
-  if (busy) return;
+  if (busy) return; G.life_time = now / 1000;
   if (playing && P.anims[cur]) {
     const from = time === 0 ? -1 : time; time += dt * +$('rate').value; const len = P.anims[cur].length; for (const k of P.anims[cur].effects ?? []) if (k.t > from && k.t <= time) playEffect(k); if (P.anims[cur].loop === 'loop' && time > len) for (const k of P.anims[cur].effects ?? []) if (k.t <= time % len) playEffect(k);
     if (time > len) time = P.anims[cur].loop === 'loop' ? time % len : time > len + .5 ? 0 : time;
     needs = true; placeHead();
   }
   for (const m of [...sparks.children]) { m.userData.life -= dt; if (m.userData.life <= 0) sparks.remove(m); else m.position.addScaledVector(m.userData.v, dt); needs = true; }
-  if (!needs && !mixing) return;
+  if (!needs && !mixing && !(P.anims[cur] && playing)) return;
   needs = false;
   if (!dragging) { pose(layers(cur, Math.min(time, P.anims[cur]?.length ?? 0))); root.updateMatrixWorld(true); }
   const n = N.get(sel); outline.visible = !!n && !picking;
@@ -692,7 +800,7 @@ function look(dir) {
 }
 function attach() {
   const n = N.get(sel);
-  if (n && !picking) { gizmo.attach(n.obj); gizmo.setMode({rotate: 'rotate', position: 'translate', scale: 'scale'}[mode === 'move' ? 'position' : mode] ?? 'rotate'); } else gizmo.detach();
+  if (n && !picking && n.special?.kind !== 'color') { gizmo.attach(n.obj); gizmo.setMode({rotate: 'rotate', position: 'translate', scale: 'scale'}[mode === 'move' ? 'position' : mode] ?? 'rotate'); } else gizmo.detach();
   needs = true;
 }
 orbit.addEventListener('change', () => needs = true);
@@ -723,11 +831,20 @@ function anim() { return P.anims[cur] ??= {loop: startOf(cur)?.loop ?? 'once', l
 function valueAt(id, ch) { const T = raw(cur)[id]?.[ch]; return T ? [...sample(T, time, [0, 0, 0])] : ch === 'scale' ? [1, 1, 1] : [0, 0, 0]; }
 function setKey(id, ch, v) {
   const list = (anim().tracks[id] ??= {})[ch] ??= [], t = round(Math.min(time, anim().length), 3), old = list.find(k => Math.abs(k.t - t) < .008);
-  if (old) { old.v = v; return old; }
+  if (old) { if (old.x) { old.x = old.x.map((x, a) => x && Math.abs((readFormula(x)?.() ?? 0) - v[a]) < .02 ? x : null); if (!old.x.some(Boolean)) delete old.x; } old.v = v; return old; }
   // the first key somewhere else needs a start to come from
   if (!list.length && t > .01) list.push({t: 0, v: ch === 'scale' ? [1, 1, 1] : [0, 0, 0], e: 'ease'});
   const key = {t, v, e: 'ease'}; list.push(key); list.sort((a, b) => a.t - b.t); return key;
 }
+/** The key whose formulas are shown: the one at this time, or the only one there is. */
+function formulaKey(id, ch) { const list = P.anims[cur]?.tracks[id]?.[ch] ?? [], t = Math.min(time, P.anims[cur]?.length ?? 0); return list.find(k => Math.abs(k.t - t) < .008) ?? (list.length === 1 && list[0].x ? list[0] : null); }
+/** Puts a formula into one direction of a part. */
+function setFormula(id, ch, a, text) {
+  const list = (anim().tracks[id] ??= {})[ch] ??= []; let k = formulaKey(id, ch); if (!k) { k = {t: list.length ? round(Math.min(time, anim().length), 3) : 0, v: valueAt(id, ch).map(v => round(v, 3)), e: list.length ? 'ease' : 'linear'}; list.push(k); list.sort((p, q) => p.t - q.t); }
+  k.x = XYZ.map((_, i) => i === a ? text : k.x?.[i] ?? null); k.v = XYZ.map((_, i) => k.x[i] ? round(readFormula(k.x[i])?.() ?? 0, 3) : k.v[i]);
+}
+/** Text typed by the user: a number, a formula, or null with a message. */
+function readTyped(text) { const t = text.trim(); if (/^[-+]?\d*[.,]?\d+$/.test(t)) return parseFloat(t.replace(',', '.')); try { const f = formula(t); if (f.unknown.length) { note(`There is no q.${f.unknown[0]}. “Game values” has the list.`); return null; } return t; } catch (e) { note(t ? 'This formula does not work: ' + e.message + '.' : 'Type a number or a formula.'); return null; } }
 const keyId = (id, ch, k) => `${id}|${ch}|${k.t}`;
 function* allKeys() { for (const [id, T] of Object.entries(P.anims[cur]?.tracks ?? {})) for (const ch of CHANNELS) for (const k of T[ch] ?? []) yield [id, ch, k]; }
 const selectedKeys = () => [...allKeys()].filter(([id, ch, k]) => keySel.has(keyId(id, ch, k)));
@@ -794,12 +911,20 @@ function drawRight() {
   if (m.type === 'follow') f.append(pickList('m_target', 'Follows', others, m.target ?? '', v => setM({target: v})), pickList('m_from', 'Reads its turn around', {x: 'x', y: 'y', z: 'z'}, m.from ?? 'z', v => setM({from: v})), pickList('m_axis', 'Turns around', {x: 'x', y: 'y', z: 'z'}, m.axis ?? 'z', v => setM({axis: v})), S('ratio', 'Ratio (-1 meshes with a gear of the same size)', -1, -4, 4, .25));
   if (m.type) f.append(make('small', {textContent: 'It is worked out live here and saved as normal keyframes when you export.'}));
   out.push(f);
-  const vals = make('fieldset', {}, make('h2', {textContent: 'Here and now'}));
-  for (const ch of CHANNELS) {
-    const v = valueAt(n.uuid, ch), row = make('div', {className: 'xyz'}, make('span', {textContent: CH_NAME[ch]}));
-    XYZ.forEach((k, i) => { const inp = make('input', {id: `v_${ch}_${k}`, inputMode: 'decimal', value: round(v[i], 2), onchange: () => { const x = parseFloat(inp.value.replace(',', '.')); if (!Number.isFinite(x)) return drawRight(); stop(); const now = valueAt(n.uuid, ch); now[i] = x; setKey(n.uuid, ch, now.map(q => round(q, 3))); commit(); }}); inp.setAttribute('aria-label', `${CH_NAME[ch]} ${k}`); row.append(inp); });
-    vals.append(row);
+  const vals = make('fieldset', {}, make('h2', {textContent: 'Here and now'})), changer = n.special?.kind === 'color', labels = changer ? {rotation: ['round the rainbow, in degrees'], position: ['more or less red, up to 255', 'more or less green, up to 255', 'more or less blue, up to 255'], scale: ['how colorful, 1 is normal', 'how bright, 1 is normal']} : {};
+  if (changer) {
+    const all = order.filter(o => o.changers?.includes(n)).length, inside = cubes.filter(m => m.userData.changers?.includes(n)).length, set = (ch, list) => { stop(); list.forEach((x, i) => { if (x) setFormula(n.uuid, ch, i, x); }); commit(); play(); };
+    vals.append(make('small', {textContent: all + inside ? `Paints ${[all && all + (all > 1 ? ' lights or glows' : ' light or glow'), inside && inside + (inside > 1 ? ' cubes' : ' cube')].filter(Boolean).join(' and ')}. Hover over a field to see what it does.` : `Paints nothing yet. End the name of a light with “.${n.special.word}”, or put cubes inside.`}),
+      make('div', {className: 'two'}, make('button', {id: 'pRainbow', textContent: 'Rainbow', title: 'Needs a color that is not white', onclick: () => set('rotation', ['q.life_time * 60'])}), make('button', {id: 'pHealth', textContent: 'Red when hurt', onclick: () => set('position', ['(1 - q.health_ratio) * 255', '(q.health_ratio - 1) * 255', '(q.health_ratio - 1) * 255'])})));
   }
+  for (const ch of CHANNELS) {
+    const v = valueAt(n.uuid, ch), fk = formulaKey(n.uuid, ch), row = make('div', {className: 'xyz'}, make('span', {textContent: changer ? {rotation: 'hue', position: 'r g b', scale: 'look'}[ch] : CH_NAME[ch]}));
+    const typed = (text, i) => { const x = readTyped(text); if (x === null) return drawRight(); stop(); if (typeof x === 'string') { setFormula(n.uuid, ch, i, x); commit(); return play(); } if (fk?.x?.[i]) { fk.x[i] = null; fk.v = fk.v.map((q, j) => j === i ? x : q); if (!fk.x.some(Boolean)) delete fk.x; } else { const now = valueAt(n.uuid, ch); now[i] = x; setKey(n.uuid, ch, now.map(q => round(q, 3))); } commit(); };
+    XYZ.forEach((k, i) => { const own = fk?.x?.[i], inp = make('input', {id: `v_${ch}_${k}`, value: own ?? round(v[i], 2), title: own ?? 'A number, or a formula such as q.speed * 5', onchange: () => typed(inp.value, i)}); inp.setAttribute('aria-label', `${labels[ch]?.[i] ?? CH_NAME[ch]} ${k}`); if (labels[ch] && !labels[ch][i]) inp.disabled = true; row.append(inp); });
+    vals.append(row);
+    XYZ.forEach((k, i) => { if (!fk?.x?.[i]) return; const inp = make('textarea', {id: `f_${ch}_${k}`, rows: 2, spellcheck: false, value: fk.x[i], onchange: () => typed(inp.value, i)}); inp.style.fontFamily = 'ui-monospace,Consolas,monospace'; vals.append(make('label', {textContent: `Formula: ${labels[ch]?.[i] ?? CH_NAME[ch] + ' ' + k}`}, inp)); });
+  }
+  vals.append(make('div', {className: 'two'}, make('button', {id: 'showValues', textContent: 'Game values', onclick: openValues}), make('small', {textContent: 'Fields also take formulas, such as q.speed * 5'})));
   out.push(vals);
   const tilted = n.rest.some(Boolean), piv = make('div', {className: 'xyz'}, make('span', {textContent: 'x y z'}));
   XYZ.forEach((k, i) => { const inp = make('input', {id: 'p_' + k, inputMode: 'decimal', disabled: tilted, value: round(n.origin[i], 3), onchange: () => { const x = parseFloat(inp.value.replace(',', '.')); if (!Number.isFinite(x)) return drawRight(); const g = groupData(findNode(n.uuid)); g.origin = n.origin.map((q, j) => j === i ? x : q); commit(true); }}); inp.setAttribute('aria-label', 'Pivot ' + k); piv.append(inp); });
@@ -820,7 +945,7 @@ function drawLines() {
   for (const n of order) for (const ch of CHANNELS) {
     const keys = a?.tracks[n.uuid]?.[ch]; if (!keys?.length && !(n.uuid === sel && ch !== 'scale')) continue;
     const lane = make('div'); lane.dataset.id = n.uuid; lane.dataset.ch = ch;
-    for (const k of keys ?? []) { const i = make('i', {className: k.e + (keySel.has(keyId(n.uuid, ch, k)) ? ' on' : ''), title: `${k.t} s: ${k.v.map(v => round(v, 2)).join(', ')}`}); i.style.left = across(k.t); i.key = k; lane.append(i); }
+    for (const k of keys ?? []) { const i = make('i', {className: k.e + (k.x ? ' live' : '') + (keySel.has(keyId(n.uuid, ch, k)) ? ' on' : ''), title: `${k.t} s: ${k.v.map((v, a) => k.x?.[a] ?? round(v, 2)).join(', ')}`}); i.style.left = across(k.t); i.key = k; lane.append(i); }
     rows.push(make('div', {className: 'row' + (n.uuid === sel ? ' on' : '')}, make('span', {textContent: `${n.name} ${CH_NAME[ch]}`, onclick: () => select(n.uuid)}), lane));
   }
   if (a?.effects?.length) {
@@ -873,6 +998,26 @@ $('mix').onclick = () => { mixing = !mixing; drawTools(); needs = true; };
 $('vHand').onclick = () => look('hand'); $('vSide').onclick = () => look('side'); $('vFront').onclick = () => look('front'); $('vTop').onclick = () => look('top');
 const tab = parts => { $('anims').hidden = parts; $('partsBox').hidden = !parts; $('tabAnims').setAttribute('aria-pressed', !parts); $('tabParts').setAttribute('aria-pressed', parts); };
 $('tabAnims').onclick = () => tab(false); $('tabParts').onclick = () => tab(true);
+// ------------------------------------------------------------------ the window with the game values
+let lastField = null;
+$('right').addEventListener('focusin', e => { const m = /^[vf]_(rotation|position|scale)_([xyz])$/.exec(e.target.id); if (m) lastField = [sel, m[1], XYZ.indexOf(m[2])]; });
+function drawValues() {
+  const open = new Set([...$('valueList').querySelectorAll('details[open]')].map(d => d.id)), groups = {...INPUTS}, ids = toggleIds(); if (ids.length) groups.Toggles = Object.fromEntries(ids.map(id => ['toggle_' + id, [0, 0, 1, 'how far the toggle is switched on']]));
+  $('valueList').replaceChildren(...Object.entries(groups).map(([title, list], g) => { const d = make('details', {id: 'vg' + g, open: open.has('vg' + g) || !open.size && g < 2}, make('summary', {textContent: title}), make('div', {}, ...Object.entries(list).map(([name, [rest, a, b, text]]) => {
+    const shown = make('output', {textContent: b > a ? round(G[name] ?? rest, 2) : ''}), pick = make('button', {type: 'button', textContent: 'q.' + name, title: 'Use it in a formula', onclick: () => useValue('q.' + name)}), kids = [pick, shown];
+    if (b > a) { const whole = /^(is_|dimension|portal|shots|day|moon|clock_month|clock_day|max_h|xp)/.test(name), i = make('input', {type: 'range', id: 'in_' + name, min: a, max: b, step: whole ? 1 : (b - a) / 200, oninput: () => { G[name] = +i.value; if (name === 'health' || name === 'max_health') { G.health_ratio = clamp(G.health / G.max_health, 0, 1); } else if (name === 'health_ratio') G.health = G.max_health * G.health_ratio; shown.textContent = round(G[name], 2); needs = true; }, onchange: () => { dirty(); drawValues(); needs = true; }}); i.value = G[name] ?? rest; i.setAttribute('aria-label', name); kids.push(i); }
+    return make('label', {}, ...kids, make('small', {textContent: text}));
+  }))); return d; }));
+}
+async function useValue(text) {
+  if (lastField && lastField[0] === sel) { const [id, ch, a] = lastField, old = formulaKey(id, ch)?.x?.[a]; stop(); setFormula(id, ch, a, old ? `${old} + ${text}` : text); commit(); play(); return note(old ? 'Added to the formula. Change it on the right.' : 'It is in the field now. Change the formula on the right.'); }
+  try { await navigator.clipboard.writeText(text); note(text + ' copied.'); } catch { note(`Click a field under “Here and now” first, then ${text}.`); }
+}
+function openValues() { drawValues(); $('values').hidden = false; }
+$('openValues').onclick = () => $('values').hidden ? openValues() : $('values').hidden = true;
+$('closeValues').onclick = () => $('values').hidden = true;
+$('restValues').onclick = () => { for (const k of Object.keys(G)) if (k in REST) G[k] = REST[k]; else delete G[k]; dirty(); drawValues(); needs = true; };
+$('mathList').textContent = Object.entries(MATH).map(([n, [c]]) => `math.${n}${c ? '(' + (n === 'clamp' ? 'value, low, high' : n.startsWith('lerp') ? 'from, to, 0 to 1' : ['a, b', '', 'a', 'a, b', 'a, b, c'][c + 1]) + ')' : ''}`).join('\n');
 const PARTICLES = ['dust#3aa0ff', 'dust#ff9a2e', 'flame', 'soul_fire_flame', 'smoke', 'large_smoke', 'lava', 'portal', 'reverse_portal', 'end_rod', 'enchant', 'enchanted_hit', 'crit', 'electric_spark', 'firework', 'cloud', 'poof', 'snowflake', 'item_snowball', 'witch', 'dragon_breath', 'heart', 'note', 'happy_villager', 'bubble', 'splash', 'dripping_water', 'ash', 'white_ash', 'crimson_spore', 'warped_spore'].filter(n => !['electric_spark', 'snowflake'].includes(n));
 $('fxNames').replaceChildren(...PARTICLES.map(value => make('option', {value})));
 let editing = null, isNew = false;
@@ -940,6 +1085,14 @@ $('addKind').onchange = () => $('kindHint').textContent = SPECIAL[$('addKind').v
 $('addSpecial').onclick = () => {
   const kind = $('addKind').value, [label, , amount] = SPECIAL[kind], only = !amount; if (!P.model) return;
   const there = order.find(n => only && n.special?.kind === kind); if (there) { select(there.uuid); return note('This gun already has one. It is selected now.'); }
+  if (kind === 'color') {
+    // Around the selected part, or next to the selected light with the same last name.
+    const n = N.get(sel); if (!n || n.special?.kind === 'color' || !n.special && !n.obj.getObjectByProperty('isMesh', true)) return note('Select a light, or the part with the cubes that should change color, first.');
+    const word = n.special ? lastWord(n) || 'lamp' : n.name.toLowerCase().replace(/[^\p{L}\p{N}_]+/gu, '_').replace(/^[\d_]*$/, 'part'); if (order.some(o => o.name.trim().toLowerCase() === 'color.' + word)) return note('It already has a color changer: color.' + word);
+    const list = n.parent ? findNode(n.parent.uuid).children : P.model.outliner, at = list.findIndex(q => q.uuid === n.uuid), node = addGroup('color.' + word, [...n.origin], n.special ? [] : [list[at]]);
+    if (n.special) { if (!lastWord(n)) groupData(list[at]).name = `${n.name.trim()}.${word}`; list.push(node); } else list[at] = node;
+    sel = node.uuid; commit(true); return note(`Now give it a color in “${cur}”: type a formula, or press “Rainbow”.`);
+  }
   const host = N.get(sel) && !N.get(sel).special ? N.get(sel) : order[0]; let i = 1; const name = () => only ? kind : `${kind}.${amount}.${label.split(' ').at(-1).toLowerCase()}_${i}`; while (order.some(n => n.name === name())) i++;
   resetPose(); root.updateMatrixWorld(true);
   const box = host && new THREE.Box3().setFromObject(host.obj), c = box && !box.isEmpty() ? host.obj.worldToLocal(box.getCenter(new THREE.Vector3())) : new THREE.Vector3(), origin = [c.x, c.y, c.z].map((v, j) => round(v + (host?.origin[j] ?? 0), 2));
@@ -979,9 +1132,10 @@ function readAnimations(list, old) {
       for (const k of an.keyframes ?? []) {
         if (!CHANNELS.includes(k.channel)) continue;
         const f = flips(old, k.channel), base = k.channel === 'scale' ? 1 : 0, num = (v, d) => { const x = parseFloat(v); return Number.isFinite(x) ? x : d; }, pts = k.data_points?.length ? k.data_points : [k], t = num(k.time, 0), e = {linear: 'linear', catmullrom: 'flow', step: 'hold', bezier: 'custom'}[k.interpolation] ?? 'linear';
-        const v = p => XYZ.map((x, i) => num(p[x], base) * f[i]), h = (n, d) => (k[n] ?? [d, d, d]).map(q => num(q, d));
-        const key = {t, v: v(pts.at(-1)), e}; if (e === 'custom') Object.assign(key, {lt: h('bezier_left_time', -.1), rt: h('bezier_right_time', .1), l: h('bezier_left_value', 0).map((q, i) => q * f[i]), r: h('bezier_right_value', 0).map((q, i) => q * f[i])});
-        const l = (tracks[id] ??= {})[k.channel] ??= []; if (pts.length > 1 && t > .002) l.push({t: t - .001, v: v(pts[0]), e: 'linear'}); l.push(key); end = Math.max(end, t);
+        const plain = q => q === undefined || q === '' || Number.isFinite(+q), turned = (q, sign) => sign < 0 ? `-(${String(q).trim()})` : String(q).trim(), fx = p => { const x = XYZ.map((x, i) => !plain(p[x]) && readFormula(turned(p[x], f[i])) ? turned(p[x], f[i]) : null); return x.some(Boolean) ? {x} : {}; };
+        const v = p => XYZ.map((x, i) => plain(p[x]) ? num(p[x], base) * f[i] : readFormula(turned(p[x], f[i]))?.() ?? base), h = (n, d) => (k[n] ?? [d, d, d]).map(q => num(q, d));
+        const key = {t, v: v(pts.at(-1)), e, ...fx(pts.at(-1))}; if (e === 'custom') Object.assign(key, {lt: h('bezier_left_time', -.1), rt: h('bezier_right_time', .1), l: h('bezier_left_value', 0).map((q, i) => q * f[i]), r: h('bezier_right_value', 0).map((q, i) => q * f[i])});
+        const l = (tracks[id] ??= {})[k.channel] ??= []; if (pts.length > 1 && t > .002) l.push({t: t - .001, v: v(pts[0]), e: 'linear', ...fx(pts[0])}); l.push(key); end = Math.max(end, t);
       }
     }
     for (const T of Object.values(tracks)) for (const l of Object.values(T)) l.sort((x, y) => x.t - y.t);
@@ -1078,8 +1232,8 @@ function blockbenchAnimations() {
     for (const [id, T] of Object.entries(baked(name))) {
       const keyframes = [];
       for (const ch of CHANNELS) if (T[ch]) {
-        const f = flips(old, ch), straight = T[ch].every(k => k.lin), s = v => v.map((x, i) => round(x * f[i], 5));
-        for (const k of T[ch]) { const [x, y, z] = s(k.v).map(String), key = {channel: ch, data_points: [{x, y, z}], uuid: crypto.randomUUID(), time: round(k.t), color: -1, interpolation: k.step ? 'step' : straight ? 'linear' : 'bezier'}; if (key.interpolation === 'bezier') Object.assign(key, {bezier_linked: false, bezier_left_time: k.lt.map(v => round(v, 5)), bezier_left_value: s(k.l), bezier_right_time: k.rt.map(v => round(v, 5)), bezier_right_value: s(k.r)}); keyframes.push(key); }
+        const f = flips(old, ch), live = hasFormulas(T[ch]), straight = T[ch].every(k => k.lin), s = v => v.map((x, i) => round(x * f[i], 5));
+        for (const k of T[ch]) { const [x, y, z] = s(k.v).map((v, i) => k.x?.[i] ? f[i] < 0 ? `-(${k.x[i]})` : k.x[i] : String(v)), key = {channel: ch, data_points: [{x, y, z}], uuid: crypto.randomUUID(), time: round(k.t), color: -1, interpolation: k.step ? 'step' : straight || live && k.lin ? 'linear' : 'bezier'}; if (key.interpolation === 'bezier') Object.assign(key, {bezier_linked: false, bezier_left_time: k.lt.map(v => round(v, 5)), bezier_left_value: s(k.l), bezier_right_time: k.rt.map(v => round(v, 5)), bezier_right_value: s(k.r)}); keyframes.push(key); }
       }
       if (keyframes.length) animators[id] = {name: N.get(id).name, type: 'bone', rotation_global: false, quaternion_interpolation: false, keyframes};
     }
@@ -1117,7 +1271,7 @@ async function video(progress) {
   const c = bounds.getCenter(new THREE.Vector3()), r = bounds.getSize(new THREE.Vector3()).length() / 2, cam = new THREE.PerspectiveCamera(28, W / H, .5, 4000), dist = r / Math.sin(14 * RAD) * .85;
   const glowing = hasGlow(), over = P.anims.overlay ? baked('overlay') : null, wall = g.createLinearGradient(0, 0, 0, H); wall.addColorStop(0, '#f4f4f0'); wall.addColorStop(.68, '#dcdcd5'); wall.addColorStop(.681, '#c4c4bc'); wall.addColorStop(1, '#d6d6cf');
   const paint = i => {
-    let t = i / FPS, at = 0, part = plan.at(-1), start = 0; for (const p of plan) { if (t < at + p[1]) { part = p; start = at; break; } at += p[1]; start = at - p[1]; }
+    G.life_time = i / FPS; let t = i / FPS, at = 0, part = plan.at(-1), start = 0; for (const p of plan) { if (t < at + p[1]) { part = p; start = at; break; } at += p[1]; start = at - p[1]; }
     const a = P.anims[part[0]], local = t - start, L = [];
     if (a) { const time = a.loop === 'loop' ? local % a.length : Math.min(local, a.length); L.push([baked(part[0]), time]); } if (over && part[0] !== 'overlay') L.push([over, t % P.anims.overlay.length]);
     const q = i / frames, dark = glowing ? clamp((q - .42) / .05, 0, 1) - clamp((q - .8) / .05, 0, 1) : 0; setNight(dark * .92);
@@ -1146,6 +1300,7 @@ function problems() {
   if (!P.texture) out.push('There is no texture. Open the .png first.');
   if (!allNames().some(n => P.anims[n] && Object.keys(baked(n)).length)) out.push('There are no animations yet. The gun will just sit still.');
   if (loose) out.push(`${loose} meshes will be missing in the game, because the mod only draws cubes.`);
+  for (const n of order) if (P.parts[n.uuid]?.move?.type && Object.values(P.anims).some(a => ['rotation', 'position'].some(c => hasFormulas(a.tracks[n.uuid]?.[c])))) out.push(`“${n.name}” has a formula and a behaviour. In that animation the formula wins, so put one of them on a part around it.`);
   for (const n of order) { const m = P.parts[n.uuid]?.move; if (m?.type === 'follow' && !N.has(m.target)) out.push(`“${n.name}” should follow another part, but none is chosen.`); }
   return out;
 }
@@ -1158,13 +1313,13 @@ $('xMake').onclick = async () => {
   if (!$('xName').reportValidity() || !$('xDesc').reportValidity()) return; if (!P.texture) return;
   P.name = $('xName').value.trim(); P.description = $('xDesc').value.trim(); P.artist = $('xArtist').value.trim(); if (!P.name || !P.description) return $(P.name ? 'xDesc' : 'xName').focus();
   autosave(); const step = (text, v) => { $('busyText').textContent = text; $('bar').value = v; }; busy = true; $('busy').hidden = false; $('done').hidden = true; for (const b of ['xMake', 'xClose', 'newId']) $(b).disabled = true;
-  const color = lightMaterial.color.getHex(), old = picked; picked = new Set(); picking = false; showPicked(); helpers.visible = false; sparks.clear(); setNight(0); lightMaterial.color.setHex(LIGHT.blue); tintGlow();
+  const color = lightMaterial.color.getHex(), tested = {...G}; Object.assign(G, REST); for (const k of Object.keys(G)) if (!(k in REST)) delete G[k]; const old = picked; picked = new Set(); picking = false; showPicked(); helpers.visible = false; sparks.clear(); setNight(0); lightMaterial.color.setHex(LIGHT.blue); tintGlow();
   try {
     result = await build_zip(step); const {zip, film, count} = result;
     if ($('xVideo').src) URL.revokeObjectURL($('xVideo').src); $('xVideo').hidden = !film; if (film) { $('xVideo').src = URL.createObjectURL(new Blob([film.bytes], {type: 'video/' + film.ext})); $('xVideo').play().catch(() => {}); }
     $('doneText').textContent = `${fileName()}, ${(zip.length / 1048576).toFixed(1)} MB, ${count} animations.${film ? '' : ' This browser cannot make videos, so the zip has none. Chrome, Edge and Firefox can.'}`; $('done').hidden = false; $('xSave').hidden = false; $('xMake').hidden = true; $('busy').hidden = true; $('xSave').scrollIntoView({block: 'nearest'});
   } catch (error) { console.error(error); step('That did not work: ' + error.message, 0); }
-  helpers.visible = true; setNight(night ? 1 : 0); lightMaterial.color.setHex(color); tintGlow(); picked = old; busy = false; for (const b of ['xMake', 'xClose', 'newId']) $(b).disabled = false; needs = true;
+  Object.assign(G, tested); dirty(); helpers.visible = true; setNight(night ? 1 : 0); lightMaterial.color.setHex(color); tintGlow(); picked = old; busy = false; for (const b of ['xMake', 'xClose', 'newId']) $(b).disabled = false; needs = true;
 };
 async function build_zip(step) {
   step('Baking the animations…', .02); await new Promise(r => setTimeout(r, 30)); dirty();

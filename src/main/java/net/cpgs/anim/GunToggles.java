@@ -116,6 +116,15 @@ public final class GunToggles {
       }
    }
 
+   /** How far each toggle is switched on, from 0 to 1. */
+   static void collect(List<GunToggle> toggles, String skin, UUID player, long now, Map<String, Float> output) {
+      for (int i = 0; i < toggles.size(); i++) {
+         GunToggle toggle = toggles.get(i);
+         Switch state = find(player, skin, toggles, i, now);
+         output.put(toggle.id, state == null ? 0.0F : state.progress(toggle.getLength(), now));
+      }
+   }
+
    static void playEffects(List<GunToggle> toggles, String skin, UUID player, long before, long now, Consumer<GunEffect> output) {
       for (int i = 0; i < toggles.size(); i++) {
          GunToggle toggle = toggles.get(i);

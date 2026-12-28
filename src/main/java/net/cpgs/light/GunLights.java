@@ -136,7 +136,7 @@ public final class GunLights {
          }
 
          painted += LightPainter.draw(
-            builder, event.getMatrixStack().last().pose(), light.mesh, eye, lamp, light.reach, (float)(strength * far * 1.15), light.color, ray, light.spot, mode() == Mode.FAST || distance > 20.0 ? 1 : 2
+            builder, event.getMatrixStack().last().pose(), light.mesh, eye, lamp, light.reach, (float)(strength * far * 1.15), light.color(partial), ray, light.spot, mode() == Mode.FAST || distance > 20.0 ? 1 : 2
          );
       }
 
@@ -223,7 +223,7 @@ public final class GunLights {
 
          String key = player.getUUID() + "/" + i;
          Vector3d lamp = GunEffectPlayer.position(part.getPlace(pose), player, local);
-         int color = color(part, parts, PORTALS.get(local ? null : player.getUUID()));
+         int color = part.paint(color(part, parts, PORTALS.get(local ? null : player.getUUID())), pose);
          if (part.kind == SpecialPart.Kind.LIGHT) {
             result.add(new Light(key, player, lamp, strength, color, 0.0));
          } else {
@@ -279,6 +279,7 @@ public final class GunLights {
       final double spot;
       Vector3d old;
       double oldLevel;
+      int oldColor;
       PaintedLight mesh;
 
       Light(String key, AbstractClientPlayerEntity player, Vector3d position, double level, int color, double spot) {
@@ -292,12 +293,25 @@ public final class GunLights {
          this.color = color;
          this.spot = spot;
          this.old = position;
+         this.oldColor = color;
+      }
+
+      /** Changes smoothly between ticks. */
+      int color(float partial) {
+         int result = 0;
+
+         for (int shift = 16; shift >= 0; shift -= 8) {
+            result = result << 8 | Math.round(MathHelper.lerp(partial, (float)(this.oldColor >> shift & 255), (float)(this.color >> shift & 255)));
+         }
+
+         return result;
       }
 
       /** Goes on from where it was a tick ago. */
       void follow(Light before) {
          this.mesh = before.mesh;
          this.oldLevel = before.level;
+         this.oldColor = before.color;
          if (this.old.distanceToSqr(before.x, before.y, before.z) < 9.0) {
             this.old = new Vector3d(before.x, before.y, before.z);
          }
