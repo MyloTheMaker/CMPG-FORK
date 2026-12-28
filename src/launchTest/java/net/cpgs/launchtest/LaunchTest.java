@@ -62,7 +62,7 @@ import net.portalmod.core.init.SoundInit;
 @Mod("cpgslaunchtest")
 public class LaunchTest {
    private static final String TEMPLATE = "animated_gun_template";
-   private static final String LAMP = "40uzocbfo0";
+   private static final String LAMP = "z2krbe1wzx";
    private static final String FLIPSIDE = "jchufah59q";
    private final List<Step> steps = new ArrayList<>();
    private RemoteClientPlayerEntity other;
