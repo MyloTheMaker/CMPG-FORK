@@ -15,6 +15,7 @@ import net.cpgs.anim.GunAction;
 import net.cpgs.anim.GunEffectPlayer;
 import net.cpgs.anim.GunState;
 import net.cpgs.anim.GunStateTracker;
+import net.cpgs.anim.GunToggle;
 import net.cpgs.anim.GunToggles;
 import net.cpgs.model.CustomModelManager;
 import net.cpgs.ui.GunToggleScreen;
@@ -61,6 +62,7 @@ import net.portalmod.core.init.SoundInit;
 @Mod("cpgslaunchtest")
 public class LaunchTest {
    private static final String TEMPLATE = "animated_gun_template";
+   private static final String LAMP = "40uzocbfo0";
    private static final String FLIPSIDE = "jchufah59q";
    private final List<Step> steps = new ArrayList<>();
    private RemoteClientPlayerEntity other;
@@ -227,6 +229,53 @@ public class LaunchTest {
       });
       this.shot(1500, "toggle_on_both_players");
 
+      // Lamps, hands and glass, at midnight.
+      this.step(300, () -> {
+         File target = new File(mc.gameDirectory, "portalmod_custom_guns/light_gun.zip");
+
+         try (InputStream input = LaunchTest.class.getResourceAsStream("/light_gun.zip")) {
+            Files.copy(input, target.toPath(), StandardCopyOption.REPLACE_EXISTING);
+         } catch (IOException exception) {
+            throw new IllegalStateException(exception);
+         }
+
+         CustomGunFolder.syncInGame();
+         ClientSkinManager.getInstance().onSkinSelected(LAMP, 0);
+         ClientSkinManager.getInstance().setSelectedSkinForPlayer(this.other.getUUID(), LAMP);
+         GunToggles.onRemote(this.other.getUUID(), LAMP, 0);
+         mc.player.chat("/time set midnight");
+         mc.player.xRot = 22.0F;
+      });
+      this.shot(3000, "light_off");
+      this.step(0, () -> {
+         check(CustomModelManager.getSpecialParts(LAMP).size() == 10, "there should be 10 special parts, not " + CustomModelManager.getSpecialParts(LAMP).size());
+         check(lightAhead() < 90, "it should be dark, not " + lightAhead());
+         GunToggles.flip(LAMP, lamp());
+      });
+      this.shot(1800, "light_on");
+      this.step(0, () -> {
+         check(lightAhead() > 150, "the spotlight should light up the floor, not " + lightAhead());
+         mc.player.chat("/gunlights off");
+      });
+      this.step(400, () -> {
+         check(net.cpgs.light.GunLights.isEmpty() && lightAhead() < 90, "the command should turn the lights off");
+         mc.player.chat("/gunlights on");
+         GunToggles.flip(LAMP, lamp());
+         GunToggles.onRemote(this.other.getUUID(), LAMP, 1 << CustomModelManager.getToggles(LAMP).indexOf(lamp()));
+      });
+      this.shot(1800, "light_of_other_player");
+      this.step(0, () -> {
+         int near = net.minecraft.client.renderer.WorldRenderer.getLightColor(mc.level, this.other.blockPosition()) & 65535;
+         check(near > 60, "the other player's lamp should light up the place, not " + near);
+         GunToggles.onRemote(this.other.getUUID(), LAMP, 0);
+         mc.player.chat("/time set noon");
+         mc.player.xRot = 5.0F;
+      });
+      this.step(900, () -> GunStateTracker.onLocalAction(GunAction.INSPECT, null));
+      this.shot(430, "hand_inspect");
+      this.shot(1400, "inspect_open");
+      this.shot(1450, "hand_closes_panel");
+
       // The refresh button. One upload is made to look outdated, so that there is something to download from the site.
       this.step(0, () -> {
          File list = new File(mc.gameDirectory, "portalmod_skin_override/site_sync.json");
@@ -324,6 +373,16 @@ public class LaunchTest {
 
    private void step(int delay, Runnable action) {
       this.steps.add(new Step(delay, action));
+   }
+
+   private static GunToggle lamp() {
+      return CustomModelManager.getToggles(LAMP).stream().filter(toggle -> toggle.id.contains("work_light")).findFirst().get();
+   }
+
+   /** How bright lamps make the block the player looks at, up to 240. */
+   private static int lightAhead() {
+      BlockRayTraceResult hit = aim();
+      return net.minecraft.client.renderer.WorldRenderer.getLightColor(Minecraft.getInstance().level, hit.getBlockPos().relative(hit.getDirection())) & 65535;
    }
 
    private static GunState own() {

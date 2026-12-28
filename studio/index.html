@@ -61,6 +61,7 @@ aside{background:var(--side);overflow:auto;padding:12px;display:grid;gap:12px;al
   <div id="partsBox" hidden>
     <div id="parts" class="list"></div>
     <div style="display:grid;gap:6px;margin-top:12px"><button id="pick" aria-pressed="false">Make a part from cubes</button><small id="pickHint">For models where something that should move has no group of its own yet.</small><button id="makePart" class="main" hidden>Use the picked cubes</button></div>
+    <div style="display:grid;gap:6px;margin-top:14px"><label>Add light or hands<select id="addKind"></select></label><button id="addSpecial">Add it</button><small id="kindHint"></small></div>
   </div>
 </aside>
 
@@ -303,7 +304,7 @@ const gizmo = new TransformControls(camera, renderer.domElement); gizmo.setSpace
 const outline = new THREE.Box3Helper(new THREE.Box3(), 0xff9a3d); helpers.add(outline);
 let root = new THREE.Group(), texture = null, N = new Map(), order = [], bounds = new THREE.Box3(), cubes = [];
 scene.add(root);
-const material = new THREE.MeshLambertMaterial({alphaTest: .1, side: THREE.DoubleSide, transparent: false});
+const material = new THREE.MeshLambertMaterial({alphaTest: .1, side: THREE.DoubleSide, transparent: false}), glassMaterial = new THREE.MeshLambertMaterial({alphaTest: .05, side: THREE.DoubleSide, transparent: true, depthWrite: false});
 const lightMaterial = new THREE.MeshLambertMaterial({alphaTest: .1, side: THREE.DoubleSide});
 // Glowing textures: Blockbench calls them "emissive". The first is the main texture on parts marked as glowing.
 const glowMaterial = new THREE.MeshBasicMaterial({alphaTest: .1, side: THREE.DoubleSide}), glowLight = new THREE.MeshBasicMaterial({alphaTest: .1, side: THREE.DoubleSide});
@@ -331,7 +332,7 @@ const NORMAL = {down: [0, -1, 0], up: [0, 1, 0], north: [0, 0, -1], south: [0, 0
 const vec = (v, d = 0) => Array.isArray(v) && v.length > 2 ? v.slice(0, 3).map(Number) : [d, d, d];
 
 function cubeMesh(el, origin, part) {
-  const res = P.model.resolution ?? {width: 16, height: 16}, isLight = el.name === 'color', mats = [isLight ? lightMaterial : material], groups = [], covers = [...glows.values()].filter(g => g.cover);
+  const res = P.model.resolution ?? {width: 16, height: 16}, isLight = el.name === 'color', mats = [isLight ? lightMaterial : el.name?.trim().toLowerCase() === 'glass' ? glassMaterial : material], groups = [], covers = [...glows.values()].filter(g => g.cover);
   const use = m => { let i = mats.indexOf(m); if (i < 0) i = mats.push(m) - 1; return i; };
   const pivot = vec(el.origin), grow = +el.inflate || 0, lo = vec(el.from).map((v, i) => v - grow - pivot[i]), hi = vec(el.to).map((v, i) => v + grow - pivot[i]);
   const pos = [], uv = [], nor = [], idx = [];
@@ -352,6 +353,47 @@ function cubeMesh(el, origin, part) {
   mesh.position.set(...pivot.map((v, i) => v - origin[i])); mesh.rotation.set(rot[0] * RAD, rot[1] * RAD, rot[2] * RAD, 'ZYX'); mesh.userData.el = el; mesh.userData.mats = mats;
   return mesh;
 }
+// ------------------------------------------------------------------ groups that do something because of their name
+
+/** The mod knows the same names, see SpecialPart.java. */
+const SPECIAL = {
+  light: ['Light', 'Lights up the world around it, up to 15. Everyone with the mod sees it.', 12, 15, 'How bright'],
+  spotlight: ['Spotlight', 'Lights up the spot the player looks at. For torches and lasers.', 14, 15, 'How bright'],
+  halo: ['Glow', 'A soft shine around a lamp. It has the color of the portal, or its own.', 10, 40, 'Size in pixels'],
+  beam: ['Light beam', 'A beam you can see, going forward from its pivot. Turn it by hand to point it elsewhere.', 40, 120, 'Length in pixels'],
+  hand_right: ['Right hand', 'The player’s own right arm, with their skin. It only shows in first person and only in animations that move it, so start and end each one with the hand out of view.'],
+  hand_left: ['Left hand', 'The player’s own left arm, with their skin. It only shows in first person and only in animations that move it, so start and end each one with the hand out of view.'],
+  camera: ['Camera', 'Turning it tilts the view of the player who holds the gun. For recoil, heavy steps and explosions. It does not change where they aim.'],
+};
+function specialOf(name) {
+  const s = String(name).trim().toLowerCase(), plain = /^(hand_right|hand_left|camera)\d*$/.exec(s); if (plain) return {kind: plain[1]};
+  const m = /^(light|spotlight|halo|beam)\.(\d{1,3})(?:\.([0-9a-f]{6}))?(?:\..*)?$/.exec(s); return m ? {kind: m[1], amount: +m[2], color: m[3] ?? ''} : null;
+}
+const shineTexture = shape => { const c = document.createElement('canvas'), x = c.getContext('2d'), d = x.createImageData(c.width = 64, c.height = 64); for (let i = 0; i < 4096; i++) { d.data.set([255, 255, 255, 255 * clamp(shape((i % 64 + .5) / 32 - 1, ((i / 64 | 0) + .5) / 32 - 1), 0, 1)], i * 4); } x.putImageData(d, 0, 0); return new THREE.CanvasTexture(c); };
+const haloTexture = shineTexture((x, y) => { const l = Math.max(0, 1 - Math.hypot(x, y)); return l * l * .65 + l ** 6 * .35; }), beamTexture = shineTexture((x, y) => Math.max(0, 1 - Math.abs(x)) ** 1.6 * ((1 - y) / 2) ** 1.4);
+const skin = new THREE.MeshLambertMaterial({color: 0xc98f6b}), shirt = new THREE.MeshLambertMaterial({color: 0x2f8f8a});
+/** What a special group looks like here. The game does the real thing. */
+function preview(n) {
+  const {kind, amount, color} = n.special, own = color ? new THREE.Color('#' + color) : null, shine = (map, opacity) => ({map, opacity, transparent: true, blending: THREE.AdditiveBlending, depthWrite: false, color: own ?? lightMaterial.color});
+  if (kind === 'light' || kind === 'spotlight') { const l = new THREE.PointLight(0xffe9c8, 1, 90, 1); l.userData.full = amount * 6; return l; }
+  if (kind === 'halo') { const o = new THREE.Sprite(new THREE.SpriteMaterial(shine(haloTexture, .8))); o.scale.setScalar(amount || 1e-3); return o; }
+  if (kind === 'beam') {
+    const pos = [], uv = [], idx = [], near = amount * .03, far = amount * .23;
+    for (let k = 0; k < 3; k++) for (let i = 0; i <= 8; i++) { const a = i / 8, w = near + (far - near) * a, c = Math.cos(k * Math.PI / 3) * w, d = Math.sin(k * Math.PI / 3) * w, at = pos.length / 3; pos.push(-c, -d, -amount * a, c, d, -amount * a); uv.push(0, 1 - a, 1, 1 - a); if (i < 8) idx.push(at, at + 1, at + 3, at, at + 3, at + 2); }
+    const g = new THREE.BufferGeometry(); g.setAttribute('position', new THREE.Float32BufferAttribute(pos, 3)); g.setAttribute('uv', new THREE.Float32BufferAttribute(uv, 2)); g.setIndex(idx); return new THREE.Mesh(g, new THREE.MeshBasicMaterial({...shine(beamTexture, .28), side: THREE.DoubleSide}));
+  }
+  if (kind === 'camera') return null;
+  const hand = new THREE.Group(), fist = new THREE.Mesh(new THREE.BoxGeometry(5, 5, 6), skin), arm = new THREE.Mesh(new THREE.BoxGeometry(5.02, 5.02, 9), shirt); fist.position.z = .5; arm.position.z = 8; hand.add(fist, arm); return hand;
+}
+/** Lamps follow the size of their group, hands are only there while something moves them. */
+function showSpecials(layers) {
+  for (const n of order) if (n.special && n.show) {
+    if (n.show.isPointLight) { const v = n.obj.getWorldScale(new THREE.Vector3()); n.show.intensity = n.show.userData.full * clamp((v.x + v.y + v.z) / 3, 0, 1); }
+    else if (n.special.kind.startsWith('hand')) n.show.visible = layers.some(([tracks, , off]) => tracks[n.uuid] && !off) || (n.uuid === sel && !busy);
+    else if (!n.special.color) n.show.material.color.copy(lightMaterial.color);
+  }
+}
+
 const groupData = node => P.model.groups?.find?.(g => g.uuid === node.uuid) ?? node;
 
 /** Builds the 3D parts from the Blockbench project. */
@@ -375,7 +417,9 @@ function build() {
   resetPose(); root.updateMatrixWorld(true);
   bounds = new THREE.Box3().setFromObject(root); if (bounds.isEmpty()) bounds.set(new THREE.Vector3(-8, 0, -8), new THREE.Vector3(8, 16, 8));
   floor.position.set((bounds.min.x + bounds.max.x) / 2, bounds.min.y - 1, (bounds.min.z + bounds.max.z) / 2);
-  measure(); attach();
+  measure();
+  for (const n of order) if (n.special = specialOf(n.name)) { n.show = preview(n); if (n.show) n.obj.add(n.show); }
+  attach();
 }
 /** Where the free end of each part is at rest. That is what swings, and what tells a claw which way is open. */
 function measure() {
@@ -410,6 +454,7 @@ function pose(layers) {
     }
     poseNode(n, r, p, s);
   }
+  showSpecials(layers);
 }
 
 // ------------------------------------------------------------------ behaviours, baked into keyframes
@@ -591,7 +636,7 @@ function guessJobs() {
   const holds = n => n.own.length > 0, kids = n => order.filter(o => o.parent === n);
   for (const n of order) {
     const s = n.name.toLowerCase(), set = (job, extra) => P.parts[n.uuid] = {...P.parts[n.uuid], job, ...extra};
-    if (P.parts[n.uuid]?.job) continue;
+    if (P.parts[n.uuid]?.job || specialOf(n.name)) continue;
     if (!n.parent && order.filter(o => !o.parent).length === 1) set('body');
     else if (/claw|prong|finger|pincer/.test(s) && holds(n) && !kids(n).some(k => /claw|prong/.test(k.name.toLowerCase()))) set('claw');
     else if (/gear|cog|fan|rotor/.test(s)) set('gear');
@@ -607,8 +652,10 @@ function guessJobs() {
 
 // ------------------------------------------------------------------ playing and drawing
 
+/** The game always shows the first frame of a toggle that is off, and the last one while its loop plays. */
+function switchedOff(name) { return toggleIds().map(id => 'toggle.' + id).filter(n => n !== name && P.anims[n]).map(n => [baked(n), name === n + '.on' ? P.anims[n].length : 0, true]); }
 function layers(name = cur, t = time, mix = mixing) {
-  const list = P.anims[name] ? [[dragging ? raw(name) : baked(name), t]] : [];
+  const list = [...switchedOff(name), ...(P.anims[name] ? [[dragging ? raw(name) : baked(name), t]] : [])];
   if (mix) for (const extra of ['idle', 'overlay']) if (extra !== name && P.anims[extra]) list.push([baked(extra), performance.now() / 1000 % P.anims[extra].length]);
   return list;
 }
@@ -713,7 +760,7 @@ function drawAnims() {
 }
 function drawParts() {
   $('parts').replaceChildren(...order.map(n => {
-    const p = P.parts[n.uuid], b = make('button', {onclick: () => select(n.uuid)}, make('span', {textContent: n.name}), make('em', {textContent: [p?.job && JOBS[p.job][0], p?.move?.type && MOVES[p.move.type][0].toLowerCase()].filter(Boolean).join(', ')}));
+    const p = P.parts[n.uuid], b = make('button', {onclick: () => select(n.uuid)}, make('span', {textContent: n.name}), make('em', {textContent: [n.special && SPECIAL[n.special.kind][0], p?.job && JOBS[p.job][0], p?.move?.type && MOVES[p.move.type][0].toLowerCase()].filter(Boolean).join(', ')}));
     b.style.paddingLeft = 8 + n.depth * 13 + 'px'; b.setAttribute('aria-current', n.uuid === sel); return b;
   }));
 }
@@ -727,6 +774,13 @@ function drawRight() {
   const setP = o => { Object.assign(p, o); commit(); }, setM = o => { p.move = {...m, ...o}; commit(); };
   const others = {'': 'choose…', ...Object.fromEntries(order.filter(o => o !== n).map(o => [o.uuid, o.name]))}, out = [];
   out.push(make('h2', {textContent: n.name}));
+  if (n.special) {
+    const {kind, amount, color} = n.special, [label, text, , most, what] = SPECIAL[kind], label2 = n.name.split('.').slice(color ? 3 : 2).join('.') || 'lamp';
+    const rename = (a, c) => { groupData(findNode(n.uuid)).name = [kind, a, ...(c ? [c] : []), label2].join('.'); commit(true); };
+    out.push(make('strong', {textContent: label}), make('small', {textContent: text + (most ? ' Animate its size: 0 is off, 1 is on.' : '')}));
+    if (most) { const i = make('input', {id: 'spAmount', type: 'number', min: 1, max: most, value: amount, onchange: () => rename(clamp(Math.round(+i.value) || 1, 1, most), color)}); out.push(make('label', {textContent: what}, i)); }
+    if (kind === 'halo' || kind === 'beam') { const c = make('input', {id: 'spColor', type: 'color', value: '#' + (color || 'ffe0a0'), onchange: () => rename(amount, c.value.slice(1))}), own = make('input', {id: 'spOwn', type: 'checkbox', checked: !!color, onchange: () => rename(amount, own.checked ? c.value.slice(1) : '')}); out.push(make('label', {className: 'check'}, own, 'Own color instead of the portal’s'), ...(color ? [make('label', {textContent: 'Color'}, c)] : [])); }
+  }
   out.push(pickList('job', 'Job', JOBS, p.job ?? '', v => { setP({job: v, axis: '', flip: false}); if (v === 'loose' && !p.move?.type) setM({type: 'spring', stiff: .5, wobble: .5, amount: 1}); note(v && v !== 'loose' ? 'Press “Animate for me” to use the new job.' : 'Job changed.'); }), make('small', {textContent: JOBS[p.job ?? ''][1]}));
   if (['claw', 'spinner', 'gear', 'front', 'reach', 'trigger'].includes(p.job)) out.push(pickList('jobAxis', 'Direction', AX, p.axis ?? '', v => setP({axis: v})), make('label', {className: 'check'}, make('input', {id: 'flip', type: 'checkbox', checked: !!p.flip, onchange: e => setP({flip: e.target.checked})}), 'Other way round'));
   if (p.job && p.job !== 'loose' && !isToggle(cur)) out.push(slider('power', 'Strength', p.power ?? 1, .1, 2.5, .1, v => p.power = v), make('button', {id: 'again', textContent: `Animate “${cur}” again`, onclick: () => { animate([cur], +$('autoPower').value); commit(); time = 0; playing = false; play(); }}));
@@ -881,6 +935,18 @@ function addGroup(name, origin, children) {
   if (Array.isArray(P.model.groups) && parseFloat(P.model.meta?.format_version) >= 5) { P.model.groups.push({...data, children: []}); return {uuid, isOpen: true, children}; }
   return {...data, children};
 }
+$('addKind').append(...Object.entries(SPECIAL).map(([k, [label]]) => make('option', {value: k, textContent: label})));
+$('addKind').onchange = () => $('kindHint').textContent = SPECIAL[$('addKind').value][1]; $('addKind').onchange();
+$('addSpecial').onclick = () => {
+  const kind = $('addKind').value, [label, , amount] = SPECIAL[kind], only = !amount; if (!P.model) return;
+  const there = order.find(n => only && n.special?.kind === kind); if (there) { select(there.uuid); return note('This gun already has one. It is selected now.'); }
+  const host = N.get(sel) && !N.get(sel).special ? N.get(sel) : order[0]; let i = 1; const name = () => only ? kind : `${kind}.${amount}.${label.split(' ').at(-1).toLowerCase()}_${i}`; while (order.some(n => n.name === name())) i++;
+  resetPose(); root.updateMatrixWorld(true);
+  const box = host && new THREE.Box3().setFromObject(host.obj), c = box && !box.isEmpty() ? host.obj.worldToLocal(box.getCenter(new THREE.Vector3())) : new THREE.Vector3(), origin = [c.x, c.y, c.z].map((v, j) => round(v + (host?.origin[j] ?? 0), 2));
+  if (kind.startsWith('hand')) { origin[0] += kind === 'hand_right' ? 8 : -8; origin[1] -= 2; }
+  const node = addGroup(name(), origin, []), uuid = node.uuid; if (host) (findNode(host.uuid).children ??= []).push(node); else P.model.outliner.push(node);
+  sel = uuid; mode = kind.startsWith('hand') ? 'move' : mode; commit(true); note(only ? `Now animate it in “${cur}”.` : 'Put it in the right place with its pivot, on the right.');
+};
 $('makePart').onclick = () => {
   const chosen = cubes.filter(m => picked.has(m.userData.el.uuid)), first = N.get(chosen[0].userData.part), b = new THREE.Box3(); resetPose(); root.updateMatrixWorld(true);
   const space = first?.obj ?? root; for (const m of chosen) b.expandByObject(m);
@@ -929,7 +995,7 @@ async function setTexture(url) {
   if (P.texture) { img = new Image(); img.src = P.texture; try { await img.decode(); } catch { img = null; P.texture = ''; } }
   if (!img) { img = document.createElement('canvas'); img.width = img.height = 2; const c = img.getContext('2d'); c.fillStyle = '#c9c9c4'; c.fillRect(0, 0, 2, 2); }
   texture?.dispose(); texture = new THREE.Texture(img); texture.magFilter = texture.minFilter = THREE.NearestFilter; texture.generateMipmaps = false; texture.colorSpace = THREE.SRGBColorSpace; texture.needsUpdate = true;
-  material.map = lightMaterial.map = glowMaterial.map = glowLight.map = texture; for (const m of [material, lightMaterial, glowMaterial, glowLight]) m.needsUpdate = true; for (const g of glows.values()) if (!g.map) { g.plain.map = g.light.map = texture; } needs = true;
+  material.map = glassMaterial.map = lightMaterial.map = glowMaterial.map = glowLight.map = texture; for (const m of [material, glassMaterial, lightMaterial, glowMaterial, glowLight]) m.needsUpdate = true; for (const g of glows.values()) if (!g.map) { g.plain.map = g.light.map = texture; } needs = true;
 }
 /** Starts a project from a Blockbench file. */
 async function load(model, png, info = {}) {
@@ -1026,7 +1092,7 @@ let shooter, busy = false;
 function camAt(yaw, pitch, dist, c) { return new THREE.Vector3(Math.sin(yaw) * Math.cos(pitch), Math.sin(pitch), Math.cos(yaw) * Math.cos(pitch)).multiplyScalar(dist).add(c); }
 /** Pictures from every side, on a transparent background. Left and right as seen by the player holding the gun. */
 async function pictures(size = 1024) {
-  shooter.setSize(size, size, false); pose([]); root.updateMatrixWorld(true);
+  shooter.setSize(size, size, false); pose(switchedOff()); root.updateMatrixWorld(true);
   const c = bounds.getCenter(new THREE.Vector3()), s = bounds.getSize(new THREE.Vector3()), r = s.length(), out = {};
   const views = {front: [[0, 0, -1], s.x, s.y], back: [[0, 0, 1], s.x, s.y], left: [[-1, 0, 0], s.z, s.y], right: [[1, 0, 0], s.z, s.y], top: [[0, 1, 0], s.x, s.z], bottom: [[0, -1, 0], s.x, s.z], corner: [[-.75, .45, -.9], r * .78, r * .78], corner_back: [[.75, .45, .9], r * .78, r * .78]};
   for (const [name, [d, w, h]] of Object.entries(views)) {
@@ -1055,7 +1121,7 @@ async function video(progress) {
     const a = P.anims[part[0]], local = t - start, L = [];
     if (a) { const time = a.loop === 'loop' ? local % a.length : Math.min(local, a.length); L.push([baked(part[0]), time]); } if (over && part[0] !== 'overlay') L.push([over, t % P.anims.overlay.length]);
     const q = i / frames, dark = glowing ? clamp((q - .42) / .05, 0, 1) - clamp((q - .8) / .05, 0, 1) : 0; setNight(dark * .92);
-    pose(L); cam.position.copy(camAt(Math.PI * .82 + 2 * Math.PI * turns * i / frames, .3 + .12 * Math.sin(2 * Math.PI * i / frames), dist, c)); cam.lookAt(c); shooter.render(scene, cam);
+    pose([...switchedOff(part[0]), ...L]); cam.position.copy(camAt(Math.PI * .82 + 2 * Math.PI * turns * i / frames, .3 + .12 * Math.sin(2 * Math.PI * i / frames), dist, c)); cam.lookAt(c); shooter.render(scene, cam);
     g.fillStyle = wall; g.fillRect(0, 0, W, H); if (dark) { g.fillStyle = `rgba(9,11,20,${dark * .93})`; g.fillRect(0, 0, W, H); } g.fillStyle = '#0a6fc2'; g.fillRect(0, H - 14, W / 2, 14); g.fillStyle = '#e8720c'; g.fillRect(W / 2, H - 14, W / 2, 14);
     g.drawImage(shooter.domElement, 0, 0); g.fillStyle = dark > .5 ? '#f4f4f0' : '#17191b'; g.textBaseline = 'alphabetic'; g.textAlign = 'left'; g.font = '700 38px Barlow,sans-serif'; g.fillText(P.name, 40, H - 48, W * .6); if (P.artist) { g.font = '500 24px Barlow,sans-serif'; g.fillText('by ' + P.artist, 40, H - 96, W * .5); }
     g.textAlign = 'right'; g.font = '500 28px Barlow,sans-serif'; g.fillText(part[0].replace(/_/g, ' '), W - 40, H - 48);
@@ -1114,7 +1180,7 @@ async function build_zip(step) {
   step('Packing…', .95); await new Promise(r => setTimeout(r, 30)); const id = P.id, img = new Image(); img.src = P.texture; await img.decode();
   const png = document.createElement('canvas'); png.width = img.naturalWidth; png.height = img.naturalHeight; let bytes; if (P.texture.startsWith('data:image/png;base64,')) bytes = Uint8Array.from(atob(P.texture.split(',')[1]), c => c.charCodeAt(0)); else { png.getContext('2d').drawImage(img, 0, 0); bytes = new Uint8Array(await (await new Promise(r => png.toBlob(r, 'image/png'))).arrayBuffer()); }
   const paths = {model: `models/${id}.bbmodel`, animations: `models/${id}_animations.json`, texture: `textures/${id}.png`, video: film ? `preview/video.${film.ext}` : null, screenshots: Object.fromEntries(Object.keys(shots).map(n => [n, `preview/${n}.png`]))};
-  const info = {format: 'portal-gun', format_version: 1, id, name: P.name, description: P.description, artist: P.artist || null, glows: hasGlow(), sounds: Object.keys(sounds), particles: Object.values(P.anims).some(a => a.effects?.some(k => k.kind === 'particle')), created: new Date().toISOString(), animations: animations.map(a => ({name: a.name, length: a.length, loop: a.loop})), toggles: toggleIds().filter(id => animations.some(a => a.name.split('.')[1] === id && isToggle(a.name))), files: {...paths, thumbnail: 'preview/corner.png'}};
+  const info = {format: 'portal-gun', format_version: 1, id, name: P.name, description: P.description, artist: P.artist || null, glows: hasGlow(), sounds: Object.keys(sounds), particles: Object.values(P.anims).some(a => a.effects?.some(k => k.kind === 'particle')), created: new Date().toISOString(), animations: animations.map(a => ({name: a.name, length: a.length, loop: a.loop})), lights: order.some(n => ['light', 'spotlight'].includes(n.special?.kind)), hands: order.some(n => n.special?.kind.startsWith('hand')), toggles: toggleIds().filter(id => animations.some(a => a.name.split('.')[1] === id && isToggle(a.name))), files: {...paths, thumbnail: 'preview/corner.png'}};
   const catalog = [{skin_id: id, name: P.name, description: P.description, framerate: 0, tintable: false, texture: paths.texture, model: paths.model, animations: paths.animations}];
   const files = {'gun.json': strToU8(JSON.stringify(info, null, 2)), 'skin_catalog.json': strToU8(JSON.stringify(catalog, null, 2)), [paths.model]: compact(model), [paths.animations]: compact(animations), [paths.texture]: [bytes, {level: 0}], 'studio.json': compact({project: {id, name: P.name, description: P.description, artist: P.artist, parts: P.parts, anims: P.anims, sounds: P.sounds}, model: P.model})};
   for (const [n, url] of Object.entries(sounds)) files[`sounds/${n}.ogg`] = [Uint8Array.from(atob(url.split(',')[1]), c => c.charCodeAt(0)), {level: 0}];

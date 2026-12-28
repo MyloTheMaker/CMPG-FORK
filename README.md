@@ -5,6 +5,7 @@ It adds animated custom portal guns and loads everything from this repository.
 
 - **[Vanilla gun template](https://raw.githubusercontent.com/MyloTheMaker/CMPG-FORK/main/skins/animated_gun_template.zip)**: a copy of PortalMod's gun with every animation, to build your own from
 - **[Portal Innovations gun](https://raw.githubusercontent.com/MyloTheMaker/CMPG-FORK/main/skins/innovations_animated.zip)**: a more mechanical example. Its animations are built into the mod
+- **[Unit 05](https://raw.githubusercontent.com/MyloTheMaker/CMPG-FORK/main/skins/unit_05.zip)**: an example with lamps, hands and a machine inside that really works.
 - **[Flipside](https://raw.githubusercontent.com/MyloTheMaker/CMPG-FORK/main/skins/flipside_toggles.zip)**: an example with toggles. Its white panels flip over to black.
 
 Use the fork instead of the original mod, not next to it.
@@ -63,6 +64,28 @@ Anything on a gun can be made switchable: panels that flip to another colour, a 
 - A gun can have 32 toggles. Several can be on at once, and they add up with all other animations.
 - They are remembered for every gun, also after a restart, in `portalmod/gun_toggles.properties`. Other players with this mod see them too.
 - Guns without toggles need no changes. Version 1.9.1 and older ignore toggles and show the gun switched off.
+
+### Light, hands and camera
+
+Some groups do something because of their name. They need no cubes, the pivot is where they are, and they are animated
+like every other group. The animator adds them with "Add light or hands".
+
+| Group | What it does |
+| --- | --- |
+| `light.12.lamp` | lights up the world around it. 12 is how bright, up to 15 |
+| `spotlight.14.torch` | lights up the spot the player looks at |
+| `halo.10.core` | a soft shine, 10 pixels wide |
+| `beam.40.torch` | a beam you can see, 40 pixels long, towards the front of the gun |
+| `halo.10.ffcc88.core` | the same in your own color. Without one, halos and beams have the color of the portal |
+| `hand_right`, `hand_left` | the player's own arm with their skin, in first person. The pivot is the middle of the fist and the arm points to the front |
+| `camera` | its rotation tilts the view of the player holding the gun, up to 20 degrees. Aiming stays the same |
+
+- Lights, halos and beams follow their scale: 0 is off, 1 is on. To put a lamp on the toggle wheel, scale it from 0 to 1 in its toggle.
+- A hand only shows while an animation that moves it is playing. Start and end that animation with the hand out of view.
+- End the name with a word of your own, as above. Blockbench changes numbers at the end of a name when there are two of the same.
+- Cubes named `glass` can have half see-through pixels.
+- The light is worked out on every player's own computer, so everyone with this mod sees it, on any server. It does not stop at walls, keeps no monsters away and melts no ice.
+- `/gunlights off` turns the lights off for yourself, `/gunlights fast` updates them less often on slow computers, `/gunlights on` is normal.
 
 ### Glow, sounds and particles
 

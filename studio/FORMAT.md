@@ -28,6 +28,8 @@ The animator (`index.html`) saves one zip per gun, named `<name>-<id>.zip`.
   "particles": true,
   "animations": [{"name": "shoot", "length": 0.7, "loop": "once"}],
   "toggles": ["flip_panels"],
+  "lights": true,
+  "hands": true,
   "files": {
     "model": "models/k3v9x0q7ab.bbmodel",
     "animations": "models/k3v9x0q7ab_animations.json",
@@ -41,7 +43,7 @@ The animator (`index.html`) saves one zip per gun, named `<name>-<id>.zip`.
 
 - The ID is 10 random characters from `0-9a-z`. It stays the same when the same gun is exported again. The site has the last word: refuse an ID that belongs to someone else's gun.
 - `video` is `null` when the browser could not record one.
-- Glowing textures, sounds and particles are all inside the `.bbmodel`, so a site only has to store that one file. `glows`, `sounds` and `particles` are there to show badges.
+- Glowing textures, sounds and particles are all inside the `.bbmodel`, so a site only has to store that one file. `glows`, `sounds`, `particles`, `lights` and `hands` are there to show badges.
   - Glow: a second texture with Blockbench's render mode "Emissive". It lights up the faces that use it, or the whole gun as a glow map if no face does.
   - Sounds and particles: keyframes in the "Effects" row of an animation. The sound files are in `gun_sounds`, which Blockbench drops when it saves the project, so make changes in the animator.
 - Springy, dangling and other behaviours are already baked into normal keyframes.
