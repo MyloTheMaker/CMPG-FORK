@@ -457,13 +457,24 @@ const SPECIAL = {
   color: ['Color changer', 'Changes the color of lights, glows and beams with the same last name, and of every cube inside it, while an animation plays.'],
   hand_right: ['Right hand', 'The player’s own right arm, with their skin. It only shows in first person and only in animations that move it, so start and end each one with the hand out of view.'],
   hand_left: ['Left hand', 'The player’s own left arm, with their skin. It only shows in first person and only in animations that move it, so start and end each one with the hand out of view.'],
-  dangle: ['Physics: dangles', 'Put around the selected part. In the game it hangs down from its pivot and swings when the player moves, turns or shoots. A number limits it: dangle.40.charm swings up to 40 degrees. Put one inside another for a chain.'],
-  spring: ['Physics: springy', 'Put around the selected part. In the game it bends and springs back when the player moves, turns or shoots. spring.1.name is very soft, spring.10.name is very stiff.'],
-  level: ['Physics: stays level', 'Put around the selected part. In the game it stays upright however the gun is held, and sloshes a bit. For liquids, compasses and gyros. level.30.name tilts up to 30 degrees.'],
+  dangle: ['Physics: dangles', 'Put around the selected part, it moves in the game. It hangs down from its pivot and swings, like a chain. Put one inside another for a longer chain. The number is how many degrees it may swing.'],
+  balloon: ['Physics: floats up', 'Put around the selected part, it moves in the game. It pulls upwards, like a balloon on a string. The number is how many degrees it may swing.'],
+  ribbon: ['Physics: ribbon', 'Put around the selected part, it moves in the game. It is light, trails behind and flutters, like a flag or a scarf. Put one inside another for a longer ribbon. The number is how many degrees it may swing.'],
+  spring: ['Physics: springy', 'Put around the selected part, it moves in the game. It bends and springs back, like an antenna. The number is how stiff it is: 1 is very soft, 10 is very stiff.'],
+  level: ['Physics: stays level', 'Put around the selected part, it moves in the game. It stays upright however the gun is held, and sloshes a bit. For liquids. The number is how many degrees it may tilt.'],
+  hinge: ['Physics: hinge', 'Put around the selected part, it moves in the game. It swings both ways around one axis, like a sign or a gate. A letter picks the axis: hinge.z.40.name. The number is how many degrees it may swing.'],
+  flap: ['Physics: flap', 'Put around the selected part, it moves in the game. A lid that only opens upwards and falls shut, when you land or tip the gun over. A letter picks the axis: flap.x.60.name. The number is how many degrees it opens.'],
+  compass: ['Physics: compass', 'Put around the selected part, it moves in the game. Its front turns north and wobbles, like a needle. The number is how strong the magnet is, from 1 to 10.'],
+  wheel: ['Physics: wheel', 'Put around the selected part, it moves in the game. It spins up when the gun is shaken or shoots, and runs on. A letter picks the axis: wheel.x.6.name. The number is for how many seconds.'],
+  gyro: ['Physics: gyro', 'Put around the selected part, it moves in the game. It keeps its direction when the gun turns, and follows slowly. The number is how many seconds that takes.'],
+  slide: ['Physics: slides', 'Put around the selected part, it moves in the game. It slides back and forth when the gun moves or shoots, like a bolt. A letter picks the direction: slide.z.3.name. The number is how many pixels it can go.'],
+  loose: ['Physics: loose', 'Put around the selected part, it moves in the game. It falls and bounces around in a small space, like a screw in a jar. The number is how many pixels it can go.'],
+  float: ['Physics: hovers', 'Put around the selected part, it moves in the game. It hovers and follows a little late, like an orb. The number is how many pixels it can go.'],
+  jelly: ['Physics: jelly', 'Put around the selected part, it moves in the game. It is squashed and stretched, like slime. The number is how much, in percent.'],
   camera: ['Camera', 'Turning it tilts the view of the player who holds the gun. For recoil, heavy steps and explosions. It does not change where they aim.'],
 };
 /** Groups that swing in the game, see PartPhysics.java. */
-const physicsOf = name => /^(dangle|spring|level)(?:\.\d{1,3})?\..*[^\d.].*$/.exec(String(name).trim().toLowerCase())?.[1] ?? null;
+const PHYSICS = ['dangle', 'balloon', 'ribbon', 'spring', 'level', 'hinge', 'flap', 'compass', 'wheel', 'gyro', 'slide', 'loose', 'float', 'jelly'], physicsOf = name => new RegExp(`^(${PHYSICS.join('|')})(?:\\.[xyz])?(?:\\.\\d{1,3})?\\..*[^\\d.].*$`).exec(String(name).trim().toLowerCase())?.[1] ?? null;
 function specialOf(name) {
   const s = String(name).trim().toLowerCase(), plain = /^(hand_right|hand_left|camera)\d*$/.exec(s); if (plain) return {kind: plain[1]};
   const paints = /^colou?r\.(.*[^\d.].*)$/.exec(s); if (paints) return {kind: 'color', word: paints[1]};
@@ -1096,7 +1107,7 @@ $('addKind').append(...Object.entries(SPECIAL).map(([k, [label]]) => make('optio
 $('addKind').onchange = () => $('kindHint').textContent = SPECIAL[$('addKind').value][1]; $('addKind').onchange();
 $('addSpecial').onclick = () => {
   const kind = $('addKind').value, [label, , amount] = SPECIAL[kind], only = !amount; if (!P.model) return;
-  if (kind === 'dangle' || kind === 'spring' || kind === 'level') {
+  if (PHYSICS.includes(kind)) {
     const n = N.get(sel); if (!n || n.special || !n.parent || !n.obj.getObjectByProperty('isMesh', true)) return note('Select the part that should move first. It needs cubes, and can not be the whole gun.');
     if (physicsOf(n.name) || physicsOf(n.parent.name)) return note('This part already has physics.');
     let word = n.name.toLowerCase().replace(/[^\p{L}\p{N}_]+/gu, '_').replace(/^[\d_]*$/, 'part'), i = 2; const start = word; while (order.some(o => o.name.trim().toLowerCase() === `${kind}.${word}`)) word = `${start}_${i++}`;

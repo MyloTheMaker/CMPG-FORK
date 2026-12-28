@@ -17,19 +17,30 @@ import net.minecraft.util.math.MathHelper;
 import net.minecraft.util.math.vector.Vector3d;
 
 /**
- * A group that really swings, on top of its animations. Its name says how:
+ * A group that really moves, on top of its animations. Its name says how: "dangle.charm". Most can have an axis of their
+ * own and a number, in this order: "hinge.x.60.lid". What the number means depends on the kind.
  * <pre>
- * dangle.charm        hangs down from its pivot, like a chain or a keyring
- * dangle.40.charm     the same, but at most 40 degrees away from where it is in the model
- * spring.antenna      bends and springs back
- * spring.8.antenna    the same, but stiffer. 1 is very soft, 10 is very stiff
- * level.liquid        stays upright however the gun is held, and sloshes a bit
- * level.30.liquid     the same, up to 30 degrees
+ * dangle   hangs down from its pivot, like a chain         most degrees away from where it is in the model
+ * balloon  the same, but upwards                           most degrees
+ * ribbon   light, trails behind and flutters               most degrees
+ * spring   bends and springs back, like an antenna         1 is very soft, 10 is very stiff
+ * level    stays upright and sloshes, like water           most degrees
+ * hinge    swings around one axis only, both ways          most degrees
+ * flap     a lid: around one axis, and only upwards        most degrees
+ * compass  its front turns north around one axis           how strong the magnet is, 1 to 10
+ * wheel    spins up when the gun is shaken, and runs on    for how long, in seconds
+ * gyro     keeps its direction, and slowly follows         how slowly, in seconds
+ * slide    slides along one axis and springs back          how far, in pixels
+ * loose    falls and bounces around in a small space       how far, in pixels
+ * float    hovers and follows a little late                how far, in pixels
+ * jelly    is squashed and stretched                       how much, in percent
  * </pre>
- * Every group is one weight at the end of a stick. The weight is where the cubes of the group are on average.
+ * Those that swing are one weight at the end of a stick. The weight is where the cubes of the group are on average.
  */
 public final class PartPhysics {
-   private static final Pattern NAME = Pattern.compile("(dangle|spring|level)(?:\\.(\\d{1,3}))?\\.(.*[^\\d.].*)");
+   private static final Pattern NAME = Pattern.compile(
+      "(dangle|balloon|ribbon|spring|level|hinge|flap|compass|wheel|gyro|slide|loose|float|jelly)(?:\\.([xyz]))?(?:\\.(\\d{1,3}))?\\.(.*[^\\d.].*)"
+   );
    static final int MOST = 48;
    private static final double GRAVITY = 9.8;
    /** Walking would throw everything around if it counted in full. */
@@ -37,28 +48,50 @@ public final class PartPhysics {
    /** Blocks per pixel of a gun in the hand. */
    private static final double PIXEL = 1.0 / 24.0;
    private static final double STEP = 1.0 / 120.0;
+   private static final double TURN = Math.PI * 2.0;
+   /** In blocks per second. */
+   private static final double FASTEST = 2.2;
    private static final Map<Object, Scene> SCENES = new HashMap<>();
 
    private enum Kind {
-      DANGLE, SPRING, LEVEL
+      DANGLE(180.0, 'x'), BALLOON(180.0, 'x'), RIBBON(100.0, 'x'), SPRING(5.0, 'x'), LEVEL(180.0, 'x'), HINGE(90.0, 'x'), FLAP(70.0, 'x'), COMPASS(4.0, 'y'),
+      WHEEL(4.0, 'z'), GYRO(2.0, 'x'), SLIDE(2.0, 'z'), LOOSE(1.0, 'x'), FLOAT(3.0, 'x'), JELLY(30.0, 'x');
+
+      final double number;
+      final char axis;
+
+      Kind(double number, char axis) {
+         this.number = number;
+         this.axis = axis;
+      }
+
+      boolean moves() {
+         return this == SLIDE || this == LOOSE || this == FLOAT || this == JELLY;
+      }
+
+      boolean turnsAroundAxis() {
+         return this == HINGE || this == FLAP || this == COMPASS;
+      }
    }
 
    private final Kind kind;
-   /** From the resting place, in radians. */
-   private final double limit;
-   /** Swings per second. */
-   private final double speed;
+   private final double number;
+   /** The axis that things turn around or slide along, before the group itself is turned. */
+   private final double[] axis;
    private final List<CustomPortalGunModel.GroupTransform> chain;
    /** From the pivot to the weight, in pixels. */
-   private double[] stick = new double[]{0.0, -1.0, 0.0};
-   private double length = 2.0;
+   private double[] stick;
+   private double length;
    CustomPortalGunModel model;
 
-   private PartPhysics(Kind kind, double limit, double speed, List<CustomPortalGunModel.GroupTransform> chain) {
+   private PartPhysics(Kind kind, double number, char axis, List<CustomPortalGunModel.GroupTransform> chain) {
       this.kind = kind;
-      this.limit = Math.toRadians(limit);
-      this.speed = speed;
+      this.number = number;
+      this.axis = new double[]{axis == 'x' ? 1.0 : 0.0, axis == 'y' ? 1.0 : 0.0, axis == 'z' ? 1.0 : 0.0};
       this.chain = chain;
+      // The front of a compass is where the gun points.
+      this.stick = kind == Kind.COMPASS ? axis == 'z' ? new double[]{0.0, 1.0, 0.0} : new double[]{0.0, 0.0, -1.0} : new double[]{0.0, -1.0, 0.0};
+      this.length = kind == Kind.COMPASS ? 4.0 : 2.0;
    }
 
    /** Returns null for all normal groups. */
@@ -69,15 +102,8 @@ public final class PartPhysics {
       }
 
       Kind kind = Kind.valueOf(matcher.group(1).toUpperCase(Locale.ROOT));
-      double number = matcher.group(2) == null ? -1.0 : Double.parseDouble(matcher.group(2));
-      switch (kind) {
-         case SPRING:
-            return new PartPhysics(kind, 75.0, 1.0 + 0.5 * MathHelper.clamp(number < 0.0 ? 5.0 : number, 1.0, 10.0), chain);
-         case LEVEL:
-            return new PartPhysics(kind, number <= 0.0 ? 180.0 : Math.min(180.0, number), 1.7, chain);
-         default:
-            return new PartPhysics(kind, number <= 0.0 ? 180.0 : Math.min(180.0, number), 0.0, chain);
-      }
+      double number = matcher.group(3) == null ? 0.0 : Double.parseDouble(matcher.group(3));
+      return new PartPhysics(kind, number <= 0.0 ? kind.number : number, matcher.group(2) == null ? kind.axis : matcher.group(2).charAt(0), chain);
    }
 
    String getUuid() {
@@ -90,9 +116,13 @@ public final class PartPhysics {
 
    /** @param middle where the cubes are on average, or null without any */
    void setWeight(float[] middle) {
-      if (middle != null) {
+      if (middle != null && this.kind != Kind.COMPASS) {
          float[] pivot = this.own().origin;
          double[] way = new double[]{middle[0] - pivot[0], middle[1] - pivot[1], middle[2] - pivot[2]};
+         if (this.kind.turnsAroundAxis()) {
+            way = plus(way, this.axis, -dot(way, this.axis));
+         }
+
          double size = size(way);
          if (size > 0.2) {
             this.stick = scaled(way, 1.0 / size);
@@ -104,7 +134,7 @@ public final class PartPhysics {
    // ------------------------------------------------------------------ whose gun it is
 
    /** Where the pixels of a gun are in the world. The model is built around 8, 8, 8 here. */
-   private interface Place {
+   interface Place {
       Vector3d at(double x, double y, double z);
    }
 
@@ -116,10 +146,18 @@ public final class PartPhysics {
 
    private static final class Body {
       double[] pivot;
+      /** Where the weight is. */
       double[] tip;
       double[] speed = new double[3];
-      /** What the physics added to the rotation of the group. */
-      final float[] added = new float[3];
+      /** How fast the pivot moved. */
+      double[] drift = new double[3];
+      /** Of a wheel, in radians, and how fast it spins in the world. */
+      double angle;
+      double spin;
+      /** How the group was turned in the world. */
+      double[] frame;
+      /** What the physics added to the group: rotation, position and scale. */
+      final float[] added = new float[]{0.0F, 0.0F, 0.0F, 0.0F, 0.0F, 0.0F, 1.0F, 1.0F, 1.0F};
       double[] direction = new double[3];
    }
 
@@ -157,10 +195,12 @@ public final class PartPhysics {
       if (scene != null && scene.bodies.length == parts.size()) {
          for (int i = 0; i < scene.bodies.length; i++) {
             if (scene.bodies[i] != null) {
-               float[] turn = pose.getOrCreate(parts.get(i).getUuid()).rotation;
+               GunPose.Bone bone = pose.getOrCreate(parts.get(i).getUuid());
 
                for (int axis = 0; axis < 3; axis++) {
-                  turn[axis] += scene.bodies[i].added[axis];
+                  bone.rotation[axis] += scene.bodies[i].added[axis];
+                  bone.position[axis] += scene.bodies[i].added[3 + axis];
+                  bone.scale[axis] *= scene.bodies[i].added[6 + axis];
                }
             }
          }
@@ -175,7 +215,7 @@ public final class PartPhysics {
 
    // ------------------------------------------------------------------ swinging
 
-   private static void apply(List<PartPhysics> parts, GunPose pose, Object key, long now, Place place) {
+   static void apply(List<PartPhysics> parts, GunPose pose, Object key, long now, Place place) {
       if (SCENES.size() > 128) {
          SCENES.values().removeIf(scene -> now - scene.time > 10000L);
       }
@@ -226,90 +266,334 @@ public final class PartPhysics {
       pivot = this.model.aroundTheMiddle(CustomPortalGunModel.applyGroupTransforms(pivot, this.chain.subList(0, this.chain.size() - 1), pose));
       double[] ownTurn = turnOf(own.rotation, bone);
       double[] outside = times(world, turn);
-      double[] rest = times(outside, times3(ownTurn, this.stick));
       Vector3d at = place.at((double)pivot[0], (double)pivot[1], (double)pivot[2]);
       double[] now = new double[]{at.x, at.y, at.z};
-      double long_ = this.length * pixel;
-      double[] aim = this.kind == Kind.SPRING ? rest : new double[]{0.0, this.kind == Kind.LEVEL && this.stick[1] >= 0.0 ? 1.0 : -1.0, 0.0};
-      if (body == null || size(plus(now, body.pivot, -1.0)) > 1.0) {
+      boolean fresh = body == null || size(plus(now, body.pivot, -1.0)) > 1.0;
+      if (fresh) {
          body = new Body();
          body.pivot = now;
-         body.tip = plus(now, this.limited(aim, rest), long_);
          passed = 0.0;
       }
 
-      double left = Math.min(passed, 0.1);
-      int steps = (int)Math.ceil(left / STEP);
+      double time = Math.min(passed, 0.1);
+      // A shot kicks the gun back within a blink. What is too fast to follow takes the weight along.
+      double[] jump = plus(now, body.pivot, -1.0);
+      double far = size(jump);
+      if (far > FASTEST * time) {
+         double[] along = scaled(jump, 1.0 - FASTEST * time / far);
+         body.pivot = plus(body.pivot, along, 1.0);
+         if (body.tip != null) {
+            body.tip = plus(body.tip, along, 1.0);
+         }
+      }
+
+      if (this.kind == Kind.WHEEL) {
+         this.spin(body, pose, outside, ownTurn, now, time);
+      } else if (this.kind == Kind.GYRO) {
+         this.keep(body, pose, outside, ownTurn, time);
+      } else if (this.kind.moves()) {
+         this.move(body, pose, outside, ownTurn, now, pixel, time, fresh);
+      } else {
+         this.sway(body, pose, outside, ownTurn, now, pixel, time, fresh);
+      }
+
+      body.pivot = now;
+      return body;
+   }
+
+   /** A weight at the end of a stick. */
+   private void sway(Body body, GunPose pose, double[] outside, double[] ownTurn, double[] now, double pixel, double time, boolean fresh) {
+      double[] stick = times3(ownTurn, this.stick);
+      double[] rest = times3(outside, stick);
+      double[] around = this.kind.turnsAroundAxis() ? times3(times(outside, ownTurn), this.axis) : null;
+      double long_ = this.length * pixel;
+      double[] aim;
+      switch (this.kind) {
+         case SPRING:
+            aim = rest;
+            break;
+         case LEVEL:
+            aim = new double[]{0.0, this.stick[1] >= 0.0 ? 1.0 : -1.0, 0.0};
+            break;
+         case BALLOON:
+            aim = new double[]{0.0, 1.0, 0.0};
+            break;
+         case COMPASS:
+            aim = new double[]{0.0, 0.0, -1.0};
+            break;
+         default:
+            aim = new double[]{0.0, -1.0, 0.0};
+      }
+
+      double up = 1.0;
+      if (this.kind == Kind.FLAP) {
+         // Which way around the axis is upwards on the gun. A lid that hangs straight up or down opens to the front.
+         double[] way = cross(times3(ownTurn, this.axis), stick);
+         up = Math.abs(way[1]) > 0.05 ? Math.signum(way[1]) : way[2] <= 0.0 ? 1.0 : -1.0;
+      }
+
+      if (fresh) {
+         body.tip = plus(now, this.allowed(body, aim, rest, around, up, null), long_);
+      }
+
+      int steps = (int)Math.ceil(time / STEP);
       double[] from = body.pivot;
-      double[] drift = steps == 0 ? new double[3] : scaled(plus(now, from, -1.0), 1.0 / left);
+      double[] drift = steps == 0 ? new double[3] : scaled(plus(now, from, -1.0), 1.0 / time);
 
       for (int i = 1; i <= steps; i++) {
-         double h = left / (double)steps;
+         double h = time / (double)steps;
          double[] here = plus(from, plus(now, from, -1.0), (double)i / (double)steps);
          double[] slip = plus(body.speed, drift, -1.0);
-         if (this.kind == Kind.DANGLE) {
-            body.speed[1] -= GRAVITY * h;
-            body.speed = plus(body.speed, slip, -1.6 * h);
-         } else {
-            double turns = this.speed * Math.PI * 2.0;
-            double[] target = plus(here, aim, long_);
-            body.speed = plus(body.speed, plus(target, body.tip, -1.0), turns * turns * h);
-            body.speed = plus(body.speed, slip, -2.0 * (this.kind == Kind.LEVEL ? 0.22 : 0.13) * turns * h);
+         switch (this.kind) {
+            case DANGLE:
+            case HINGE:
+            case FLAP:
+               // Lids are light, so that a landing opens them.
+               body.speed[1] -= GRAVITY * (this.kind == Kind.FLAP ? 0.35 : 1.0) * h;
+               body.speed = plus(body.speed, slip, -1.6 * h);
+               break;
+            case BALLOON:
+               body.speed[1] += GRAVITY * 0.4 * h;
+               body.speed = plus(body.speed, body.speed, -2.5 * h);
+               break;
+            case RIBBON:
+               // The air stands still, so it trails behind. It is never quite calm.
+               double flutter = (double)(System.currentTimeMillis() % 600000L) / 1000.0 + (double)(this.getUuid().hashCode() & 255);
+               double wind = 0.25 + Math.min(3.0, size(drift));
+               body.speed[1] -= GRAVITY * 0.35 * h;
+               body.speed[0] += Math.sin(flutter * 9.0) * wind * h;
+               body.speed[1] += Math.sin(flutter * 13.0) * wind * 0.5 * h;
+               body.speed[2] += Math.cos(flutter * 7.3) * wind * h;
+               body.speed = plus(body.speed, body.speed, -6.0 * h);
+               break;
+            default:
+               double turns = TURN * (this.kind == Kind.LEVEL ? 1.7 : this.kind == Kind.COMPASS ? 0.35 + 0.15 * Math.min(10.0, this.number) : 1.0 + 0.5 * Math.min(10.0, this.number));
+               double[] target = plus(here, aim, long_);
+               body.speed = plus(body.speed, plus(target, body.tip, -1.0), turns * turns * h);
+               body.speed = plus(body.speed, slip, -2.0 * (this.kind == Kind.LEVEL ? 0.22 : this.kind == Kind.COMPASS ? 0.18 : 0.13) * turns * h);
+         }
+
+         // Never fast enough to go over the top.
+         double[] swing = plus(body.speed, drift, -1.0);
+         double strength = this.kind == Kind.SPRING || this.kind == Kind.LEVEL || this.kind == Kind.COMPASS ? 0.0 : this.kind == Kind.BALLOON ? GRAVITY * 0.4 : GRAVITY;
+         double most = strength > 0.0 ? Math.sqrt(2.3 * strength * long_) : TURN * 2.2 * long_;
+         double fast = size(swing);
+         if (this.kind != Kind.COMPASS && fast > most) {
+            body.speed = plus(drift, swing, most / fast);
          }
 
          body.tip = plus(body.tip, body.speed, h);
          double[] way = plus(body.tip, here, -1.0);
          double far = size(way);
          way = far < 1.0E-9 ? rest : scaled(way, 1.0 / far);
-         double[] allowed = this.limited(way, rest);
-         if (allowed != way) {
-            body.speed = drift.clone();
-            way = allowed;
-         } else {
+         double[] allowed = this.allowed(body, way, rest, around, up, drift);
+         if (allowed == way || around != null) {
             // The stick neither stretches nor shrinks.
-            body.speed = plus(body.speed, way, -dot(plus(body.speed, drift, -1.0), way));
+            body.speed = plus(body.speed, allowed, -dot(plus(body.speed, drift, -1.0), allowed));
          }
 
-         body.tip = plus(here, way, long_);
+         body.tip = plus(here, allowed, long_);
       }
 
-      body.pivot = now;
       double[] way = plus(body.tip, now, -1.0);
       way = scaled(way, 1.0 / Math.max(1.0E-9, size(way)));
+      if (around != null) {
+         way = flat(way, around, rest);
+      }
+
       body.direction = way;
-      // Back from the world to the inside of the group around it.
-      double[] inside = new double[]{
-         outside[0] * way[0] + outside[3] * way[1] + outside[6] * way[2],
-         outside[1] * way[0] + outside[4] * way[1] + outside[7] * way[2],
-         outside[2] * way[0] + outside[5] * way[1] + outside[8] * way[2]
-      };
-      double[] result = times(between(times3(ownTurn, this.stick), inside), ownTurn);
+      this.turn(body, pose, times(between(stick, back(outside, way)), ownTurn), ownTurn);
+   }
+
+   /** The same direction, or the last one that is allowed on the way there. There, it stops or bounces off. */
+   private double[] allowed(Body body, double[] way, double[] rest, double[] around, double up, double[] drift) {
+      if (around == null) {
+         double[] result = limited(way, rest, Math.toRadians(this.kind == Kind.SPRING ? 75.0 : this.kind == Kind.COMPASS ? 180.0 : Math.min(180.0, this.number)));
+         if (result != way && drift != null) {
+            body.speed = drift.clone();
+         }
+
+         return result;
+      }
+
+      way = flat(way, around, rest);
+      if (this.kind == Kind.COMPASS) {
+         return way;
+      }
+
+      double most = Math.toRadians(Math.min(179.0, this.number));
+      double angle = Math.atan2(dot(cross(rest, way), around), dot(rest, way)) * up;
+      double least = this.kind == Kind.FLAP ? 0.0 : -most;
+      // Straight behind it, the nearer end counts.
+      if (this.kind == Kind.FLAP && angle < 0.0 && angle < most / 2.0 - Math.PI) {
+         angle += TURN;
+      }
+
+      if (angle >= least && angle <= most) {
+         return way;
+      }
+
+      way = times3(about(around, Math.max(least, Math.min(most, angle)) * up), rest);
+      if (drift != null) {
+         double[] along = cross(around, way);
+         body.speed = plus(drift, along, -0.35 * dot(plus(body.speed, drift, -1.0), along));
+      }
+
+      return way;
+   }
+
+   /** Runs on when the gun turns or stops, and gets faster whenever it is shaken. */
+   private void spin(Body body, GunPose pose, double[] outside, double[] ownTurn, double[] now, double time) {
+      double[] frame = times(outside, ownTurn);
+      double[] around = times3(frame, this.axis);
+      if (body.frame != null && time > 0.0) {
+         // How far the gun itself has turned around the wheel's axis.
+         double[] mark = this.axis[1] > 0.5 ? new double[]{1.0, 0.0, 0.0} : new double[]{0.0, 1.0, 0.0};
+         double[] is = times3(frame, mark);
+         double[] was = flat(times3(body.frame, mark), around, is);
+         double turned = Math.atan2(dot(cross(was, is), around), dot(was, is));
+         double[] drift = scaled(plus(now, body.pivot, -1.0), 1.0 / time);
+         double shaken = Math.min(1.5, size(plus(drift, body.drift, -1.0)));
+         body.drift = drift;
+         body.spin += (turned / time - body.spin) * (1.0 - Math.exp(-time * 3.0 / Math.max(0.3, this.number)));
+         if (shaken > 0.12) {
+            body.spin += shaken * 5.0;
+         }
+
+         body.spin = Math.max(-30.0, Math.min(30.0, body.spin));
+         body.angle = (body.angle + body.spin * time - turned) % TURN;
+      }
+
+      body.frame = frame;
+      body.direction = new double[]{body.angle, body.spin, 0.0};
+      this.turn(body, pose, times(ownTurn, about(this.axis, body.angle)), ownTurn);
+   }
+
+   /** Stays the way it is in the world, and follows the gun slowly. */
+   private void keep(Body body, GunPose pose, double[] outside, double[] ownTurn, double time) {
+      double[] wanted = times(outside, ownTurn);
+      if (body.frame == null) {
+         body.frame = wanted;
+      } else {
+         double[] missing = times(wanted, turned(body.frame));
+         double[] axis = new double[]{missing[7] - missing[5], missing[2] - missing[6], missing[3] - missing[1]};
+         double sin = size(axis) / 2.0;
+         double angle = Math.atan2(sin, (missing[0] + missing[4] + missing[8] - 1.0) / 2.0);
+         double part = angle * (1.0 - Math.exp(-time / Math.max(0.1, this.number)));
+         if (angle > 1.0E-5) {
+            double[] straight = sin < 1.0E-4 ? new double[]{0.0, 1.0, 0.0} : scaled(axis, 0.5 / sin);
+            body.frame = straightened(times(about(straight, part), body.frame));
+         }
+      }
+
+      body.direction = times3(body.frame, new double[]{0.0, 0.0, -1.0});
+      this.turn(body, pose, times(turned(outside), body.frame), ownTurn);
+   }
+
+   /** Something that is not where it should be, and wants to go back or just lies around. */
+   private void move(Body body, GunPose pose, double[] outside, double[] ownTurn, double[] now, double pixel, double time, boolean fresh) {
+      double most = (this.kind == Kind.JELLY ? 3.0 : this.number) * pixel;
+      double[] along = this.kind == Kind.SLIDE ? times3(times(outside, ownTurn), this.axis) : null;
+      if (fresh) {
+         body.tip = this.kind == Kind.LOOSE ? plus(now, new double[]{0.0, -1.0, 0.0}, most) : now;
+      }
+
+      int steps = (int)Math.ceil(time / STEP);
+      double[] from = body.pivot;
+      double[] drift = steps == 0 ? new double[3] : scaled(plus(now, from, -1.0), 1.0 / time);
+      double turns = TURN * (this.kind == Kind.SLIDE ? 3.0 : this.kind == Kind.JELLY ? 3.2 : 1.2);
+      double calm = this.kind == Kind.SLIDE ? 0.16 : this.kind == Kind.JELLY ? 0.12 : 0.3;
+
+      for (int i = 1; i <= steps; i++) {
+         double h = time / (double)steps;
+         double[] here = plus(from, plus(now, from, -1.0), (double)i / (double)steps);
+         double[] slip = plus(body.speed, drift, -1.0);
+         double[] away = plus(body.tip, here, -1.0);
+         if (this.kind == Kind.LOOSE) {
+            body.speed[1] -= GRAVITY * h;
+            body.speed = plus(body.speed, slip, -2.0 * h);
+         } else {
+            body.speed = plus(body.speed, away, -turns * turns * h);
+            body.speed = plus(body.speed, slip, -2.0 * calm * turns * h);
+         }
+
+         away = plus(away, plus(body.speed, drift, -1.0), h);
+         if (along != null) {
+            away = scaled(along, dot(away, along));
+            body.speed = plus(drift, along, dot(plus(body.speed, drift, -1.0), along));
+         }
+
+         double far = size(away);
+         if (far > most) {
+            double[] out = scaled(away, 1.0 / far);
+            double outwards = dot(plus(body.speed, drift, -1.0), out);
+            away = scaled(out, most);
+            if (outwards > 0.0) {
+               body.speed = plus(body.speed, out, -(this.kind == Kind.LOOSE || this.kind == Kind.SLIDE ? 1.4 : 1.0) * outwards);
+            }
+         }
+
+         body.tip = plus(here, away, 1.0);
+      }
+
+      double[] away = back(outside, scaled(plus(body.tip, now, -1.0), 1.0 / pixel));
+      body.direction = away;
+      GunPose.Bone moved = pose.getOrCreate(this.own().uuid);
+      if (this.kind != Kind.JELLY) {
+         for (int axis = 0; axis < 3; axis++) {
+            body.added[3 + axis] = (float)away[axis];
+            moved.position[axis] += (float)away[axis];
+         }
+
+         return;
+      }
+
+      // Longer in the direction it is pulled, and thinner in the others, so that there is as much of it as before.
+      away = back(ownTurn, away);
+      double[] stretch = new double[3];
+
+      for (int axis = 0; axis < 3; axis++) {
+         stretch[axis] = (axis == 1 ? away[1] : Math.abs(away[axis])) / 3.0 * Math.min(90.0, this.number) / 100.0;
+      }
+
+      for (int axis = 0; axis < 3; axis++) {
+         double others = stretch[(axis + 1) % 3] + stretch[(axis + 2) % 3];
+         body.added[6 + axis] = (float)Math.max(0.1, 1.0 + stretch[axis] - others / 2.0);
+         moved.scale[axis] *= body.added[6 + axis];
+      }
+   }
+
+   /** Turns the group like this, whatever its animations did. */
+   private void turn(Body body, GunPose pose, double[] result, double[] ownTurn) {
       double[] angles = new double[]{Math.atan2(result[7], result[8]), Math.asin(Math.max(-1.0, Math.min(1.0, -result[6]))), Math.atan2(result[3], result[0])};
+      CustomPortalGunModel.GroupTransform own = this.own();
       GunPose.Bone turned = pose.getOrCreate(own.uuid);
 
       for (int axis = 0; axis < 3; axis++) {
          float value = (float)Math.toDegrees(angles[axis]) - own.rotation[axis];
-         if (Float.isNaN(value)) {
-            return null;
+         if (!Float.isNaN(value)) {
+            body.added[axis] = MathHelper.wrapDegrees(value - turned.rotation[axis]);
+            turned.rotation[axis] = value;
          }
-
-         body.added[axis] = MathHelper.wrapDegrees(value - turned.rotation[axis]);
-         turned.rotation[axis] = value;
       }
-
-      return body;
    }
 
-   /** The same direction, or the last one that is allowed on the way there. */
-   private double[] limited(double[] way, double[] rest) {
+   private static double[] limited(double[] way, double[] rest, double most) {
       double angle = Math.acos(Math.max(-1.0, Math.min(1.0, dot(way, rest))));
-      if (angle <= this.limit) {
+      if (angle <= most) {
          return way;
       }
 
       double[] side = plus(way, rest, -dot(way, rest));
       double size = size(side);
-      return size < 1.0E-6 ? rest : plus(scaled(rest, Math.cos(this.limit)), side, Math.sin(this.limit) / size);
+      return size < 1.0E-6 ? rest : plus(scaled(rest, Math.cos(most)), side, Math.sin(most) / size);
+   }
+
+   /** Without the part along the axis. @param otherwise if nothing is left then */
+   private static double[] flat(double[] way, double[] around, double[] otherwise) {
+      double[] result = plus(way, around, -dot(way, around));
+      double size = size(result);
+      return size < 1.0E-6 ? otherwise : scaled(result, 1.0 / size);
    }
 
    // ------------------------------------------------------------------ math. Turns are three rows of three
@@ -327,6 +611,41 @@ public final class PartPhysics {
       return new double[]{cz * cy, cz * sy * sx - sz * cx, cz * sy * cx + sz * sx, sz * cy, sz * sy * sx + cz * cx, sz * sy * cx - cz * sx, -sy, cy * sx, cy * cx};
    }
 
+   private static double[] about(double[] axis, double angle) {
+      double x = axis[0];
+      double y = axis[1];
+      double z = axis[2];
+      double cos = Math.cos(angle);
+      double sin = Math.sin(angle);
+      double rest = 1.0 - cos;
+      return new double[]{
+         cos + x * x * rest, x * y * rest - z * sin, x * z * rest + y * sin,
+         y * x * rest + z * sin, cos + y * y * rest, y * z * rest - x * sin,
+         z * x * rest - y * sin, z * y * rest + x * sin, cos + z * z * rest
+      };
+   }
+
+   /** The turn backwards. */
+   private static double[] turned(double[] a) {
+      return new double[]{a[0], a[3], a[6], a[1], a[4], a[7], a[2], a[5], a[8]};
+   }
+
+   /** From the world to the inside of a group that is turned like this. */
+   private static double[] back(double[] a, double[] v) {
+      return times3(turned(a), v);
+   }
+
+   /** Rounding adds up over time, so the corners have to be made square again. */
+   private static double[] straightened(double[] a) {
+      double[] x = new double[]{a[0], a[3], a[6]};
+      x = scaled(x, 1.0 / size(x));
+      double[] y = new double[]{a[1], a[4], a[7]};
+      y = plus(y, x, -dot(x, y));
+      y = scaled(y, 1.0 / size(y));
+      double[] z = cross(x, y);
+      return new double[]{x[0], y[0], z[0], x[1], y[1], z[1], x[2], y[2], z[2]};
+   }
+
    /** The shortest turn from one direction to another. */
    private static double[] between(double[] from, double[] to) {
       double cos = dot(from, to);
@@ -340,16 +659,7 @@ public final class PartPhysics {
          axis = cross(from, Math.abs(from[0]) < 0.8 ? new double[]{1.0, 0.0, 0.0} : new double[]{0.0, 0.0, 1.0});
       }
 
-      axis = scaled(axis, 1.0 / size(axis));
-      double x = axis[0];
-      double y = axis[1];
-      double z = axis[2];
-      double rest = 1.0 - cos;
-      return new double[]{
-         cos + x * x * rest, x * y * rest - z * sin, x * z * rest + y * sin,
-         y * x * rest + z * sin, cos + y * y * rest, y * z * rest - x * sin,
-         z * x * rest - y * sin, z * y * rest + x * sin, cos + z * z * rest
-      };
+      return about(scaled(axis, 1.0 / size(axis)), Math.atan2(sin, cos));
    }
 
    private static double[] times(double[] a, double[] b) {

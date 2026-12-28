@@ -127,22 +127,32 @@ like every other group. The animator adds them with "Add light or hands".
 
 ### Physics
 
-A group that swings for real, on top of all animations. The pivot is where it is attached, and the weight is in the middle of its cubes. The animator adds it with "Add light, hands or physics".
+A group that moves for real, on top of all animations. The pivot is where it is attached, and the weight is in the middle of its cubes. The animator adds it with "Add light, hands or physics".
 
-| Group | What it does |
-| --- | --- |
-| `dangle.charm` | hangs down and swings, like a chain or a keyring |
-| `dangle.40.charm` | the same, but at most 40 degrees away from where it is in the model |
-| `spring.antenna` | bends and springs back |
-| `spring.8.antenna` | the same, but stiffer. 1 is very soft, 10 is very stiff, 5 is normal |
-| `level.liquid` | stays upright however the gun is held, and sloshes a bit. For liquids, compasses and gyros |
-| `level.30.liquid` | the same, up to 30 degrees |
+The name is the kind, then a letter for the axis if you want another one, then a number, then a word of your own: `dangle.charm`, `dangle.40.charm`, `hinge.z.40.sign`.
 
-- Walking, looking around, shooting and every animation make them swing. They work for all players, on stands and for guns on the ground.
-- Put one inside another for a chain. A gun can have 48 of them.
-- They do not bump into other parts. Use a limit so that they do not go through the gun.
-- In menus and in the animator, they stay as they are in the model. Version 1.18.0 and older leave them still.
-- **[Physics demo](https://raw.githubusercontent.com/MyloTheMaker/CMPG-FORK/main/skins/physics_demo.zip)** has two chains, two antennas and a flask.
+| Group | What it does | The number | Without one |
+| --- | --- | --- | --- |
+| `dangle.charm` | hangs down and swings, like a chain | most degrees away from where it is in the model | 180 |
+| `balloon.red` | pulls upwards, like a balloon on a string | most degrees | 180 |
+| `ribbon.scarf` | light, trails behind and flutters | most degrees | 100 |
+| `spring.antenna` | bends and springs back | 1 is very soft, 10 is very stiff | 5 |
+| `level.liquid` | stays upright and sloshes | most degrees | 180 |
+| `hinge.x.sign` | swings both ways around one axis | most degrees | 90, around X |
+| `flap.x.lid` | a lid that only opens upwards, when you land or tip the gun over | most degrees | 70, around X |
+| `compass.needle` | its front turns north and wobbles | how strong the magnet is, 1 to 10 | 4, around Y |
+| `wheel.z.fan` | spins up when the gun is shaken or shoots, and runs on | for how many seconds | 4, around Z |
+| `gyro.core` | keeps its direction and follows slowly | how many seconds that takes | 2 |
+| `slide.z.bolt` | slides back and forth and springs back | how many pixels | 2, along Z |
+| `loose.screw` | falls and bounces around in a small space | how many pixels | 1 |
+| `float.orb` | hovers and follows a little late | how many pixels | 3 |
+| `jelly.slime` | is squashed and stretched | how much, in percent | 30 |
+
+- Walking, looking around, shooting and every animation move them. They work for all players, on stands and for guns on the ground.
+- Put one inside another for a chain or a long ribbon. A gun can have 48 of them.
+- They do not bump into other parts. Use the number so that they do not go through the gun.
+- In menus and in the animator, they stay as they are in the model. Version 1.19.0 only knows `dangle`, `spring` and `level`, and older ones leave them all still.
+- **[Physics demo](https://raw.githubusercontent.com/MyloTheMaker/CMPG-FORK/main/skins/physics_demo.zip)** has one of each.
 
 ### Formulas: animations that react to the game
 

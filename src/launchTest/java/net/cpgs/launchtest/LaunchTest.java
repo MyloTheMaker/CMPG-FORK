@@ -392,6 +392,13 @@ public class LaunchTest {
          mc.player.xRot = 12.0F;
       });
       this.shot(2500, "physics_other_player");
+      // From the other side, right after the gun was moved.
+      this.step(0, () -> {
+         this.other.lerpTo(this.other.getX(), this.other.getY(), this.other.getZ(), -90.0F, 0.0F, 1, true);
+         this.other.yBodyRot = this.other.yHeadRot = -90.0F;
+      });
+      this.shot(120, "physics_turned");
+      this.shot(3500, "physics_other_side");
       this.step(0, () -> mc.player.xRot = 5.0F);
       this.steps.add(new Step(0, null) {
          private long begin;
