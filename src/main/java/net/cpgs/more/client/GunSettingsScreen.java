@@ -48,6 +48,7 @@ public class GunSettingsScreen extends Screen {
       this.slider(left, "Pitch", "tilt", -90.0, 90.0, 1.0, "°");
       if (this.stand != null) {
          this.slider(left, "Height", "height", 0.0, 1.0, 0.01, "");
+         this.slider(left, "Size", "size", 0.25, 4.0, 0.05, "x");
          this.slider(left, "Turn", "turn", -180.0, 180.0, 5.0, "°");
          this.seconds(left);
          this.row = 0;

@@ -61,7 +61,8 @@ public class GunStandTile extends TileEntity implements ITickableTileEntity {
    private int tint;
    private float yaw;
    private float pitch;
-   private float height = 0.3F;
+   private float height = 0.25F;
+   private float size = 1.0F;
    private int mode = FIRE;
    private int side = LEFT;
    private int interval = 60;
@@ -99,6 +100,10 @@ public class GunStandTile extends TileEntity implements ITickableTileEntity {
 
    public float getHeight() {
       return this.height;
+   }
+
+   public float getSize() {
+      return this.size;
    }
 
    public void setYaw(float yaw) {
@@ -309,6 +314,7 @@ public class GunStandTile extends TileEntity implements ITickableTileEntity {
       tag.putFloat("Yaw", this.yaw);
       tag.putFloat("Pitch", this.pitch);
       tag.putFloat("Height", this.height);
+      tag.putFloat("Size", this.size);
       tag.putInt("Mode", this.mode);
       tag.putInt("Side", this.side);
       tag.putInt("Interval", this.interval);
@@ -322,7 +328,8 @@ public class GunStandTile extends TileEntity implements ITickableTileEntity {
    public void setSettings(CompoundNBT tag) {
       this.yaw = MathHelper.wrapDegrees(finite(tag.getFloat("Yaw"), 0.0F));
       this.pitch = MathHelper.clamp(finite(tag.getFloat("Pitch"), 0.0F), -90.0F, 90.0F);
-      this.height = MathHelper.clamp(finite(tag.getFloat("Height"), 0.3F), 0.0F, 1.0F);
+      this.height = MathHelper.clamp(finite(tag.getFloat("Height"), 0.25F), 0.0F, 1.0F);
+      this.size = MathHelper.clamp(finite(tag.getFloat("Size"), 1.0F), 0.25F, 4.0F);
       this.mode = MathHelper.clamp(tag.getInt("Mode"), 0, MODES - 1);
       this.side = MathHelper.clamp(tag.getInt("Side"), 0, BOTH);
       this.interval = MathHelper.clamp(tag.getInt("Interval"), 10, 400);
@@ -385,6 +392,6 @@ public class GunStandTile extends TileEntity implements ITickableTileEntity {
 
    @Override
    public AxisAlignedBB getRenderBoundingBox() {
-      return new AxisAlignedBB(this.worldPosition).inflate(1.0, 2.0, 1.0);
+      return new AxisAlignedBB(this.worldPosition).inflate(2.0, 3.0, 2.0);
    }
 }

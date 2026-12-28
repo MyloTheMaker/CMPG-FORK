@@ -21,7 +21,7 @@ public class GunStandRenderer extends TileEntityRenderer<GunStandTile> {
       matrices.pushPose();
       matrices.translate(0.5, 1.0 + (double)stand.getHeight(), 0.5);
       int above = WorldRenderer.getLightColor(stand.getLevel(), stand.getBlockPos().above());
-      ShownGuns.draw(stand, stand.getGun(), stand.getSkin(), stand.getTint(), stand.getShownYaw(partialTicks), stand.getPitch(), 0.0F, 1.0F, matrices, buffers, above);
+      ShownGuns.draw(stand, stand.getGun(), stand.getSkin(), stand.getTint(), stand.getShownYaw(partialTicks), stand.getPitch(), 0.0F, stand.getSize(), matrices, buffers, above);
       matrices.popPose();
    }
 }

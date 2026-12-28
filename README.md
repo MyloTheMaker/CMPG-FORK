@@ -10,6 +10,36 @@ It adds animated custom portal guns and loads everything from this repository.
 
 Use the fork instead of the original mod, not next to it.
 
+## Just Client or Adds More
+
+*Options > PortalMod > Skin Mod* switches between two settings. A change needs a restart.
+
+- **Just Client** (normal): only changes how portal guns look. Works on every server, nothing is needed there.
+- **Adds More**: also adds what is described below. The server and all of its players need this mod with *Adds More*. On a server, write `mode=adds_more` into `config/customizableportalgunskins.properties`. With *Adds More* you can still join servers that do not have the mod.
+
+Opening a world with *Just Client* removes its gun stands and placed guns, so keep the setting for that world.
+
+### Gun stands
+
+Crafted from 3 iron ingots, 2 redstone and 1 smooth stone, or from the PortalMod creative tab. Right-click with a portal gun (or PortalMod's interact key) to put it on, and again to take it. The gun shows the skin of the player who put it there, plays its animations and keeps its own portals and colors.
+
+Right-click with PortalMod's **wrench** for the settings:
+
+- **Power**: what redstone or an antline indicator next to the stand does. *Fire Once* fires one portal per signal, *Keep Firing* fires as long as there is power, *Turn and Fire* turns and fires again and again like the first stand in Portal. The two *Show* settings only show the gun.
+- **Fires**: left portal, right portal, or both in turn.
+- **Signal**: the stand powers **antlines** and **comparators** next to it when the gun *was taken* or while it *is here*. Good for doors that open once somebody takes the gun.
+- **Taking**: *Gun for Everyone* gives each player without a portal gun their own copy and keeps the one on the stand.
+- **Can Be Taken: No** locks the gun in place.
+- Direction, tilt, height, size, how far it turns and how often it fires.
+
+### Guns on the ground
+
+Hold **G** with a portal gun: the gun shows where it will go. Scroll to turn it, Shift + scroll to roll, Ctrl + scroll to tilt, and let go to put it down. It lies on floors, hangs on walls and ceilings, and floats when nothing is in reach. Right-click to pick it up. The wrench opens sliders for its exact place, rotation and size, and can lock it in place.
+
+### Locking a skin to a gun
+
+Hold a portal gun, pick a skin in the skin selector and press **Lock to Gun**. That gun now always has that skin, for everybody and no matter who holds it. *Unlock Gun* takes the lock off. Players who do not have the skin see the holder's own one.
+
 ## Animated guns
 
 Name the animations in Blockbench after what they are for. All of them are optional.

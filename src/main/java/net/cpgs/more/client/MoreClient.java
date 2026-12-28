@@ -130,15 +130,15 @@ public final class MoreClient {
       return isAvailable() && !heldGun().isEmpty();
    }
 
-   /** Whether this skin is locked to the gun in the hand. */
-   public static boolean isLocked(String skin) {
-      String locked = SkinLock.get(heldGun());
-      return locked != null && locked.equals(skin);
+   /** Whether a skin is locked to the gun in the hand. */
+   public static boolean isLocked() {
+      return SkinLock.get(heldGun()) != null;
    }
 
-   public static void lock(String skin, int tint) {
+   /** Locks this skin to the gun in the hand, or takes the lock off. */
+   public static void toggleLock(String skin, int tint) {
       if (canLock() && SkinLock.isValid(skin)) {
-         MoreNetwork.CHANNEL.sendToServer(isLocked(skin) ? new MoreNetwork.LockSkin("", 0) : new MoreNetwork.LockSkin(skin, tint));
+         MoreNetwork.CHANNEL.sendToServer(isLocked() ? new MoreNetwork.LockSkin("", 0) : new MoreNetwork.LockSkin(skin, tint));
       }
    }
 

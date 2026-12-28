@@ -161,7 +161,7 @@ public abstract class SkinSelectorScreenMixin extends Screen {
       if (MoreClient.isAvailable()) {
          this.cpgs$lockButton = new Button(var2 + 240, var3 + 113, 88, 20, new TranslationTextComponent("screen.customizableportalgunskins.lock"), var1x -> {
             if (this.selectedSkin != null && this.selectedSkin.getSkin() != null) {
-               MoreClient.lock(this.selectedSkin.getSkin().skin_id, this.cpgs$selectedTint());
+               MoreClient.toggleLock(this.selectedSkin.getSkin().skin_id, this.cpgs$selectedTint());
             }
          });
          this.addButton(this.cpgs$lockButton);
@@ -234,7 +234,7 @@ public abstract class SkinSelectorScreenMixin extends Screen {
       if (this.cpgs$lockButton != null) {
          String skin = this.selectedSkin == null || this.selectedSkin.getSkin() == null ? null : this.selectedSkin.getSkin().skin_id;
          this.cpgs$lockButton.active = skin != null && MoreClient.canLock();
-         this.cpgs$lockButton.setMessage(new TranslationTextComponent("screen.customizableportalgunskins." + (skin != null && MoreClient.isLocked(skin) ? "unlock" : "lock")));
+         this.cpgs$lockButton.setMessage(new TranslationTextComponent("screen.customizableportalgunskins." + (MoreClient.isLocked() ? "unlock" : "lock")));
          this.cpgs$lockButton.render(var1, var2, var3, var4);
       }
    }

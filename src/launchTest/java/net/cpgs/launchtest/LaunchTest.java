@@ -382,10 +382,10 @@ public class LaunchTest {
       this.step(1000, () -> {
          check(stand.get().getGun().isEmpty() && !mc.player.getMainHandItem().isEmpty(), "the gun should be back in the hand");
          check(mc.level.getBlockState(at[0]).getValue(net.cpgs.more.GunStandBlock.SIGNAL), "the stand should tell that the gun was taken");
-         net.cpgs.more.client.MoreClient.lock("glow_test", 0);
+         net.cpgs.more.client.MoreClient.toggleLock("glow_test", 0);
       });
       this.step(700, () -> {
-         check(net.cpgs.more.client.MoreClient.isLocked("glow_test"), "the skin should be locked to the gun");
+         check(net.cpgs.more.client.MoreClient.isLocked(), "the skin should be locked to the gun");
          check(net.cpgs.more.client.ShownGuns.getOwnSkin().equals("glow_test"), "the locked skin should be shown");
       });
       this.shot(0, "more_locked");
@@ -422,7 +422,7 @@ public class LaunchTest {
          mc.setScreen(null);
          PlayerEntity player = mc.player;
          for (net.cpgs.more.PlacedGunEntity gun : mc.level.getEntitiesOfClass(net.cpgs.more.PlacedGunEntity.class, player.getBoundingBox().inflate(8.0))) {
-            net.cpgs.more.MoreNetwork.CHANNEL.sendToServer(new net.cpgs.more.MoreNetwork.UsePlacedGun(gun.getId()));
+            net.cpgs.more.MoreNetwork.CHANNEL.sendToServer(new net.cpgs.more.MoreNetwork.UsePlacedGun(((net.minecraft.entity.Entity)gun).getId()));
          }
       });
       this.step(900, () -> {
