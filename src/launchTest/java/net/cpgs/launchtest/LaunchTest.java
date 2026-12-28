@@ -457,7 +457,9 @@ public class LaunchTest {
    }
 
    private void twoGunsInSinglePlayer(Minecraft mc) {
+      // The skin selector is still open, and the game stands still while it is.
       this.step(300, () -> {
+         mc.setScreen(null);
          mc.player.chat("/clear @p");
          mc.player.chat("/time set noon");
          mc.player.chat("/give @p portalmod:portalgun");
