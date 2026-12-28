@@ -122,6 +122,10 @@ public final class GunState {
    /** @param gun the gun to draw, because the player can have a second one in the other hand */
    public void addTo(GunPose pose, Map<GunAction, GunAnimation> animations, UUID gun, boolean firstPersonView, long now) {
       (firstPersonView ? this.firstPerson : this.thirdPerson).addTo(pose, animations, now);
+      this.addActions(pose, animations, gun, now);
+   }
+
+   private void addActions(GunPose pose, Map<GunAction, GunAnimation> animations, UUID gun, long now) {
       if (this.actionGun == null || gun == null || this.actionGun.equals(gun)) {
          this.addAction(pose, animations, now);
       }
@@ -137,6 +141,16 @@ public final class GunState {
       if (this.lowHealth) {
          loop(pose, animations.get(GunAction.LOW_HEALTH), now);
       }
+   }
+
+   /** Like {@link #addTo}, but only looks: movements are as they were last drawn. */
+   void peek(GunPose pose, Map<GunAction, GunAnimation> animations, long now) {
+      Movement movement = now - this.firstPerson.drawn < 250L ? this.firstPerson : this.thirdPerson;
+      if (now - movement.drawn < 250L && movement.gun == animations && movement.shown != null) {
+         pose.add(movement.shown);
+      }
+
+      this.addActions(pose, animations, null, now);
    }
 
    /** The overlays that belong to the gun itself, so they also play on guns nobody is holding. */

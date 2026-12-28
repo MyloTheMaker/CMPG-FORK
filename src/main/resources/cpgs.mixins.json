@@ -32,6 +32,8 @@
   "client": [
       "MinecraftSkinCycleMixin",
       "PortalGunAnimationMixin",
-      "PlayedSoundMixin"
+      "PlayedSoundMixin",
+      "WorldRendererLightMixin",
+      "EntityRendererLightMixin"
   ]
 }

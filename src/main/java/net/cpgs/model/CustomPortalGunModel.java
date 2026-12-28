@@ -21,10 +21,13 @@ import net.cpgs.anim.GunPose;
 import net.cpgs.anim.GunToggle;
 import net.cpgs.sound.GunSounds;
 import net.minecraft.client.renderer.FaceDirection;
+import net.minecraft.client.renderer.IRenderTypeBuffer;
 import net.minecraft.client.renderer.LightTexture;
+import net.minecraft.client.renderer.RenderType;
 import net.minecraft.client.renderer.FaceDirection.VertexInformation;
 import net.minecraft.client.renderer.model.BlockFaceUV;
 import net.minecraft.util.Direction;
+import net.minecraft.util.ResourceLocation;
 import net.minecraft.util.math.vector.Matrix3f;
 import net.minecraft.util.math.vector.Matrix4f;
 import net.portalmod.core.util.Colour;
@@ -53,6 +56,8 @@ public final class CustomPortalGunModel {
    private final CustomPortalGunModel.DisplayTransform firstPersonDisplayTransform;
    private final Map<GunAction, GunAnimation> animations;
    private final List<GunToggle> toggles = new ArrayList<>();
+   private final List<SpecialPart> specialParts = new ArrayList<>();
+   private boolean glass;
    private final List<GlowTexture> glowTextures = new ArrayList<>();
    /** Name in the animations to the key in {@link GunSounds}. */
    private final Map<String, String> sounds = new LinkedHashMap<>();
@@ -209,6 +214,7 @@ public final class CustomPortalGunModel {
       model.toggles.addAll(toggles);
       if (var15) {
          model.readGlowTextures(var1);
+         model.readSpecialParts(var1);
          model.readSounds(var1);
          model.readPartOrigins(array(var1, "groups"));
          model.readPartOrigins(array(var1, "outliner"));
@@ -333,6 +339,115 @@ public final class CustomPortalGunModel {
       }
    }
 
+   /** From Blockbench's pixels to where it is drawn, in blocks. */
+   private float[] toScreenSpace(float[] point, boolean firstPerson, boolean preview, float scale, float[] translation) {
+      if (this.blockbenchModel && firstPerson) {
+         point = this.firstPersonDisplayTransform.applyToModelSpace(point);
+      }
+
+      if (firstPerson && scale != 1.0F) {
+         point = scaleAround(point, this.blockbenchModel ? this.firstPersonDisplayTransform.getScaleOrigin() : BLOCKBENCH_DISPLAY_ORIGIN, scale);
+      }
+
+      float[] result = toRenderVertex(
+         point, this.blockbenchModel, this.blockbenchYAnchor, preview ? this.blockbenchPreviewXAnchor : 8.0F, preview ? this.blockbenchPreviewZAnchor : 4.0F
+      );
+      if (preview && this.blockbenchModel && this.blockbenchPreviewFitScale != 1.0F) {
+         result = scaleAround(result, this.blockbenchPreviewFitOrigin, this.blockbenchPreviewFitScale);
+      }
+
+      if (preview && this.blockbenchModel && this.blockbenchPreviewCenterYOffset != 0.0F) {
+         result[1] += this.blockbenchPreviewCenterYOffset;
+      }
+
+      return firstPerson ? translateRenderVertex(result, translation) : result;
+   }
+
+   public List<SpecialPart> getSpecialParts() {
+      return this.specialParts;
+   }
+
+   public boolean hasGlass() {
+      return this.glass;
+   }
+
+   /** Everything see-through, after the solid parts of the gun: glass, light and then the player's hands. */
+   void renderSpecialParts(
+      MatrixStack stack, IRenderTypeBuffer buffers, ResourceLocation texture, int light, int overlay, Colour portal, boolean firstPerson, boolean preview, float scale, float[] translation, GunPose pose
+   ) {
+      SpecialRenderer.Placer placer = point -> this.toScreenSpace(point, firstPerson, preview, scale, translation);
+      if (firstPerson) {
+         for (SpecialPart part : this.specialParts) {
+            if (part.kind == SpecialPart.Kind.HAND_RIGHT || part.kind == SpecialPart.Kind.HAND_LEFT) {
+               SpecialRenderer.renderHand(part, pose, placer, stack, buffers, light);
+            }
+         }
+      }
+
+      if (this.glass) {
+         IVertexBuilder builder = buffers.getBuffer(RenderType.entityTranslucent(texture));
+         Entry entry = stack.last();
+
+         for (Element element : this.elements) {
+            if (element.glass) {
+               for (java.util.Map.Entry<String, Face> face : element.faces.entrySet()) {
+                  if (face.getValue().glow == null) {
+                     this.renderFace(
+                        element, face.getKey(), face.getValue(), builder, entry.pose(), entry.normal(), light, overlay, Colour.WHITE, firstPerson, preview, scale, translation, pose
+                     );
+                  }
+               }
+            }
+         }
+      }
+
+      for (SpecialPart part : this.specialParts) {
+         if (part.kind == SpecialPart.Kind.BEAM) {
+            SpecialRenderer.renderBeam(part, pose, placer, stack, buffers, portal);
+         } else if (part.kind == SpecialPart.Kind.HALO) {
+            SpecialRenderer.renderHalo(part, pose, placer, stack, buffers, portal, preview);
+         }
+      }
+   }
+
+   private void readSpecialParts(JsonObject model) {
+      Map<String, JsonObject> groups = new LinkedHashMap<>();
+      JsonArray list = array(model, "groups");
+      if (list != null) {
+         for (JsonElement group : list) {
+            if (group.isJsonObject() && string(group.getAsJsonObject(), "uuid", null) != null) {
+               groups.put(string(group.getAsJsonObject(), "uuid", null), group.getAsJsonObject());
+            }
+         }
+      }
+
+      this.readSpecialParts(array(model, "outliner"), Collections.emptyList(), groups);
+
+      for (Element element : this.elements) {
+         this.glass |= element.glass;
+      }
+   }
+
+   private void readSpecialParts(JsonArray nodes, List<GroupTransform> parents, Map<String, JsonObject> groups) {
+      if (nodes == null) {
+         return;
+      }
+
+      for (JsonElement node : nodes) {
+         if (node.isJsonObject() && this.specialParts.size() < 64) {
+            JsonObject group = groups.getOrDefault(string(node.getAsJsonObject(), "uuid", ""), node.getAsJsonObject());
+            List<GroupTransform> chain = new ArrayList<>(parents);
+            chain.add(readGroupTransform(group, true));
+            SpecialPart part = SpecialPart.read(string(group, "name", ""), readVector(group, "origin", new float[]{0.0F, 0.0F, 0.0F}), chain);
+            if (part != null) {
+               this.specialParts.add(part);
+            }
+
+            this.readSpecialParts(array(node.getAsJsonObject(), "children"), chain, groups);
+         }
+      }
+   }
+
    private void renderFace(
       CustomPortalGunModel.Element var1,
       String var2,
@@ -359,31 +474,7 @@ public final class CustomPortalGunModel {
             VertexInformation var19 = var17.getVertexInfo(var18);
             float[] var20 = new float[]{var16[var19.xFace], var16[var19.yFace], var16[var19.zFace]};
             float[] var21 = rotateElementVertex(var20, var1);
-            var21 = applyGroupTransforms(var21, var1.groupTransforms, pose);
-            if (this.blockbenchModel && var10) {
-               var21 = this.firstPersonDisplayTransform.applyToModelSpace(var21);
-            }
-
-            if (var10 && var12 != 1.0F) {
-               var21 = scaleAround(var21, this.blockbenchModel ? this.firstPersonDisplayTransform.getScaleOrigin() : BLOCKBENCH_DISPLAY_ORIGIN, var12);
-            }
-
-            float[] var22 = toRenderVertex(
-               var21, this.blockbenchModel, this.blockbenchYAnchor, var11 ? this.blockbenchPreviewXAnchor : 8.0F, var11 ? this.blockbenchPreviewZAnchor : 4.0F
-            );
-            if (var11 && this.blockbenchModel && this.blockbenchPreviewFitScale != 1.0F) {
-               var22 = scaleAround(var22, this.blockbenchPreviewFitOrigin, this.blockbenchPreviewFitScale);
-            }
-
-            if (var11 && this.blockbenchModel && this.blockbenchPreviewCenterYOffset != 0.0F) {
-               var22[1] += this.blockbenchPreviewCenterYOffset;
-            }
-
-            if (var10) {
-               var22 = translateRenderVertex(var22, var13);
-            }
-
-            var15[var18] = var22;
+            var15[var18] = this.toScreenSpace(applyGroupTransforms(var21, var1.groupTransforms, pose), var10, var11, var12, var13);
          }
 
          if (!isDegenerate(var15)) {
@@ -474,11 +565,15 @@ public final class CustomPortalGunModel {
                }
             }
 
-            return var9.isEmpty()
-               ? null
-               : new CustomPortalGunModel.Element(
-                  var3, var4, var8, var9, var2, isPortalColorElement(var5), "accent".equals(var5), var1 == null ? Collections.emptyList() : var1
-               );
+            if (var9.isEmpty()) {
+               return null;
+            }
+
+            CustomPortalGunModel.Element element = new CustomPortalGunModel.Element(
+               var3, var4, var8, var9, var2, isPortalColorElement(var5), "accent".equals(var5), var1 == null ? Collections.emptyList() : var1
+            );
+            element.glass = "glass".equalsIgnoreCase(var5.trim());
+            return element;
          } else {
             return null;
          }
@@ -836,7 +931,7 @@ public final class CustomPortalGunModel {
       }
    }
 
-   private static float[] applyGroupTransforms(float[] vertex, List<CustomPortalGunModel.GroupTransform> groups, GunPose pose) {
+   static float[] applyGroupTransforms(float[] vertex, List<CustomPortalGunModel.GroupTransform> groups, GunPose pose) {
       if (pose == null) {
          return applyGroupTransforms(vertex, groups);
       }
@@ -1125,7 +1220,7 @@ public final class CustomPortalGunModel {
          int var18 = var16.portalColored && var7 ? LightTexture.pack(15, 15) : var3;
 
          for (java.util.Map.Entry var20 : var16.faces.entrySet()) {
-            if (((CustomPortalGunModel.Face)var20.getValue()).glow != null) {
+            if (var16.glass || ((CustomPortalGunModel.Face)var20.getValue()).glow != null) {
                continue;
             }
 
@@ -1237,6 +1332,8 @@ public final class CustomPortalGunModel {
       final boolean portalColored;
       final List<CustomPortalGunModel.GroupTransform> groupTransforms;
       final boolean accentColored;
+      /** Drawn after the rest, so that half see-through pixels really show what is behind them. */
+      boolean glass;
 
       Element(
          float[] var1,
@@ -1313,7 +1410,7 @@ public final class CustomPortalGunModel {
       }
    }
 
-   private static final class GroupTransform {
+   static final class GroupTransform {
       final String uuid;
       final float[] origin;
       final float[] rotation;

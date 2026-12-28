@@ -70,6 +70,11 @@ public final class GunEffectPlayer {
 
    /** Roughly where that part of the gun is in the world. The hand itself is only known while it is being drawn. */
    private static Vector3d position(GunEffect effect, PlayerEntity player, boolean local, String skin) {
+      return position(CustomModelManager.getPartOrigin(skin, effect.locator), player, local);
+   }
+
+   /** @param part a point in Blockbench's pixels, or null for the front of the gun */
+   public static Vector3d position(float[] part, PlayerEntity player, boolean local) {
       boolean firstPerson = local && Minecraft.getInstance().options.getCameraType().isFirstPerson();
       Vector3d look = player.getViewVector(1.0F);
       double yaw = Math.toRadians((double)(firstPerson ? player.yRot : player.yBodyRot));
@@ -78,7 +83,6 @@ public final class GunEffectPlayer {
       Vector3d hand = firstPerson
          ? player.getEyePosition(1.0F).add(look.scale(0.62)).add(right.scale(0.36)).add(up.scale(-0.28))
          : player.position().add(0.0, (double)player.getBbHeight() * 0.62, 0.0).add(right.scale(0.36)).add(look.scale(0.55));
-      float[] part = CustomModelManager.getPartOrigin(skin, effect.locator);
       double x = part == null ? 0.0 : (double)part[0] - 8.0;
       double y = part == null ? 0.0 : (double)part[1] - 4.0;
       double z = part == null ? -10.0 : (double)part[2] - 8.0;

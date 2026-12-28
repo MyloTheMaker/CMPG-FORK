@@ -80,6 +80,12 @@ public final class CustomModelManager {
       return Collections.emptyList();
    }
 
+   /** Lamps, halos, hands and so on, empty for most guns. */
+   public static List<SpecialPart> getSpecialParts(String skinId) {
+      CustomPortalGunModel model = loadedModel(skinId);
+      return model == null ? Collections.emptyList() : model.getSpecialParts();
+   }
+
    public static boolean render(
       String var0,
       MatrixStack var1,
@@ -126,6 +132,11 @@ public final class CustomModelManager {
                               glow, var1, var2.getBuffer(GlowRenderType.of(location)), var9, var3 == null ? Colour.WHITE : var3, var4, var6, var7, var14, var15, pose
                            );
                         }
+                     }
+
+                     if (var11.hasGlass() || !var11.getSpecialParts().isEmpty()) {
+                        flush(var2);
+                        var11.renderSpecialParts(var1, var2, var12, var8, var9, var3 == null ? Colour.WHITE : var3, var6, var7, var14, var15, pose);
                      }
                   } finally {
                      var1.popPose();

@@ -107,7 +107,7 @@ public final class GunToggles {
          Switch state = find(player, skin, toggles, i, now);
          float progress = state == null ? 0.0F : state.progress(toggle.getLength(), now);
          if (toggle.getChange() != null) {
-            toggle.getChange().addTo(pose, progress * toggle.getLength());
+            toggle.getChange().addTo(pose, progress * toggle.getLength(), 1.0F, progress > 0.0F && progress < 1.0F ? 1.0F : 0.0F);
          }
 
          if (toggle.getLoop() != null && state != null && progress > 0.0F && now >= state.loopStart) {

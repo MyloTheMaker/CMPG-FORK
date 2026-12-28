@@ -176,8 +176,14 @@ public final class GunAnimation {
 
    /** @param weight 1 for all of it, less to fade it out */
    void addTo(GunPose pose, float time, float weight) {
+      this.addTo(pose, time, weight, weight);
+   }
+
+   /** @param presence whether the parts it moves count as being animated */
+   void addTo(GunPose pose, float time, float weight, float presence) {
       for (Track track : this.tracks) {
          GunPose.Bone bone = pose.getOrCreate(track.bone);
+         bone.presence = Math.max(bone.presence, presence);
 
          for (int axis = 0; axis < 3; axis++) {
             float value = track.sample(time, axis, this.isLooping());

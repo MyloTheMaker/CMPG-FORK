@@ -27,6 +27,8 @@ public final class GunPose {
             bone.position[axis] += added.position[axis];
             bone.scale[axis] *= added.scale[axis];
          }
+
+         bone.presence = Math.max(bone.presence, added.presence);
       });
    }
 
@@ -46,6 +48,8 @@ public final class GunPose {
             mixed.position[axis] = a.position[axis] + (b.position[axis] - a.position[axis]) * amount;
             mixed.scale[axis] = a.scale[axis] + (b.scale[axis] - a.scale[axis]) * amount;
          }
+
+         mixed.presence = a.presence + (b.presence - a.presence) * amount;
       }
 
       return result;
@@ -57,5 +61,7 @@ public final class GunPose {
       /** Pixels, in the space of the parent group. */
       public final float[] position = new float[]{0.0F, 0.0F, 0.0F};
       public final float[] scale = new float[]{1.0F, 1.0F, 1.0F};
+      /** 1 while an animation that moves this bone is playing, 0 if there is none. Hands are only shown with one. */
+      public float presence;
    }
 }

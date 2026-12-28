@@ -5,6 +5,7 @@ import java.util.HashMap;
 import java.util.List;
 import java.util.Map;
 import java.util.UUID;
+import net.cpgs.light.GunLights;
 import net.cpgs.model.CustomModelManager;
 import net.cpgs.relay.RelaySkinSync;
 import net.cpgs.ui.GunToggleScreen;
@@ -137,6 +138,7 @@ public final class GunStateTracker {
       }
 
       if (minecraft.level == null || minecraft.player == null) {
+         GunLights.tick(minecraft, 0L);
          return;
       }
 
@@ -152,6 +154,7 @@ public final class GunStateTracker {
       SHOTS.removeIf(shot -> now - shot.time > 8000L);
       checkInspectKey(minecraft, now);
       checkToggles(minecraft);
+      GunLights.tick(minecraft, now);
    }
 
    /** Called for every positioned sound the server sends. */
@@ -224,6 +227,25 @@ public final class GunStateTracker {
       }
 
       return closest;
+   }
+
+   public static boolean isHoldingGun(PlayerEntity player) {
+      return !heldGun(player).isEmpty();
+   }
+
+   /** How the gun of a player looks at this moment. */
+   public static GunPose getPose(PlayerEntity player, boolean local, String skin, long now) {
+      Map<GunAction, GunAnimation> animations = CustomModelManager.getAnimations(skin);
+      ItemStack gun = heldGun(player);
+      GunPose pose = new GunPose();
+      GunState.addOverlays(pose, animations, gun.hasTag() ? gun.getTag().getInt("LastPortal") : 0, now);
+      Tracked tracked = PLAYERS.get(player.getUUID());
+      if (tracked != null) {
+         tracked.state.peek(pose, animations, now);
+      }
+
+      GunToggles.addTo(pose, CustomModelManager.getToggles(skin), skin, local ? null : player.getUUID(), now);
+      return pose;
    }
 
    private static ItemStack heldGun(PlayerEntity player) {
