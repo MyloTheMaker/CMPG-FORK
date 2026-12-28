@@ -1068,6 +1068,16 @@
     "texture": "textures/hddestroyedportal.png"
   },
   {
+    "skin_id": "tjqfv83eq0",
+    "name": "Heavy Duty Portal Gun",
+    "description": "its an industrial portal gun",
+    "framerate": 0,
+    "tintable": false,
+    "texture": "textures/tjqfv83eq0.png",
+    "model": "models/tjqfv83eq0.bbmodel",
+    "animations": "models/tjqfv83eq0_animations.json"
+  },
+  {
     "skin_id": "heavy_rifle_1",
     "name": "Heavy Rifle",
     "description": "You're looking for a gun that makes holes!",
