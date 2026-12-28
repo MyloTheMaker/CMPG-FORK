@@ -134,7 +134,7 @@ public class LaunchTest {
       this.step(0, () -> check(isWalking(other().getGround()), "the other player should walk, not " + other().getGround()));
       this.move(120, 0.0, 0.33, false);
       this.step(0, () -> check(other().getAir() == GunAction.JUMP, "the other player should jump, not " + other().getAir()));
-      this.move(250, 0.0, -0.5, false);
+      this.move(500, 0.0, -0.4, false);
       this.step(0, () -> check(other().getAir() == GunAction.FALL, "the other player should fall, not " + other().getAir()));
       this.step(0, () -> this.other.lerpTo(this.other.getX(), mc.player.getY(), this.other.getZ(), 90.0F, 0.0F, 3, true));
       this.step(0, () -> this.other.setOnGround(true));
