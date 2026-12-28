@@ -41,11 +41,13 @@ jobs:
           version=$(sed -n 's/^portalmod_version=//p' gradle.properties)
           url=$(curl -sSf https://api.modrinth.com/v2/project/portalmod/version | jq -r --arg v "$version" '.[]|select(.version_number==$v)|.files[0].url')
           curl -sSfL -o run/mods/portalmod.jar "$url"
+          # Changes the same code of PortalMod as this mod does.
+          curl -sSfL -o run/mods/apertureprops.jar https://cdn.modrinth.com/data/hlTCxoBH/versions/IeLD5Mur/apertureprops-1.2.1.1.jar
           ls -l run/mods
       # A server with PortalMod only, to join it at the end.
       - run: |
           mkdir -p without/mods
-          cp run/mods/portalmod.jar without/mods
+          cp run/mods/portalmod.jar run/mods/apertureprops.jar without/mods
           cd without
           forge=1.16.5-36.2.42
           curl -sSfL -o installer.jar "https://maven.minecraftforge.net/net/minecraftforge/forge/$forge/forge-$forge-installer.jar"

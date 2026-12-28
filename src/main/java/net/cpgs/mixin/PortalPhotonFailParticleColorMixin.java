@@ -13,7 +13,7 @@ import org.spongepowered.asm.mixin.injection.callback.CallbackInfo;
 
 @Mixin(
    value = {PortalPhotonParticle.class},
-   remap = false
+   remap = false, priority = 900
 )
 public abstract class PortalPhotonFailParticleColorMixin {
    @Inject(
@@ -33,6 +33,7 @@ public abstract class PortalPhotonFailParticleColorMixin {
    }
 
    @Redirect(
+      require = 0,
       method = {"createFailParticles"},
       at = @At(
          value = "INVOKE",

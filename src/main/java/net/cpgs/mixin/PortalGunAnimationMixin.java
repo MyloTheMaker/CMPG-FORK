@@ -1,5 +1,7 @@
 package net.cpgs.mixin;
 
+import net.portalmod.client.animation.PortalGunAnimatedTexture;
+import net.portalmod.core.util.Colour;
 import org.spongepowered.asm.mixin.injection.ModifyArg;
 import org.spongepowered.asm.mixin.Unique;
 import net.cpgs.more.client.ShownGuns;
@@ -22,7 +24,7 @@ import org.spongepowered.asm.mixin.injection.Redirect;
 import org.spongepowered.asm.mixin.injection.callback.CallbackInfo;
 
 /** Tells custom guns when PortalMod starts one of its portal gun animations. */
-@Mixin(value = {PortalGunISTER.class}, remap = false)
+@Mixin(value = {PortalGunISTER.class}, remap = false, priority = 900)
 public abstract class PortalGunAnimationMixin {
    /** A skin that is not the owner's: locked to the gun, or of a gun on a stand or on the ground. */
    @Unique
@@ -30,20 +32,23 @@ public abstract class PortalGunAnimationMixin {
    @Unique
    private static int cpgs$tint;
 
-   @Redirect(
+   // Not at the calls that look up the skin and the tint, because ApertureProps replaces those. This is after both.
+   @ModifyArg(
       method = {"func_239207_a_"},
-      at = @At(value = "INVOKE", target = "Lnet/portalmod/common/sorted/portalgun/skins/ClientSkinManager;getTintForPlayerOnSkin(Ljava/util/UUID;Ljava/lang/String;)I")
+      at = @At(value = "INVOKE", target = "Lnet/portalmod/common/sorted/portalgun/PortalGunISTER;renderGun(Lcom/mojang/blaze3d/matrix/MatrixStack;Ljava/util/UUID;Lnet/portalmod/common/sorted/portalgun/PortalGunModel;Lnet/minecraft/client/renderer/IRenderTypeBuffer;Lnet/portalmod/client/animation/PortalGunAnimatedTexture;Lnet/portalmod/core/util/Colour;Lnet/portalmod/core/util/Colour;Lnet/portalmod/core/util/Colour;ZZII)V"),
+      index = 4
    )
-   private int cpgs$useOtherTint(ClientSkinManager skins, UUID owner, String skin) {
-      return cpgs$skin != null ? cpgs$tint : skins.getTintForPlayerOnSkin(owner, skin);
+   private PortalGunAnimatedTexture cpgs$useOtherSkin(PortalGunAnimatedTexture texture) {
+      return cpgs$skin != null ? ClientSkinManager.getInstance().getSkinTexture(cpgs$skin) : texture;
    }
 
    @ModifyArg(
       method = {"func_239207_a_"},
-      at = @At(value = "INVOKE", target = "Lnet/portalmod/common/sorted/portalgun/skins/ClientSkinManager;getSkinTexture(Ljava/lang/String;)Lnet/portalmod/client/animation/PortalGunAnimatedTexture;")
+      at = @At(value = "INVOKE", target = "Lnet/portalmod/common/sorted/portalgun/PortalGunISTER;renderGun(Lcom/mojang/blaze3d/matrix/MatrixStack;Ljava/util/UUID;Lnet/portalmod/common/sorted/portalgun/PortalGunModel;Lnet/minecraft/client/renderer/IRenderTypeBuffer;Lnet/portalmod/client/animation/PortalGunAnimatedTexture;Lnet/portalmod/core/util/Colour;Lnet/portalmod/core/util/Colour;Lnet/portalmod/core/util/Colour;ZZII)V"),
+      index = 7
    )
-   private String cpgs$useOtherSkin(String skin) {
-      return cpgs$skin != null ? cpgs$skin : skin;
+   private Colour cpgs$useOtherTint(Colour color) {
+      return cpgs$skin == null ? color : cpgs$tint == 0 ? Colour.WHITE : new Colour(cpgs$tint).opaque();
    }
 
    @Inject(method = {"startShootAnimation"}, at = {@At("HEAD")})
@@ -80,6 +85,7 @@ public abstract class PortalGunAnimationMixin {
    }
 
    @Redirect(
+      require = 0,
       method = {"func_239207_a_"},
       at = @At(value = "INVOKE", target = "Lnet/portalmod/client/animation/Animation;compute(J)D")
    )

@@ -18,7 +18,7 @@ import org.spongepowered.asm.mixin.injection.Redirect;
 
 @Mixin(
    value = {PortalPhotonParticle.class},
-   remap = false
+   remap = false, priority = 900
 )
 public abstract class PortalPhotonGradientSpinParticleColorMixin {
    @Shadow
@@ -26,6 +26,7 @@ public abstract class PortalPhotonGradientSpinParticleColorMixin {
    private PortalEntity portal;
 
    @Redirect(
+      require = 0,
       method = {"calculatePos"},
       at = @At(
          value = "INVOKE",
@@ -42,6 +43,7 @@ public abstract class PortalPhotonGradientSpinParticleColorMixin {
    }
 
    @Redirect(
+      require = 0,
       method = {"createRadialParticle"},
       at = @At(
          value = "INVOKE",

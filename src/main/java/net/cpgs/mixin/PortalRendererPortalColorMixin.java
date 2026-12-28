@@ -18,7 +18,7 @@ import org.spongepowered.asm.mixin.injection.callback.CallbackInfo;
 
 @Mixin(
    value = {PortalRenderer.class},
-   remap = false
+   remap = false, priority = 900
 )
 public abstract class PortalRendererPortalColorMixin {
    @Unique
@@ -33,6 +33,7 @@ public abstract class PortalRendererPortalColorMixin {
    }
 
    @Redirect(
+      require = 0,
       method = {"renderBorder"},
       at = @At(
          value = "INVOKE",
@@ -46,6 +47,7 @@ public abstract class PortalRendererPortalColorMixin {
    }
 
    @Redirect(
+      require = 0,
       method = {"renderHighlights"},
       at = @At(
          value = "INVOKE",

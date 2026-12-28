@@ -432,7 +432,23 @@ public final class SkinOverrideLoader {
       try {
          Files.move(var0, var1, StandardCopyOption.ATOMIC_MOVE);
       } catch (IOException var3) {
-         Files.move(var0, var1, StandardCopyOption.REPLACE_EXISTING);
+         if (!Files.isDirectory(var0)) {
+            Files.move(var0, var1, StandardCopyOption.REPLACE_EXISTING);
+            return;
+         }
+
+         // The temporary folder is on another drive, and Java cannot move folders with something in them there. Copied
+         // next to the target first, so that a copy that fails does not leave half a folder behind.
+         Path copy = Files.createTempDirectory(var1.toAbsolutePath().getParent(), var1.getFileName() + "-new-");
+
+         try {
+            copyDirectoryContents(var0, copy);
+            Files.move(copy, var1, StandardCopyOption.ATOMIC_MOVE);
+         } finally {
+            deleteQuietly(copy);
+         }
+
+         deleteDirectory(var0);
       }
    }
 

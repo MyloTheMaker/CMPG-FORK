@@ -15,7 +15,7 @@ import org.spongepowered.asm.mixin.injection.callback.CallbackInfo;
 
 @Mixin(
    value = {PortalGunISTER.class},
-   remap = false
+   remap = false, priority = 900
 )
 public abstract class PortalGunISTERPortalOverlayMixin {
    @Inject(
@@ -35,6 +35,7 @@ public abstract class PortalGunISTERPortalOverlayMixin {
    }
 
    @Redirect(
+      require = 0,
       method = {"func_239207_a_"},
       at = @At(
          value = "INVOKE",
