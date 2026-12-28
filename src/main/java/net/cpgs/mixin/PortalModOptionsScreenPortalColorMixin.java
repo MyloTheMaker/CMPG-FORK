@@ -41,7 +41,7 @@ public abstract class PortalModOptionsScreenPortalColorMixin extends Screen {
          this.cpgs$saveOptions();
          Minecraft.getInstance().setScreen(new PortalColorOverrideScreen(this));
       }));
-      this.addButton(new Button(var6, var7 + var5, var2 * 2 + 10, var3, cpgs$modeText(), button -> {
+      this.addButton(new Button(this.width / 2 - 200, var7 + var5, 400, var3, cpgs$modeText(), button -> {
          MoreSettings.save(!MoreSettings.isSaved());
          button.setMessage(cpgs$modeText());
       }, (button, matrices, mouseX, mouseY) -> this.renderTooltip(matrices, Minecraft.getInstance().font.split(new TranslationTextComponent("options.customizableportalgunskins.mode.about"), 260), mouseX, mouseY)));
