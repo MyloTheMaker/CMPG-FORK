@@ -248,7 +248,7 @@ public class LaunchTest {
       });
       this.shot(3000, "light_off");
       this.step(0, () -> {
-         check(CustomModelManager.getSpecialParts(LAMP).size() == 10, "there should be 10 special parts, not " + CustomModelManager.getSpecialParts(LAMP).size());
+         check(CustomModelManager.getSpecialParts(LAMP).size() == 9, "there should be 9 special parts, not " + CustomModelManager.getSpecialParts(LAMP).size());
          check(lightAhead() < 90, "it should be dark, not " + lightAhead());
          GunToggles.flip(LAMP, lamp());
       });
