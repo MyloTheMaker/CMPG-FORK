@@ -1,5 +1,6 @@
 package net.cpgs.anim;
 
+import net.cpgs.more.client.ShownGuns;
 import java.util.List;
 import java.util.Map;
 import java.util.UUID;
@@ -32,6 +33,12 @@ public final class GunRenderContext {
       end();
       gun = PortalGun.getUUID(stack).orElse(null);
       lastPortal = stack.hasTag() ? stack.getTag().getInt("LastPortal") : 0;
+      if (ShownGuns.getState() != null) {
+         state = ShownGuns.getState();
+         owner = ShownGuns.NOBODY;
+         return;
+      }
+
       switch (type) {
          case FIRST_PERSON_LEFT_HAND:
          case FIRST_PERSON_RIGHT_HAND:

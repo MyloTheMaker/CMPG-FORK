@@ -1,5 +1,8 @@
 package net.cpgs.mixin;
 
+import org.spongepowered.asm.mixin.injection.ModifyArg;
+import org.spongepowered.asm.mixin.Unique;
+import net.cpgs.more.client.ShownGuns;
 import com.mojang.blaze3d.matrix.MatrixStack;
 import java.util.UUID;
 import net.cpgs.anim.GunAction;
@@ -21,6 +24,28 @@ import org.spongepowered.asm.mixin.injection.callback.CallbackInfo;
 /** Tells custom guns when PortalMod starts one of its portal gun animations. */
 @Mixin(value = {PortalGunISTER.class}, remap = false)
 public abstract class PortalGunAnimationMixin {
+   /** A skin that is not the owner's: locked to the gun, or of a gun on a stand or on the ground. */
+   @Unique
+   private static String cpgs$skin;
+   @Unique
+   private static int cpgs$tint;
+
+   @Redirect(
+      method = {"func_239207_a_"},
+      at = @At(value = "INVOKE", target = "Lnet/portalmod/common/sorted/portalgun/skins/ClientSkinManager;getTintForPlayerOnSkin(Ljava/util/UUID;Ljava/lang/String;)I")
+   )
+   private int cpgs$useOtherTint(ClientSkinManager skins, UUID owner, String skin) {
+      return cpgs$skin != null ? cpgs$tint : skins.getTintForPlayerOnSkin(owner, skin);
+   }
+
+   @ModifyArg(
+      method = {"func_239207_a_"},
+      at = @At(value = "INVOKE", target = "Lnet/portalmod/common/sorted/portalgun/skins/ClientSkinManager;getSkinTexture(Ljava/lang/String;)Lnet/portalmod/client/animation/PortalGunAnimatedTexture;")
+   )
+   private String cpgs$useOtherSkin(String skin) {
+      return cpgs$skin != null ? cpgs$skin : skin;
+   }
+
    @Inject(method = {"startShootAnimation"}, at = {@At("HEAD")})
    private static void cpgs$startShoot(UUID gun, CallbackInfo info) {
       GunStateTracker.onLocalAction(GunAction.SHOOT, gun);
@@ -43,7 +68,9 @@ public abstract class PortalGunAnimationMixin {
 
    @Inject(method = {"func_239207_a_"}, at = {@At("HEAD")})
    private void cpgs$beginGun(ItemStack stack, TransformType type, MatrixStack matrix, IRenderTypeBuffer buffer, int light, int overlay, CallbackInfo info) {
-      String skin = ClientSkinManager.getInstance().getSelectedSkinForPlayer(PortalGunISTER.renderingPortalGunOwner);
+      cpgs$skin = ShownGuns.getSkinInstead(stack);
+      cpgs$tint = cpgs$skin == null ? 0 : ShownGuns.getTintInstead(stack, cpgs$skin);
+      String skin = cpgs$skin != null ? cpgs$skin : ClientSkinManager.getInstance().getSelectedSkinForPlayer(PortalGunISTER.renderingPortalGunOwner);
       GunRenderContext.begin(stack, type, CustomModelManager.getAnimations(skin));
    }
 

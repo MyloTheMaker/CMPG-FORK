@@ -1,5 +1,6 @@
 package net.cpgs.light;
 
+import net.cpgs.more.client.ShownGuns;
 import java.io.File;
 import java.io.FileInputStream;
 import java.io.FileOutputStream;
@@ -37,7 +38,6 @@ import net.minecraftforge.client.event.ClientChatEvent;
 import net.minecraftforge.client.event.RenderWorldLastEvent;
 import net.minecraftforge.eventbus.api.SubscribeEvent;
 import net.minecraftforge.fml.common.Mod;
-import net.portalmod.common.sorted.portalgun.skins.ClientSkinManager;
 import net.portalmod.core.util.Colour;
 
 /**
@@ -202,7 +202,7 @@ public final class GunLights {
          return result;
       }
 
-      String skin = ClientSkinManager.getInstance().getSelectedSkinForPlayer(local ? null : player.getUUID());
+      String skin = ShownGuns.getSkin(player, local);
       List<SpecialPart> parts = CustomModelManager.getSpecialParts(skin);
       GunPose pose = null;
 

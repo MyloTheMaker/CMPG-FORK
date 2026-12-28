@@ -1,5 +1,6 @@
 package net.cpgs.anim;
 
+import net.cpgs.more.client.ShownGuns;
 import java.util.Locale;
 import java.util.Map;
 import java.util.Random;
@@ -14,7 +15,6 @@ import net.minecraft.particles.RedstoneParticleData;
 import net.minecraft.util.ResourceLocation;
 import net.minecraft.util.math.vector.Vector3d;
 import net.minecraft.util.registry.Registry;
-import net.portalmod.common.sorted.portalgun.skins.ClientSkinManager;
 
 /** Plays the sound and particle keyframes of every gun in sight. */
 public final class GunEffectPlayer {
@@ -37,7 +37,7 @@ public final class GunEffectPlayer {
          return;
       }
 
-      String skin = ClientSkinManager.getInstance().getSelectedSkinForPlayer(local ? null : player.getUUID());
+      String skin = ShownGuns.getSkin(player, local);
       Map<GunAction, GunAnimation> animations = CustomModelManager.getAnimations(skin);
       int lastPortal = gun.hasTag() ? gun.getTag().getInt("LastPortal") : 0;
       state.playEffects(animations, lastPortal, before, now, effect -> play(effect, player, local, skin));

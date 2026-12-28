@@ -1,5 +1,9 @@
 package net.cpgs;
 
+import net.minecraftforge.fml.javafmlmod.FMLJavaModLoadingContext;
+import net.cpgs.more.client.MoreClient;
+import net.cpgs.more.MoreContent;
+import net.cpgs.more.MoreSettings;
 import net.cpgs.featured.FeaturedSkinCatalog;
 import net.cpgs.override.SkinOverrideLoader;
 import net.cpgs.sound.GunSounds;
@@ -24,6 +28,13 @@ public class CustomizablePortalGunSkins {
          .registerExtensionPoint(ExtensionPoint.DISPLAYTEST, () -> Pair.of(() -> FMLNetworkConstants.IGNORESERVERONLY, (version, isServer) -> true));
       if (FMLEnvironment.dist == Dist.CLIENT) {
          GunSounds.register();
+      }
+
+      if (MoreSettings.ADDS_MORE) {
+         MoreContent.register(FMLJavaModLoadingContext.get().getModEventBus());
+         if (FMLEnvironment.dist == Dist.CLIENT) {
+            MoreClient.register(FMLJavaModLoadingContext.get().getModEventBus());
+         }
       }
 
       SkinOverrideLoader.init();

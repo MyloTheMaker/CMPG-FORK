@@ -1,0 +1,10 @@
+{
+  "variants": {
+    "powered=false": {
+      "model": "customizableportalgunskins:block/gun_stand"
+    },
+    "powered=true": {
+      "model": "customizableportalgunskins:block/gun_stand_on"
+    }
+  }
+}

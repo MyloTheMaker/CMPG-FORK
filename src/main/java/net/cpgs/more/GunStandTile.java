@@ -1,0 +1,390 @@
+package net.cpgs.more;
+
+import java.util.ArrayList;
+import java.util.List;
+import java.util.Optional;
+import java.util.UUID;
+import net.cpgs.more.client.ShownGuns;
+import net.minecraft.block.BlockState;
+import net.minecraft.entity.player.PlayerEntity;
+import net.minecraft.item.ItemStack;
+import net.minecraft.nbt.CompoundNBT;
+import net.minecraft.network.NetworkManager;
+import net.minecraft.network.play.server.SUpdateTileEntityPacket;
+import net.minecraft.tileentity.ITickableTileEntity;
+import net.minecraft.tileentity.TileEntity;
+import net.minecraft.util.Direction;
+import net.minecraft.util.SoundCategory;
+import net.minecraft.util.SoundEvent;
+import net.minecraft.util.math.AxisAlignedBB;
+import net.minecraft.util.math.BlockPos;
+import net.minecraft.util.math.BlockRayTraceResult;
+import net.minecraft.util.math.MathHelper;
+import net.minecraft.util.math.RayTraceContext;
+import net.minecraft.util.math.RayTraceResult;
+import net.minecraft.util.math.vector.Vector3d;
+import net.minecraft.util.text.TranslationTextComponent;
+import net.minecraftforge.api.distmarker.Dist;
+import net.minecraftforge.fml.DistExecutor;
+import net.minecraftforge.fml.network.PacketDistributor;
+import net.minecraftforge.items.ItemHandlerHelper;
+import net.portalmod.common.sorted.antline.indicator.IndicatorActivated;
+import net.portalmod.common.sorted.antline.indicator.IndicatorInfo;
+import net.portalmod.common.sorted.portal.PortalEnd;
+import net.portalmod.common.sorted.portal.PortalEntity;
+import net.portalmod.common.sorted.portal.PortalPlacer;
+import net.portalmod.common.sorted.portalgun.PortalGun;
+import net.portalmod.common.sorted.portalgun.SPortalGunFailShotPacket;
+import net.portalmod.core.init.GameRuleInit;
+import net.portalmod.core.init.PacketInit;
+import net.portalmod.core.init.SoundInit;
+import net.portalmod.core.math.Vec3;
+import net.portalmod.core.util.ModUtil;
+
+public class GunStandTile extends TileEntity implements ITickableTileEntity {
+   /** What the stand does with a redstone signal. */
+   public static final int FIRE = 0;
+   public static final int REPEAT = 1;
+   public static final int TURN = 2;
+   public static final int SPIN = 3;
+   public static final int STILL = 4;
+   public static final int MODES = 5;
+   /** Which portal it fires. */
+   public static final int LEFT = 0;
+   public static final int RIGHT = 1;
+   public static final int BOTH = 2;
+   private static final double RANGE = 200.0;
+   private static final int SHOT_EVENT = 1;
+
+   private ItemStack gun = ItemStack.EMPTY;
+   private String skin = "";
+   private int tint;
+   private float yaw;
+   private float pitch;
+   private float height = 0.3F;
+   private int mode = FIRE;
+   private int side = LEFT;
+   private int interval = 60;
+   private float turn = 90.0F;
+   private boolean copies;
+   private boolean locked;
+   /** True for a signal while the gun is there, false for a signal after somebody took it. */
+   private boolean signalWithGun;
+   private boolean taken;
+   private boolean lastWasLeft;
+   private int timer;
+   /** Client only: turning looks smooth. */
+   private float shownYaw = Float.NaN;
+   private float shownYawBefore;
+
+   public GunStandTile() {
+      super(MoreContent.STAND_TILE.get());
+   }
+
+   public ItemStack getGun() {
+      return this.gun;
+   }
+
+   public String getSkin() {
+      return this.skin;
+   }
+
+   public int getTint() {
+      return this.tint;
+   }
+
+   public float getPitch() {
+      return this.pitch;
+   }
+
+   public float getHeight() {
+      return this.height;
+   }
+
+   public void setYaw(float yaw) {
+      this.yaw = MathHelper.wrapDegrees(yaw);
+      this.sync();
+   }
+
+   public float getShownYaw(float partialTicks) {
+      return Float.isNaN(this.shownYaw) ? this.yaw : this.shownYawBefore + (this.shownYaw - this.shownYawBefore) * partialTicks;
+   }
+
+   // ------------------------------------------------------------------ the gun
+
+   /** @param skin what the player has selected, because servers do not know about custom skins */
+   public void put(PlayerEntity player, ItemStack stack, String skin, int tint) {
+      PortalGun.addUUID(stack);
+      PortalGun.setHolding(stack, false);
+      ((PortalGun)stack.getItem()).addDefaultNbt(stack.getOrCreateTag());
+      this.gun = stack;
+      this.skin = SkinLock.isValid(skin) ? skin : "";
+      this.tint = tint;
+      this.taken = false;
+      this.playSound(SoundInit.PORTALGUN_DROP.get());
+      this.sync();
+   }
+
+   public void take(PlayerEntity player) {
+      if (this.gun.isEmpty()) {
+         return;
+      }
+
+      if (this.locked) {
+         player.displayClientMessage(new TranslationTextComponent("message.customizableportalgunskins.gun_locked"), true);
+         return;
+      }
+
+      if (this.copies) {
+         if (player.inventory.items.stream().anyMatch(stack -> stack.getItem() instanceof PortalGun)) {
+            player.displayClientMessage(new TranslationTextComponent("message.customizableportalgunskins.has_gun"), true);
+            return;
+         }
+
+         ItemStack copy = this.gun.copy();
+         PortalGun.onDuplicate(copy);
+         copy.getOrCreateTag().putInt("LastPortal", 0);
+         ItemHandlerHelper.giveItemToPlayer(player, copy);
+      } else {
+         ItemHandlerHelper.giveItemToPlayer(player, this.gun);
+         this.gun = ItemStack.EMPTY;
+      }
+
+      this.taken = true;
+      this.sync();
+   }
+
+   // ------------------------------------------------------------------ redstone
+
+   @Override
+   public void tick() {
+      if (this.level == null) {
+         return;
+      }
+
+      if (this.level.isClientSide) {
+         if (Float.isNaN(this.shownYaw)) {
+            this.shownYaw = this.yaw;
+         }
+
+         this.shownYawBefore = this.shownYaw;
+         this.shownYaw += this.mode == SPIN ? 1.5F : MathHelper.clamp(MathHelper.wrapDegrees(this.yaw - this.shownYaw), -7.5F, 7.5F);
+         return;
+      }
+
+      BlockState state = this.getBlockState();
+      if (!(state.getBlock() instanceof GunStandBlock)) {
+         return;
+      }
+
+      boolean before = state.getValue(GunStandBlock.POWERED);
+      boolean powered = this.level.hasNeighborSignal(this.worldPosition) || this.hasActiveIndicators();
+      boolean signal = this.signalWithGun ? !this.gun.isEmpty() : this.taken;
+      if (powered != before || signal != state.getValue(GunStandBlock.SIGNAL)) {
+         this.level.setBlock(this.worldPosition, state.setValue(GunStandBlock.POWERED, powered).setValue(GunStandBlock.SIGNAL, signal), 3);
+      }
+
+      if (!powered || this.gun.isEmpty()) {
+         this.timer = 0;
+      } else if (this.mode == FIRE) {
+         if (!before) {
+            this.fire();
+         }
+      } else if (this.mode == REPEAT) {
+         if (this.timer == 0) {
+            this.fire();
+         }
+
+         this.timer = (this.timer + 1) % this.interval;
+      } else if (this.mode == TURN) {
+         // Turns, waits, fires and waits again, like the first stand with a gun in Portal.
+         if (this.timer == 0) {
+            this.setYaw(this.yaw + this.turn);
+         } else if (this.timer == this.interval / 2) {
+            this.fire();
+         }
+
+         this.timer = (this.timer + 1) % this.interval;
+      }
+   }
+
+   /** PortalMod's own test elements listen to antline indicators next to them, so the stand does as well. */
+   private boolean hasActiveIndicators() {
+      List<BlockPos> around = new ArrayList<>();
+
+      for (Direction direction : Direction.values()) {
+         around.add(this.worldPosition.relative(direction));
+      }
+
+      IndicatorInfo info = IndicatorActivated.checkPositions(this.level, around);
+      return info.hasIndicators && info.allIndicatorsActivated;
+   }
+
+   public Vector3d getGunPosition() {
+      return new Vector3d((double)this.worldPosition.getX() + 0.5, (double)this.worldPosition.getY() + 1.0 + (double)this.height, (double)this.worldPosition.getZ() + 0.5);
+   }
+
+   /** Does what PortalMod does for a player's shot, without a player. */
+   public void fire() {
+      if (this.level == null || this.level.isClientSide || !(this.gun.getItem() instanceof PortalGun)) {
+         return;
+      }
+
+      CompoundNBT tag = this.gun.getOrCreateTag();
+      Optional<UUID> uuid = PortalGun.getUUID(this.gun);
+      if (!uuid.isPresent()) {
+         return;
+      }
+
+      boolean left = this.side == LEFT || this.side == BOTH && !this.lastWasLeft;
+      if (tag.getString("Locked").equals(left ? "Left" : "Right")) {
+         left = !left;
+      }
+
+      this.lastWasLeft = left;
+      PortalEnd end = left ? PortalEnd.PRIMARY : PortalEnd.SECONDARY;
+      this.playSound(left ? SoundInit.PORTALGUN_FIRE_PRIMARY.get() : SoundInit.PORTALGUN_FIRE_SECONDARY.get());
+      this.level.blockEvent(this.worldPosition, this.getBlockState().getBlock(), SHOT_EVENT, left ? 0 : 1);
+      Vector3d look = Vector3d.directionFromRotation(this.pitch, this.yaw);
+      BlockRayTraceResult hit = this.aim(this.getGunPosition(), look);
+      if (hit.getType() == RayTraceResult.Type.MISS) {
+         return;
+      }
+
+      Direction face = hit.getDirection();
+      Direction up = face.getAxis().isHorizontal() ? Direction.UP : Direction.fromYRot((double)this.yaw);
+      String color = tag.getString(left ? "LeftColor" : "RightColor");
+      Vec3 place = new Vec3(hit.getLocation());
+      boolean overwrite = this.level.getGameRules().getBoolean(GameRuleInit.ALLOW_PORTAL_OVERWRITE);
+      PortalEntity portal = PortalPlacer.placePortal(this.level, end, color, uuid.get(), place.clone(), face, up, false, overwrite, null, null);
+      if (portal == null) {
+         this.level.playSound(null, place.x, place.y, place.z, SoundInit.PORTALGUN_MISS.get(), SoundCategory.BLOCKS, 1.0F, ModUtil.randomSlightSoundPitch());
+         PacketInit.INSTANCE.send(PacketDistributor.DIMENSION.with(() -> this.level.dimension()), new SPortalGunFailShotPacket(place, new Vec3(face), new Vec3(up), color));
+      } else {
+         tag.putInt("LastPortal", left ? -1 : 1);
+         this.sync();
+      }
+   }
+
+   private BlockRayTraceResult aim(Vector3d from, Vector3d look) {
+      // Looking into an area that is not loaded would make the server load all of it.
+      double range = 8.0;
+      while (range < RANGE && this.level.hasChunkAt(new BlockPos(from.add(look.scale(range + 8.0))))) {
+         range += 8.0;
+      }
+
+      Vector3d to = from.add(look.scale(range));
+      BlockRayTraceResult hit = PortalGun.customClip(this.level, new RayTraceContext(from, to, RayTraceContext.BlockMode.COLLIDER, RayTraceContext.FluidMode.NONE, null));
+      if (hit.getType() != RayTraceResult.Type.MISS && hit.getBlockPos().equals(this.worldPosition)) {
+         // Aimed down at the stand itself: shoot through it.
+         Vector3d behind = hit.getLocation().add(look.scale(1.5));
+         hit = PortalGun.customClip(this.level, new RayTraceContext(behind, to, RayTraceContext.BlockMode.COLLIDER, RayTraceContext.FluidMode.NONE, null));
+      }
+
+      return hit;
+   }
+
+   /** Inside the block, which tells clients that no player fired this shot. */
+   private void playSound(SoundEvent sound) {
+      this.level.playSound(null, this.worldPosition, sound, SoundCategory.BLOCKS, 1.0F, ModUtil.randomSoundPitch());
+   }
+
+   @Override
+   public boolean triggerEvent(int id, int value) {
+      if (id != SHOT_EVENT) {
+         return super.triggerEvent(id, value);
+      }
+
+      if (this.level != null && this.level.isClientSide) {
+         DistExecutor.unsafeRunWhenOn(Dist.CLIENT, () -> () -> ShownGuns.shoot(this, this.gun, value == 0));
+      }
+
+      return true;
+   }
+
+   // ------------------------------------------------------------------ settings and saving
+
+   public CompoundNBT getSettings() {
+      CompoundNBT tag = new CompoundNBT();
+      tag.putFloat("Yaw", this.yaw);
+      tag.putFloat("Pitch", this.pitch);
+      tag.putFloat("Height", this.height);
+      tag.putInt("Mode", this.mode);
+      tag.putInt("Side", this.side);
+      tag.putInt("Interval", this.interval);
+      tag.putFloat("Turn", this.turn);
+      tag.putBoolean("Copies", this.copies);
+      tag.putBoolean("Locked", this.locked);
+      tag.putBoolean("SignalWithGun", this.signalWithGun);
+      return tag;
+   }
+
+   public void setSettings(CompoundNBT tag) {
+      this.yaw = MathHelper.wrapDegrees(finite(tag.getFloat("Yaw"), 0.0F));
+      this.pitch = MathHelper.clamp(finite(tag.getFloat("Pitch"), 0.0F), -90.0F, 90.0F);
+      this.height = MathHelper.clamp(finite(tag.getFloat("Height"), 0.3F), 0.0F, 1.0F);
+      this.mode = MathHelper.clamp(tag.getInt("Mode"), 0, MODES - 1);
+      this.side = MathHelper.clamp(tag.getInt("Side"), 0, BOTH);
+      this.interval = MathHelper.clamp(tag.getInt("Interval"), 10, 400);
+      this.turn = MathHelper.clamp(finite(tag.getFloat("Turn"), 90.0F), -180.0F, 180.0F);
+      this.copies = tag.getBoolean("Copies");
+      this.locked = tag.getBoolean("Locked");
+      this.signalWithGun = tag.getBoolean("SignalWithGun");
+   }
+
+   static float finite(float value, float otherwise) {
+      return Float.isNaN(value) || Float.isInfinite(value) ? otherwise : value;
+   }
+
+   public void sync() {
+      this.setChanged();
+      if (this.level != null && !this.level.isClientSide) {
+         this.level.sendBlockUpdated(this.worldPosition, this.getBlockState(), this.getBlockState(), 2);
+      }
+   }
+
+   @Override
+   public CompoundNBT save(CompoundNBT tag) {
+      tag.put("Settings", this.getSettings());
+      tag.put("Gun", this.gun.save(new CompoundNBT()));
+      tag.putString("Skin", this.skin);
+      tag.putInt("Tint", this.tint);
+      tag.putBoolean("Taken", this.taken);
+      tag.putBoolean("LastWasLeft", this.lastWasLeft);
+      return super.save(tag);
+   }
+
+   @Override
+   public void load(BlockState state, CompoundNBT tag) {
+      super.load(state, tag);
+      if (tag.contains("Settings")) {
+         this.setSettings(tag.getCompound("Settings"));
+      }
+
+      this.gun = ItemStack.of(tag.getCompound("Gun"));
+      this.skin = tag.getString("Skin");
+      this.tint = tag.getInt("Tint");
+      this.taken = tag.getBoolean("Taken");
+      this.lastWasLeft = tag.getBoolean("LastWasLeft");
+   }
+
+   @Override
+   public CompoundNBT getUpdateTag() {
+      return this.save(new CompoundNBT());
+   }
+
+   @Override
+   public SUpdateTileEntityPacket getUpdatePacket() {
+      return new SUpdateTileEntityPacket(this.worldPosition, -1, this.getUpdateTag());
+   }
+
+   @Override
+   public void onDataPacket(NetworkManager connection, SUpdateTileEntityPacket packet) {
+      this.load(this.getBlockState(), packet.getTag());
+   }
+
+   @Override
+   public AxisAlignedBB getRenderBoundingBox() {
+      return new AxisAlignedBB(this.worldPosition).inflate(1.0, 2.0, 1.0);
+   }
+}

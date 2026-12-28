@@ -1,0 +1,35 @@
+{
+  "type": "forge:conditional",
+  "recipes": [
+    {
+      "conditions": [
+        {
+          "type": "forge:item_exists",
+          "item": "customizableportalgunskins:gun_stand"
+        }
+      ],
+      "recipe": {
+        "type": "minecraft:crafting_shaped",
+        "pattern": [
+          "R R",
+          " I ",
+          "ISI"
+        ],
+        "key": {
+          "R": {
+            "item": "minecraft:redstone"
+          },
+          "I": {
+            "item": "minecraft:iron_ingot"
+          },
+          "S": {
+            "item": "minecraft:smooth_stone"
+          }
+        },
+        "result": {
+          "item": "customizableportalgunskins:gun_stand"
+        }
+      }
+    }
+  ]
+}

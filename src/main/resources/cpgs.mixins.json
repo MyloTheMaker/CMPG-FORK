@@ -33,6 +33,7 @@
       "MinecraftSkinCycleMixin",
       "PortalGunAnimationMixin",
       "PlayedSoundMixin",
+      "PortalGunClickMixin",
       "WorldRendererLightMixin",
       "EntityRendererLightMixin"
   ]

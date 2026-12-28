@@ -1,5 +1,6 @@
 package net.cpgs.light;
 
+import net.cpgs.more.client.ShownGuns;
 import java.util.List;
 import net.cpgs.anim.GunPose;
 import net.cpgs.anim.GunStateTracker;
@@ -11,7 +12,6 @@ import net.minecraftforge.api.distmarker.Dist;
 import net.minecraftforge.client.event.EntityViewRenderEvent;
 import net.minecraftforge.eventbus.api.SubscribeEvent;
 import net.minecraftforge.fml.common.Mod;
-import net.portalmod.common.sorted.portalgun.skins.ClientSkinManager;
 
 /** Lets a group called "camera" shake or tilt the view of the player who holds the gun. Aiming is not affected. */
 @Mod.EventBusSubscriber(modid = "customizableportalgunskins", value = Dist.CLIENT)
@@ -31,7 +31,7 @@ public final class GunCamera {
          return;
       }
 
-      String skin = ClientSkinManager.getInstance().getSelectedSkinForPlayer(null);
+      String skin = ShownGuns.getOwnSkin();
       List<SpecialPart> parts = CustomModelManager.getSpecialParts(skin);
 
       for (SpecialPart part : parts) {

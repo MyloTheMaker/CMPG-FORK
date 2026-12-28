@@ -303,6 +303,8 @@ public class LaunchTest {
       this.shot(1400, "inspect_open");
       this.shot(1450, "hand_closes_panel");
 
+      this.addsMore(mc);
+
       // The refresh button. One upload is made to look outdated, so that there is something to download from the site.
       this.step(0, () -> {
          File list = new File(mc.gameDirectory, "portalmod_skin_override/site_sync.json");
@@ -333,6 +335,103 @@ public class LaunchTest {
          mc.stop();
       });
       MinecraftForge.EVENT_BUS.addListener((Consumer<TickEvent.RenderTickEvent>)this::onRender);
+   }
+
+   /** Gun stands with redstone and antlines, guns on the ground and locked skins. The workflow turns "adds more" on. */
+   private void addsMore(Minecraft mc) {
+      net.minecraft.util.math.BlockPos[] at = new net.minecraft.util.math.BlockPos[1];
+      java.util.function.Supplier<net.cpgs.more.GunStandTile> stand = () -> (net.cpgs.more.GunStandTile)mc.level.getBlockEntity(at[0]);
+      this.step(500, () -> {
+         this.other.setPos(mc.player.getX() - 30.0, mc.player.getY(), mc.player.getZ());
+         this.other.lerpTo(this.other.getX(), this.other.getY(), this.other.getZ(), 0.0F, 0.0F, 1, true);
+         ClientSkinManager.getInstance().onSkinSelected("innovations", 0);
+         at[0] = mc.player.blockPosition().offset(0, 0, 3);
+         String x = at[0].getX() + " ";
+         int y = at[0].getY();
+         int z = at[0].getZ();
+         mc.player.chat("/fill " + (at[0].getX() - 3) + " " + y + " " + (z + 4) + " " + (at[0].getX() + 3) + " " + (y + 4) + " " + (z + 4) + " portalmod:lunecast");
+         mc.player.chat("/setblock " + x + y + " " + z + " customizableportalgunskins:gun_stand");
+         mc.player.xRot = 25.0F;
+      });
+      this.step(1500, () -> {
+         check(stand.get() != null && stand.get().getGun().isEmpty(), "there should be an empty stand");
+         check(net.cpgs.more.client.MoreClient.onRightClickWithGun(), "the click should be for the stand, not on " + mc.hitResult);
+      });
+      this.shot(1500, "more_stand");
+      this.step(0, () -> {
+         check(!stand.get().getGun().isEmpty() && mc.player.getMainHandItem().isEmpty(), "the gun should be on the stand");
+         check(stand.get().getSkin().equals("innovations"), "the gun should keep the skin, not " + stand.get().getSkin());
+         mc.player.chat("/setblock " + (at[0].getX() + 1) + " " + at[0].getY() + " " + at[0].getZ() + " minecraft:redstone_block");
+      });
+      this.shot(700, "more_stand_fires");
+      this.step(600, () -> {
+         check(stand.get().getGun().getTag().getInt("LastPortal") == -1, "redstone should have fired the left portal");
+         check(mc.level.getEntitiesOfClass(net.portalmod.common.sorted.portal.PortalEntity.class, mc.player.getBoundingBox().inflate(10.0)).stream().anyMatch(portal -> portal.getGunUUID().equals(net.portalmod.common.sorted.portalgun.PortalGun.getUUID(stand.get().getGun()).get())), "there should be a portal of the stand's gun");
+         net.minecraft.nbt.CompoundNBT settings = stand.get().getSettings();
+         settings.putInt("Mode", net.cpgs.more.GunStandTile.TURN);
+         settings.putInt("Interval", 20);
+         net.cpgs.more.MoreNetwork.CHANNEL.sendToServer(new net.cpgs.more.MoreNetwork.EditStand(at[0], settings, false));
+      });
+      this.step(1700, () -> check(Math.abs(stand.get().getSettings().getFloat("Yaw")) > 80.0F, "the stand should have turned"));
+      this.step(0, () -> net.cpgs.more.client.MoreClient.openStand(stand.get()));
+      this.shot(600, "more_stand_settings");
+      this.step(0, () -> {
+         mc.setScreen(null);
+         check(net.cpgs.more.client.MoreClient.useStand(at[0]), "the stand should be in use");
+      });
+      this.step(1000, () -> {
+         check(stand.get().getGun().isEmpty() && !mc.player.getMainHandItem().isEmpty(), "the gun should be back in the hand");
+         check(mc.level.getBlockState(at[0]).getValue(net.cpgs.more.GunStandBlock.SIGNAL), "the stand should tell that the gun was taken");
+         net.cpgs.more.client.MoreClient.lock("glow_test", 0);
+      });
+      this.step(700, () -> {
+         check(net.cpgs.more.client.MoreClient.isLocked("glow_test"), "the skin should be locked to the gun");
+         check(net.cpgs.more.client.ShownGuns.getOwnSkin().equals("glow_test"), "the locked skin should be shown");
+      });
+      this.shot(0, "more_locked");
+      this.step(0, () -> mc.setScreen(SkinSelectorScreen.getInstance(null)));
+      this.shot(700, "more_lock_button");
+      this.step(0, () -> {
+         mc.setScreen(null);
+         mc.player.chat("/fill " + (at[0].getX() - 1) + " " + at[0].getY() + " " + at[0].getZ() + " " + (at[0].getX() + 1) + " " + at[0].getY() + " " + at[0].getZ() + " minecraft:air");
+         mc.player.xRot = 45.0F;
+         KeyBinding.click(InputMappings.Type.KEYSYM.getOrCreate(71));
+         KeyBinding.set(InputMappings.Type.KEYSYM.getOrCreate(71), true);
+      });
+      this.shot(900, "more_placing");
+      this.step(0, () -> KeyBinding.set(InputMappings.Type.KEYSYM.getOrCreate(71), false));
+      this.step(900, () -> {
+         List<net.cpgs.more.PlacedGunEntity> guns = mc.level.getEntitiesOfClass(net.cpgs.more.PlacedGunEntity.class, mc.player.getBoundingBox().inflate(8.0));
+         check(guns.size() == 1 && mc.player.getMainHandItem().isEmpty(), "the gun should lie on the ground, not " + guns.size());
+         net.minecraft.nbt.CompoundNBT settings = guns.get(0).getSettings();
+         mc.player.chat("/give @p portalmod:portalgun");
+         net.minecraft.util.math.vector.Vector3d center = guns.get(0).getCenter();
+         mc.getSingleplayerServer().execute(() -> {
+            net.minecraft.world.server.ServerWorld world = mc.getSingleplayerServer().overworld();
+            for (int i = 0; i < 3; i++) {
+               ItemStack gun = guns.get(0).getGun().copy();
+               net.cpgs.more.SkinLock.clear(gun);
+               net.portalmod.common.sorted.portalgun.PortalGun.onDuplicate(gun);
+               world.addFreshEntity(new net.cpgs.more.PlacedGunEntity(world, gun, "innovations", 0, center.add(i - 1.3, 0.7, 1.0), 90.0F, i == 1 ? 35.0F : 0.0F, i == 2 ? 180.0F : 0.0F, i == 1 ? 2.0F : 1.0F));
+            }
+         });
+         net.cpgs.more.client.MoreClient.openPlacedGun(guns.get(0));
+      });
+      this.shot(1200, "more_placed");
+      this.step(0, () -> {
+         mc.setScreen(null);
+         PlayerEntity player = mc.player;
+         for (net.cpgs.more.PlacedGunEntity gun : mc.level.getEntitiesOfClass(net.cpgs.more.PlacedGunEntity.class, player.getBoundingBox().inflate(8.0))) {
+            net.cpgs.more.MoreNetwork.CHANNEL.sendToServer(new net.cpgs.more.MoreNetwork.UsePlacedGun(gun.getId()));
+         }
+      });
+      this.step(900, () -> {
+         check(mc.level.getEntitiesOfClass(net.cpgs.more.PlacedGunEntity.class, mc.player.getBoundingBox().inflate(8.0)).isEmpty(), "all guns should have been picked up");
+         net.portalmod.client.screens.PortalModOptionsScreen options = new net.portalmod.client.screens.PortalModOptionsScreen(null);
+         mc.setScreen(options);
+      });
+      this.shot(600, "more_options");
+      this.step(0, () -> mc.setScreen(null));
    }
 
    private void onRender(TickEvent.RenderTickEvent event) {

@@ -1253,7 +1253,7 @@ public final class RelaySkinSync {
       }
    }
 
-   private static boolean canRenderSkin(String var0, boolean var1) {
+   public static boolean canRenderSkin(String var0, boolean var1) {
       if (hasLocalSkin(var0)) {
          return true;
       } else {

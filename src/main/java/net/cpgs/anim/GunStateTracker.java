@@ -1,5 +1,6 @@
 package net.cpgs.anim;
 
+import net.cpgs.more.client.ShownGuns;
 import java.util.ArrayList;
 import java.util.HashMap;
 import java.util.List;
@@ -33,7 +34,6 @@ import net.minecraftforge.fml.client.registry.ClientRegistry;
 import net.minecraftforge.fml.common.Mod;
 import net.minecraftforge.fml.event.lifecycle.FMLClientSetupEvent;
 import net.portalmod.common.sorted.portalgun.PortalGun;
-import net.portalmod.common.sorted.portalgun.skins.ClientSkinManager;
 import net.portalmod.core.init.SoundInit;
 
 /**
@@ -104,7 +104,7 @@ public final class GunStateTracker {
       ItemStack gun = heldGun(minecraft.player);
       if (pressed && !gun.isEmpty()) {
          GunState state = track(minecraft.player).state;
-         Map<GunAction, GunAnimation> animations = CustomModelManager.getAnimations(ClientSkinManager.getInstance().getSelectedSkinForPlayer(null));
+         Map<GunAction, GunAnimation> animations = CustomModelManager.getAnimations(ShownGuns.getOwnSkin());
          if (!state.isBusy(animations, now)) {
             state.start(GunAction.INSPECT, PortalGun.getUUID(gun).orElse(null), now);
          }
@@ -112,7 +112,7 @@ public final class GunStateTracker {
    }
 
    private static void checkToggles(Minecraft minecraft) {
-      String skin = ClientSkinManager.getInstance().getSelectedSkinForPlayer(null);
+      String skin = ShownGuns.getOwnSkin();
       List<GunToggle> toggles = CustomModelManager.getToggles(skin);
       RelaySkinSync.setLocalToggles(skin, toggles.isEmpty() ? null : GunToggles.mask(skin, toggles));
       List<String> sliders = CustomModelManager.getSliders(skin);
@@ -169,6 +169,10 @@ public final class GunStateTracker {
 
    /** Called for every positioned sound the server sends. */
    public static void onSound(SoundEvent sound, double x, double y, double z) {
+      if (ShownGuns.isStand(x, y, z)) {
+         return;
+      }
+
       if (sound == SoundInit.PORTALGUN_FIRE_PRIMARY.get()) {
          onShot(GunAction.SHOOT_PRIMARY, new Vector3d(x, y, z));
       } else if (sound == SoundInit.PORTALGUN_FIRE_SECONDARY.get()) {

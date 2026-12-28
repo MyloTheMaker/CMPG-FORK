@@ -1,5 +1,8 @@
 package net.cpgs.mixin;
 
+import net.portalmod.common.sorted.portalgun.skins.ColorPickerWidget;
+import net.minecraft.util.text.TranslationTextComponent;
+import net.cpgs.more.client.MoreClient;
 import com.mojang.blaze3d.matrix.MatrixStack;
 import java.awt.Rectangle;
 import java.io.File;
@@ -46,6 +49,10 @@ public abstract class SkinSelectorScreenMixin extends Screen {
    @Shadow(
       remap = false
    )
+   private ColorPickerWidget colorPickerWidget;
+   @Shadow(
+      remap = false
+   )
    private SkinEntryWidget selectedSkin;
    @Shadow(
       remap = false
@@ -77,6 +84,8 @@ public abstract class SkinSelectorScreenMixin extends Screen {
    private Button cpgs$defaultButton;
    @Unique
    private Button cpgs$templateButton;
+   @Unique
+   private Button cpgs$lockButton;
    @Unique
    private final Set<String> cpgs$favorites = new HashSet<>();
    @Unique
@@ -148,6 +157,16 @@ public abstract class SkinSelectorScreenMixin extends Screen {
       this.cpgs$defaultButton = new Button(var2, var3 + 173, 99, 20, new StringTextComponent("Default"), var1x -> this.cpgs$selectDefaultSkin());
       this.cpgs$templateButton = new Button(var2 + 240, var9, 88, 16, new StringTextComponent("Gun Template"), var1x -> this.cpgs$downloadTemplate());
       this.addButton(this.cpgs$templateButton);
+      this.cpgs$lockButton = null;
+      if (MoreClient.isAvailable()) {
+         this.cpgs$lockButton = new Button(var2 + 240, var3 + 113, 88, 20, new TranslationTextComponent("screen.customizableportalgunskins.lock"), var1x -> {
+            if (this.selectedSkin != null && this.selectedSkin.getSkin() != null) {
+               MoreClient.lock(this.selectedSkin.getSkin().skin_id, this.cpgs$selectedTint());
+            }
+         });
+         this.addButton(this.cpgs$lockButton);
+      }
+
       this.addButton(this.cpgs$allTabButton);
       this.addButton(this.cpgs$featuredTabButton);
       this.addButton(this.cpgs$modelsTabButton);
@@ -210,6 +229,13 @@ public abstract class SkinSelectorScreenMixin extends Screen {
 
       if (this.cpgs$templateButton != null) {
          this.cpgs$templateButton.render(var1, var2, var3, var4);
+      }
+
+      if (this.cpgs$lockButton != null) {
+         String skin = this.selectedSkin == null || this.selectedSkin.getSkin() == null ? null : this.selectedSkin.getSkin().skin_id;
+         this.cpgs$lockButton.active = skin != null && MoreClient.canLock();
+         this.cpgs$lockButton.setMessage(new TranslationTextComponent("screen.customizableportalgunskins." + (skin != null && MoreClient.isLocked(skin) ? "unlock" : "lock")));
+         this.cpgs$lockButton.render(var1, var2, var3, var4);
       }
    }
 
@@ -380,6 +406,11 @@ public abstract class SkinSelectorScreenMixin extends Screen {
       }
 
       this.cpgs$updateSuggestion();
+   }
+
+   @Unique
+   private int cpgs$selectedTint() {
+      return this.selectedSkin.getSkin().tintable && this.colorPickerWidget != null ? this.colorPickerWidget.getTint().getRGBValue() : 0;
    }
 
    @Unique
