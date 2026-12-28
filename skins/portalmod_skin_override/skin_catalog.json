@@ -1816,6 +1816,16 @@
     "texture": "textures/mycelium_gun.png"
   },
   {
+    "skin_id": "srl5dcyy0p",
+    "name": "Portal Gun Template",
+    "description": "The classic portal gun with everything a gun can do: 36 animations, lights, hands, camera, toggles, glass, sounds and particles. Make it yours.",
+    "framerate": 0,
+    "tintable": false,
+    "texture": "textures/srl5dcyy0p.png",
+    "model": "models/srl5dcyy0p.bbmodel",
+    "animations": "models/srl5dcyy0p_animations.json"
+  },
+  {
     "skin_id": "innovations",
     "name": "Portal Innovations Gun",
     "description": "From a different mod",
@@ -2648,6 +2658,26 @@
     "framerate": 0,
     "tintable": false,
     "texture": "textures/ultra.png"
+  },
+  {
+    "skin_id": "z2krbe1wzx",
+    "name": "Unit 05",
+    "description": "The white gun, with everything it needs inside. A motor turns the crank, the crank drives four pumps, the pumps feed the chamber. Hold B.",
+    "framerate": 0,
+    "tintable": false,
+    "texture": "textures/z2krbe1wzx.png",
+    "model": "models/z2krbe1wzx.bbmodel",
+    "animations": "models/z2krbe1wzx_animations.json"
+  },
+  {
+    "skin_id": "ocfaw0nszy",
+    "name": "Unit 05 Hands On",
+    "description": "Unit 05 with your own hand on it, in every animation. A motor turns the crank, the crank drives four pumps, the pumps feed the chamber. Hold B.",
+    "framerate": 0,
+    "tintable": false,
+    "texture": "textures/ocfaw0nszy.png",
+    "model": "models/ocfaw0nszy.bbmodel",
+    "animations": "models/ocfaw0nszy_animations.json"
   },
   {
     "skin_id": "uranium",
