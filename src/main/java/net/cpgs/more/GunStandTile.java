@@ -93,6 +93,10 @@ public class GunStandTile extends TileEntity implements ITickableTileEntity {
       return this.gun;
    }
 
+   public float getHeight() {
+      return this.height;
+   }
+
    public GunLook getLook() {
       return this.look;
    }
