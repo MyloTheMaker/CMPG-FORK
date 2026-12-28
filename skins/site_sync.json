@@ -315,6 +315,7 @@
     "yeepsportalgun",
     "yeepsportalgun_1",
     "yellow",
+    "ytzp2xga71",
     "z2krbe1wzx",
     "zxnp755c60"
   ],
@@ -563,6 +564,8 @@
     "models/yeepsportalgun_1.bbmodel": "https://base44.app/api/apps/69f4b89c93a77477e1a8f2eb/files/mp/public/69f4b89c93a77477e1a8f2eb/5e74e3778_yeepsportalgun_1.bbmodel",
     "models/yeepsportalgun_1_animations.json": "https://base44.app/api/apps/69f4b89c93a77477e1a8f2eb/files/mp/public/69f4b89c93a77477e1a8f2eb/5e74e3778_yeepsportalgun_1.bbmodel",
     "models/yeepsportalgun_animations.json": "https://base44.app/api/apps/69f4b89c93a77477e1a8f2eb/files/mp/public/69f4b89c93a77477e1a8f2eb/8f0252c54_yeepsportalgun.bbmodel",
+    "models/ytzp2xga71.bbmodel": "https://base44.app/api/apps/69f4b89c93a77477e1a8f2eb/files/mp/public/69f4b89c93a77477e1a8f2eb/5af7146a9deb74e246111f5d6cafdd51_ytzp2xga71.bbmodel",
+    "models/ytzp2xga71_animations.json": "https://base44.app/api/apps/69f4b89c93a77477e1a8f2eb/files/mp/public/69f4b89c93a77477e1a8f2eb/5af7146a9deb74e246111f5d6cafdd51_ytzp2xga71.bbmodel",
     "models/z2krbe1wzx.bbmodel": "https://base44.app/api/apps/69f4b89c93a77477e1a8f2eb/files/mp/public/69f4b89c93a77477e1a8f2eb/64aa02733566c2620e918aa7fb349576_z2krbe1wzx.bbmodel",
     "models/z2krbe1wzx_animations.json": "https://base44.app/api/apps/69f4b89c93a77477e1a8f2eb/files/mp/public/69f4b89c93a77477e1a8f2eb/64aa02733566c2620e918aa7fb349576_z2krbe1wzx.bbmodel",
     "models/zxnp755c60.bbmodel": "https://base44.app/api/apps/69f4b89c93a77477e1a8f2eb/files/mp/public/69f4b89c93a77477e1a8f2eb/6b2f810aef79ae83c47cddbcad9a8b67_zxnp755c60.bbmodel",
@@ -893,6 +896,7 @@
     "textures/yeepsportalgun.png": "https://base44.app/api/apps/69f4b89c93a77477e1a8f2eb/files/mp/public/69f4b89c93a77477e1a8f2eb/27eadb31a_yeepsportalgun.png",
     "textures/yeepsportalgun_1.png": "https://base44.app/api/apps/69f4b89c93a77477e1a8f2eb/files/mp/public/69f4b89c93a77477e1a8f2eb/be630e9e9_yeepsportalgun_1.png",
     "textures/yellow.png": "https://base44.app/api/apps/69f4b89c93a77477e1a8f2eb/files/mp/public/69f4b89c93a77477e1a8f2eb/98d5b1699_yellow.png",
+    "textures/ytzp2xga71.png": "https://base44.app/api/apps/69f4b89c93a77477e1a8f2eb/files/mp/public/69f4b89c93a77477e1a8f2eb/9aa00ace677f2df733da5add40c6f7a0_ytzp2xga71.png",
     "textures/z2krbe1wzx.png": "https://base44.app/api/apps/69f4b89c93a77477e1a8f2eb/files/mp/public/69f4b89c93a77477e1a8f2eb/b007af97ff9960177f192029ce9d3cd3_z2krbe1wzx.png",
     "textures/zxnp755c60.png": "https://base44.app/api/apps/69f4b89c93a77477e1a8f2eb/files/mp/public/69f4b89c93a77477e1a8f2eb/a339c7185b448ce6cea8ab33f9e49a7d_zxnp755c60.png"
   }

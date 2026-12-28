@@ -488,6 +488,16 @@
     "texture": "textures/christmas.png"
   },
   {
+    "skin_id": "ytzp2xga71",
+    "name": "Clean Slate",
+    "description": "the baseline for modern aperture",
+    "framerate": 0,
+    "tintable": false,
+    "texture": "textures/ytzp2xga71.png",
+    "model": "models/ytzp2xga71.bbmodel",
+    "animations": "models/ytzp2xga71_animations.json"
+  },
+  {
     "skin_id": "xqv5g95oy9",
     "name": "Clockwork",
     "description": "Brass, walnut and a lot of gears. It ticks, tells the time and rings a bell when you shoot.",
