@@ -28,7 +28,7 @@ public final class GunStats {
    private static int most;
    private static String biggest = "";
    private static String[] lines = new String[0];
-   /** Of the gun that was drawn last. */
+   /** Of the gun that was drawn last in the world or in the hand, not as an icon. */
    private static int lastSides;
    private static int lastDrawn;
 
@@ -56,8 +56,11 @@ public final class GunStats {
    }
 
    static void add(String skin, int cubeCount, int groups, int sideCount, int drawnCount, long nanos) {
-      lastSides = sideCount;
-      lastDrawn = drawnCount;
+      if (inWorld) {
+         lastSides = sideCount;
+         lastDrawn = drawnCount;
+      }
+
       if (shown) {
          guns++;
          cubes += cubeCount;
