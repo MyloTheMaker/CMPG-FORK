@@ -548,7 +548,9 @@ public class LaunchTest {
                player.lerpTo(player.getX() + x, player.getY() + y, player.getZ(), 90.0F, 0.0F, 1, true);
             }
 
-            return System.currentTimeMillis() - this.begin > (long)millis;
+            // A slow computer can need longer until the walk shows.
+            long time = System.currentTimeMillis() - this.begin;
+            return time > (long)millis && (!onGround || isWalking(other().getGround()) || time > 5000L);
          }
       });
    }

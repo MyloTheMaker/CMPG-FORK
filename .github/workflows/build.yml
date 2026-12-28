@@ -81,7 +81,7 @@ jobs:
           echo online-mode=false > server.properties
           # Once with each setting. The first start makes the file, with "just client".
           for mode in just_client adds_more; do
-            (sleep 90; echo 'setblock 0 100 0 customizableportalgunskins:gun_stand'; sleep 5; echo stop) | timeout 240 java -Xmx2G -jar forge-$forge.jar nogui > log.txt 2>&1 || true
+            (sleep 90; echo 'forceload add 0 0'; sleep 8; echo 'setblock 0 100 0 customizableportalgunskins:gun_stand'; sleep 5; echo stop) | timeout 240 java -Xmx2G -jar forge-$forge.jar nogui > log.txt 2>&1 || true
             grep -iE 'cpgs|customizable|Skin Override|/ERROR|/FATAL|Exception' log.txt | head -60
             grep -E 'Done \([0-9.]+s\)' log.txt
             grep -Fx "mode=$mode" config/customizableportalgunskins.properties
