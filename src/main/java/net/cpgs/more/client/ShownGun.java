@@ -66,7 +66,12 @@ public final class ShownGun {
 
    static ShownGun of(GunStandTile stand, float partialTicks) {
       UUID id = new UUID(0x63706773L, stand.getBlockPos().asLong());
-      return new ShownGun(stand, id, stand.getGun(), stand.getLook(), stand.getGunPosition(partialTicks, REST + CustomModelManager.getHalfSize(skinOf(stand.getGun(), stand.getLook()))[1] * SCALE), stand.getShownYaw(partialTicks), stand.getShownPitch(partialTicks), 0.0F, stand.getSize());
+      float[] angles = stand.getGunAngles(stand.getShownYaw(partialTicks), stand.getShownPitch(partialTicks));
+      // How far it reaches down depends on the side it lies on.
+      float[] half = CustomModelManager.getHalfSize(skinOf(stand.getGun(), stand.getLook()));
+      double[] turn = stand.getTurnInClaws();
+      double below = Math.abs(turn[3]) * (double)half[0] + Math.abs(turn[4]) * (double)half[1];
+      return new ShownGun(stand, id, stand.getGun(), stand.getLook(), stand.getGunPosition(partialTicks, (double)REST + below * (double)SCALE), angles[0], angles[1], angles[2], stand.getSize());
    }
 
    static ShownGun of(PlacedGunEntity gun) {

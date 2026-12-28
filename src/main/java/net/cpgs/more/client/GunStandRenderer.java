@@ -61,7 +61,22 @@ public class GunStandRenderer extends TileEntityRenderer<GunStandTile> {
       model.draw("top", matrices, buffer, light, powered, -99.0F);
       ShownGun gun = stand.getGun().isEmpty() ? null : ShownGun.of(stand, partialTicks);
       // Claws are 4 pixels from the middle. They come closer to narrow guns.
-      float grip = gun == null ? 0.0F : MathHelper.clamp(CustomModelManager.getHalfSize(gun.skin)[0] * ShownGun.SCALE * 16.0F - 4.0F, -2.5F, 1.4F);
+      float grip = 0.0F;
+      if (gun != null) {
+         float[] half = CustomModelManager.getHalfSize(gun.skin);
+         double[] turn = stand.getTurnInClaws();
+         double wide = Double.MAX_VALUE;
+
+         // How wide the gun is where the claws are.
+         for (int axis = 0; axis < 3; axis++) {
+            if (Math.abs(turn[axis]) > 0.01) {
+               wide = Math.min(wide, (double)half[axis] / Math.abs(turn[axis]));
+            }
+         }
+
+         grip = MathHelper.clamp(MathHelper.clamp((float)wide * ShownGun.SCALE * 16.0F - 4.0F, -2.5F, 1.4F) + stand.getClaws(), -3.5F, 5.0F);
+      }
+
       grip *= stand.getGrip(partialTicks);
       claw(model, "left", -1.0F, grip, stand.getOpening(partialTicks), matrices, buffer, light, powered);
       claw(model, "right", 1.0F, grip, stand.getOpening(partialTicks), matrices, buffer, light, powered);

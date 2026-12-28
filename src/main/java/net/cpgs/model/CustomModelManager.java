@@ -25,6 +25,7 @@ import net.cpgs.anim.GunPose;
 import net.cpgs.anim.GunRenderContext;
 import net.cpgs.anim.GunToggle;
 import net.cpgs.config.GunOptions;
+import net.cpgs.more.client.ShownGuns;
 import net.cpgs.config.ExtraModelTransformSettings;
 import net.cpgs.config.FirstPersonScaleSettings;
 import net.minecraft.client.Minecraft;
@@ -135,6 +136,7 @@ public final class CustomModelManager {
                      float var14 = var6 ? FirstPersonScaleSettings.getScale(var10.skinId) * var10.firstPersonScale : 1.0F;
                      float[] var15 = var6 ? FirstPersonScaleSettings.getTranslation(var10.skinId) : new float[]{0.0F, 0.0F, 0.0F};
                      GunPose pose = GunRenderContext.getPose(var11.getAnimations(), var11.getToggles(), var10.skinId);
+                     pose = swing(var11, pose, var10.skinId);
                      var11.renderWithAccent(var1, var13, var8, var9, var3 == null ? Colour.WHITE : var3, var4, var5, var6, var7, var14, var15, pose);
 
                      for (GlowTexture glow : var11.getGlowTextures()) {
@@ -343,6 +345,28 @@ public final class CustomModelManager {
       return glow.location;
    }
 
+   /** Only for guns in the world. Without anybody to move them, parts stay as they are in the model. */
+   private static GunPose swing(CustomPortalGunModel model, GunPose pose, String skin) {
+      if (model.getPhysics().isEmpty() || !GunRenderContext.isInUse()) {
+         return pose;
+      }
+
+      GunPose result = pose == null ? new GunPose() : pose;
+      long now = System.currentTimeMillis();
+      if (ShownGuns.getDrawn() != null) {
+         PartPhysics.applyShown(model.getPhysics(), result, ShownGuns.getDrawn(), now);
+      } else {
+         PartPhysics.applyHeld(model.getPhysics(), result, skin, GunRenderContext.getOwner(), GunRenderContext.isFirstPerson(), now);
+      }
+
+      return result;
+   }
+
+   static List<PartPhysics> getPhysics(String skinId) {
+      CustomPortalGunModel model = loadedModel(skinId);
+      return model == null ? Collections.emptyList() : model.getPhysics();
+   }
+
    /** The picture of a texture that this class has loaded, or null. */
    private static NativeImage pixels(ResourceLocation location) {
       net.minecraft.client.renderer.texture.Texture texture = location == null ? null : Minecraft.getInstance().getTextureManager().getTexture(location);
@@ -374,7 +398,7 @@ public final class CustomModelManager {
    /** Half the width and half the height of a gun, in blocks. */
    public static float[] getHalfSize(String skinId) {
       CustomPortalGunModel model = loadedModel(skinId);
-      return model == null ? new float[]{0.2F, 0.2F} : ThirdPersonModelFit.getHalfSize(model);
+      return model == null ? new float[]{0.2F, 0.2F, 0.4F} : ThirdPersonModelFit.getHalfSize(model);
    }
 
    /** Where a point of a gun is, in blocks from where PortalMod draws the gun. Null is the front of the gun. */

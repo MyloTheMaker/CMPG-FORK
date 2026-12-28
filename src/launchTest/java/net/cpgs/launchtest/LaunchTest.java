@@ -66,6 +66,8 @@ public class LaunchTest {
    private static final String FLIPSIDE = "jchufah59q";
    private final List<Step> steps = new ArrayList<>();
    private NativeImage detail;
+   private double sway;
+   private static final String PHYSICS = "physics_demo";
    private RemoteClientPlayerEntity other;
    private int effects;
    private int next;
@@ -354,6 +356,53 @@ public class LaunchTest {
          net.cpgs.config.GunOptions.setVolume(true, 1.0F);
          net.cpgs.config.GunOptions.save();
          mc.setScreen(null);
+         // Parts that swing.
+         File target = new File(mc.gameDirectory, "portalmod_custom_guns/physics_gun.zip");
+
+         try (InputStream input = LaunchTest.class.getResourceAsStream("/physics_gun.zip")) {
+            Files.copy(input, target.toPath(), StandardCopyOption.REPLACE_EXISTING);
+         } catch (IOException exception) {
+            throw new IllegalStateException(exception);
+         }
+
+         CustomGunFolder.syncInGame();
+         ClientSkinManager.getInstance().onSkinSelected(PHYSICS, 0);
+         ClientSkinManager.getInstance().setSelectedSkinForPlayer(this.other.getUUID(), PHYSICS);
+         mc.player.xRot = 0.0F;
+      });
+      this.shot(6000, "physics_level");
+      this.step(0, () -> {
+         check(hanging(null, true) < -0.97, "a chain should hang down, not " + hanging(null, true));
+         check(hanging(this.other.getUUID(), false) < -0.97, "the chain of the other player should hang down, not " + hanging(this.other.getUUID(), false));
+         mc.player.xRot = 55.0F;
+      });
+      this.shot(6000, "physics_down");
+      this.step(0, () -> {
+         check(hanging(null, true) < -0.97, "a chain should still hang down when looking down, not " + hanging(null, true));
+         this.sway = 0.0;
+         mc.player.xRot = 5.0F;
+      });
+      this.steps.add(new Step(0, null) {
+         private long begin;
+
+         @Override
+         boolean run() {
+            if (this.begin == 0L) {
+               this.begin = System.currentTimeMillis();
+            }
+
+            // Looking around makes everything swing.
+            double time = (double)(System.currentTimeMillis() - this.begin) / 1000.0;
+            mc.player.yRotO = mc.player.yRot;
+            mc.player.yRot += (float)Math.sin(time * 6.0) * 25.0F;
+            LaunchTest.this.sway = Math.max(LaunchTest.this.sway, 1.0 + hanging(null, true));
+            return time > 2.5;
+         }
+      });
+      this.shot(0, "physics_swinging");
+      this.step(0, () -> {
+         check(this.sway > 0.005, "looking around should make the chain swing, not " + this.sway);
+         mc.player.yRot = 0.0F;
       });
       this.step(0, () -> mc.player.xRot = 5.0F);
       this.step(900, () -> GunStateTracker.onLocalAction(GunAction.INSPECT, null));
@@ -444,7 +493,34 @@ public class LaunchTest {
       this.step(1700, () -> check(Math.abs(stand.get().getSettings().getFloat("Yaw")) > 80.0F, "the stand should have turned"));
       this.step(0, () -> net.cpgs.more.client.MoreClient.openStand(stand.get()));
       this.shot(600, "more_stand_settings");
+      // The second page: how the claws hold the gun.
       this.step(0, () -> {
+         net.minecraft.client.gui.widget.Widget button = (net.minecraft.client.gui.widget.Widget)mc.screen.children().get(0);
+         mc.screen.mouseClicked((double)(button.x + 5), (double)(button.y + 5), 0);
+         check(mc.screen.children().size() == 12, "the page for the grip should have 12 controls, not " + mc.screen.children().size());
+         net.minecraft.nbt.CompoundNBT settings = stand.get().getSettings();
+         settings.putFloat("GunRoll", 90.0F);
+         settings.putFloat("GunTurn", 30.0F);
+         settings.putFloat("GripUp", 2.0F);
+         settings.putFloat("Claws", 1.0F);
+         net.cpgs.more.MoreNetwork.CHANNEL.sendToServer(new net.cpgs.more.MoreNetwork.EditStand(at[0], settings, false));
+      });
+      this.shot(1500, "more_stand_grip");
+      this.step(0, () -> {
+         check(stand.get().getSettings().getFloat("GunRoll") == 90.0F, "the server should have changed the grip");
+         float[] angles = stand.get().getGunAngles(10.0F, 0.0F);
+         check(Math.abs(angles[0] - 40.0F) < 0.1F && Math.abs(angles[1]) < 0.1F && Math.abs(angles[2] - 90.0F) < 0.1F, "the gun should be turned and rolled, not " + java.util.Arrays.toString(angles));
+         float[] same = stand.get().getGunAngles(10.0F, 20.0F);
+         net.minecraft.util.math.vector.Vector3d ahead = net.minecraft.util.math.vector.Vector3d.directionFromRotation(same[1], same[0]);
+         check(ahead.y < -0.2 && ahead.y > -0.4, "a tilted stand should tilt the turned gun, not " + ahead);
+         net.minecraft.nbt.CompoundNBT settings = stand.get().getSettings();
+         for (String key : new String[]{"GunRoll", "GunTurn", "GripUp", "Claws"}) {
+            settings.putFloat(key, 0.0F);
+         }
+
+         net.cpgs.more.MoreNetwork.CHANNEL.sendToServer(new net.cpgs.more.MoreNetwork.EditStand(at[0], settings, false));
+      });
+      this.step(500, () -> {
          mc.setScreen(null);
          check(net.cpgs.more.client.MoreClient.useStand(at[0]), "the stand should be in use");
       });
@@ -682,6 +758,12 @@ public class LaunchTest {
 
    private void step(int delay, Runnable action) {
       this.steps.add(new Step(delay, action));
+   }
+
+   /** -1 when the first chain of the physics gun hangs straight down. */
+   private static double hanging(UUID owner, boolean firstPerson) {
+      double[] direction = net.cpgs.model.PartPhysics.getDirection(PHYSICS, owner, firstPerson, 0);
+      return direction == null ? 9.0 : direction[1];
    }
 
    private static GunToggle lamp() {

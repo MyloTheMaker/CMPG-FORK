@@ -69,6 +69,20 @@ public final class GunRenderContext {
       firstPersonAnimations = null;
    }
 
+   /** Whether somebody holds the gun, or it is on a stand or on the ground. Not for pictures of guns in menus. */
+   public static boolean isInUse() {
+      return state != null;
+   }
+
+   /** Null for the player at this computer. */
+   public static UUID getOwner() {
+      return owner;
+   }
+
+   public static boolean isFirstPerson() {
+      return firstPerson;
+   }
+
    /** The light of a gun has the colour of its portal. */
    public static void showPortalColor(Colour color) {
       if (state != null && color != null) {

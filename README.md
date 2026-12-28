@@ -35,6 +35,7 @@ Right-click with PortalMod's **wrench** for the settings:
 - **Can Be Taken: No** locks the gun in place.
 - **Height** and **Height With Power**: where the pistons stop. With different ones, redstone lifts and lowers the gun.
 - Direction, tilt, size, how far it turns and how often it fires.
+- **Grip and Copy...** opens a second page: move the gun forward, sideways and up, turn, tilt and roll it in the claws, and open the claws wider or close them tighter. A gun that is turned also fires that way. *Copy This Stand* and *Paste onto This Stand* bring all settings to other stands, except for the direction.
 
 ### Guns on the ground
 
@@ -123,6 +124,25 @@ like every other group. The animator adds them with "Add light or hands".
 - The light is worked out on every player's own computer, so everyone with this mod sees it, on any server. It is painted onto the blocks, so no chunk has to be built again. It stops at walls, but keeps no monsters away and melts no ice. Players and mobs get brighter, but not colored.
 - A light without a color takes the color of a halo or beam that ends with the same name, such as `light.12.lamp` and `halo.9.ffd890.lamp`. A spotlight without either is warm white.
 - `/gunlights off` turns the lights off for yourself, `/gunlights fast` shows fewer and simpler ones on slow computers, `/gunlights on` is normal.
+
+### Physics
+
+A group that swings for real, on top of all animations. The pivot is where it is attached, and the weight is in the middle of its cubes. The animator adds it with "Add light, hands or physics".
+
+| Group | What it does |
+| --- | --- |
+| `dangle.charm` | hangs down and swings, like a chain or a keyring |
+| `dangle.40.charm` | the same, but at most 40 degrees away from where it is in the model |
+| `spring.antenna` | bends and springs back |
+| `spring.8.antenna` | the same, but stiffer. 1 is very soft, 10 is very stiff, 5 is normal |
+| `level.liquid` | stays upright however the gun is held, and sloshes a bit. For liquids, compasses and gyros |
+| `level.30.liquid` | the same, up to 30 degrees |
+
+- Walking, looking around, shooting and every animation make them swing. They work for all players, on stands and for guns on the ground.
+- Put one inside another for a chain. A gun can have 48 of them.
+- They do not bump into other parts. Use a limit so that they do not go through the gun.
+- In menus and in the animator, they stay as they are in the model. Version 1.18.0 and older leave them still.
+- **[Physics demo](https://raw.githubusercontent.com/MyloTheMaker/CMPG-FORK/main/skins/physics_demo.zip)** has two chains, two antennas and a flask.
 
 ### Formulas: animations that react to the game
 

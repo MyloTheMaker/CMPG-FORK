@@ -64,6 +64,7 @@ public final class CustomPortalGunModel {
     */
    private boolean sameAsBlockbench;
    private final List<GlowTexture> glowTextures = new ArrayList<>();
+   private final List<PartPhysics> physics = new ArrayList<>();
    /** Leaves out what the player can not see, or would be smaller than a pixel. */
    private boolean leaveOut;
    private boolean skipHidden;
@@ -248,6 +249,7 @@ public final class CustomPortalGunModel {
          model.sameAsBlockbench = own != null && own.size() > 0;
          model.readGlowTextures(var1);
          model.readSpecialParts(var1);
+         model.weighPhysics();
          model.readSounds(var1);
          model.readPartOrigins(array(var1, "groups"));
          model.readPartOrigins(array(var1, "outliner"));
@@ -398,6 +400,29 @@ public final class CustomPortalGunModel {
       return Math.abs(middle) < 4.0F ? 0.0F : Math.abs(middle - 8.0F) < 4.0F ? 8.0F : middle;
    }
 
+   /** Groups that swing. */
+   List<PartPhysics> getPhysics() {
+      return this.physics;
+   }
+
+   private void weighPhysics() {
+      if (!this.physics.isEmpty()) {
+         List<float[]> middles = new ArrayList<>();
+         List<List<GroupTransform>> chains = new ArrayList<>();
+
+         for (Element element : this.elements) {
+            middles.add(rotateElementVertex(
+               new float[]{(element.from[0] + element.to[0]) / 2.0F, (element.from[1] + element.to[1]) / 2.0F, (element.from[2] + element.to[2]) / 2.0F}, element
+            ));
+            chains.add(element.groupTransforms);
+         }
+
+         PartPhysics.weigh(this.physics, middles, chains);
+         // The other way of drawing swaps left and right, and then things would swing the wrong way.
+         this.sameAsBlockbench = true;
+      }
+   }
+
    public List<SpecialPart> getSpecialParts() {
       return this.specialParts;
    }
@@ -518,6 +543,12 @@ public final class CustomPortalGunModel {
             JsonObject group = groups.getOrDefault(string(node.getAsJsonObject(), "uuid", ""), node.getAsJsonObject());
             List<GroupTransform> chain = new ArrayList<>(parents);
             chain.add(readGroupTransform(group, true));
+            PartPhysics swinging = this.physics.size() < PartPhysics.MOST ? PartPhysics.read(string(group, "name", ""), chain) : null;
+            if (swinging != null) {
+               swinging.model = this;
+               this.physics.add(swinging);
+            }
+
             SpecialPart part = SpecialPart.read(string(group, "name", ""), readVector(group, "origin", new float[]{0.0F, 0.0F, 0.0F}), chain);
             if (part != null) {
                part.model = this;

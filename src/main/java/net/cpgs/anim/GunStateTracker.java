@@ -262,6 +262,7 @@ public final class GunStateTracker {
       }
 
       GunToggles.addTo(pose, CustomModelManager.getToggles(skin), skin, local ? null : player.getUUID(), now);
+      net.cpgs.model.PartPhysics.addLast(pose, skin, local ? null : player.getUUID(), local && Minecraft.getInstance().options.getCameraType().isFirstPerson());
       return pose;
    }
 
@@ -274,6 +275,7 @@ public final class GunStateTracker {
       GunState.addOverlays(pose, animations, gun.gun.hasTag() ? gun.gun.getTag().getInt("LastPortal") : 0, now);
       gun.state.peek(pose, animations, now);
       GunToggles.addTo(pose, toggles, gun.skin, gun.id, now);
+      net.cpgs.model.PartPhysics.addLast(pose, gun.skin, gun.id, false);
       return pose;
    }
 

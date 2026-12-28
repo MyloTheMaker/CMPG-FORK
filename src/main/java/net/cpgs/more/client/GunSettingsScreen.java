@@ -24,6 +24,11 @@ public class GunSettingsScreen extends Screen {
    private final CompoundNBT settings;
    private boolean changed;
    private int row;
+   /** Shows how the claws hold the gun, instead of the rest. */
+   private boolean gripPage;
+   /** From the last stand somebody copied. */
+   private static CompoundNBT copied;
+   private static final String[] GRIP = {"GripForward", "GripSide", "GripUp", "GunTurn", "GunTilt", "GunRoll", "Claws"};
 
    public GunSettingsScreen(GunStandTile stand) {
       super(new TranslationTextComponent(KEY + "stand"));
@@ -44,6 +49,19 @@ public class GunSettingsScreen extends Screen {
       this.row = 0;
       int left = 8;
       int right = this.width - WIDTH - 8;
+      if (this.stand != null) {
+         this.addButton(new Button(this.width / 2 - 50, this.height - 50, 100, 20, new TranslationTextComponent(KEY + (this.gripPage ? "to_stand" : "to_grip")), button -> {
+            this.gripPage = !this.gripPage;
+            this.again();
+         }));
+      }
+
+      this.addButton(new Button(this.width / 2 - 50, this.height - 28, 100, 20, new TranslationTextComponent("gui.done"), button -> this.onClose()));
+      if (this.gripPage) {
+         this.initGrip(left, right);
+         return;
+      }
+
       this.slider(left, "Yaw", "direction", -180.0, 180.0, 1.0, "°");
       this.slider(left, "Pitch", "tilt", -90.0, 90.0, 1.0, "°");
       if (this.stand != null) {
@@ -73,8 +91,44 @@ public class GunSettingsScreen extends Screen {
 
          this.flag(right, "Locked", "locked");
       }
+   }
 
-      this.addButton(new Button(this.width / 2 - 50, this.height - 28, 100, 20, new TranslationTextComponent("gui.done"), button -> this.onClose()));
+   private void initGrip(int left, int right) {
+      this.slider(left, "GripForward", "grip_forward", -8.0, 8.0, 0.25, "");
+      this.slider(left, "GripSide", "grip_side", -4.0, 4.0, 0.25, "");
+      this.slider(left, "GripUp", "grip_up", -2.0, 8.0, 0.25, "");
+      this.slider(left, "GunTurn", "gun_turn", -180.0, 180.0, 1.0, "°");
+      this.slider(left, "GunTilt", "gun_tilt", -90.0, 90.0, 1.0, "°");
+      this.slider(left, "GunRoll", "gun_roll", -180.0, 180.0, 1.0, "°");
+      this.slider(left, "Claws", "claws", -3.0, 4.0, 0.25, "");
+      this.row = 0;
+      this.addButton(new Button(right, this.nextRow(), WIDTH, 20, new TranslationTextComponent(KEY + "reset_grip"), button -> {
+         for (String key : GRIP) {
+            this.settings.putFloat(key, 0.0F);
+         }
+
+         this.changed = true;
+         this.again();
+      }));
+      Button paste = new Button(right, 26 + 22 * 2, WIDTH, 20, new TranslationTextComponent(KEY + "paste"), button -> {
+         CompoundNBT all = copied.copy();
+         // Stands keep facing the way they were put down.
+         all.remove("Yaw");
+         this.settings.merge(all);
+         this.changed = true;
+         this.again();
+      });
+      paste.active = copied != null;
+      this.addButton(new Button(right, this.nextRow(), WIDTH, 20, new TranslationTextComponent(KEY + "copy"), button -> {
+         copied = this.settings.copy();
+         paste.active = true;
+      }));
+      this.addButton(paste);
+   }
+
+   /** Builds the controls again, with the values they have now. */
+   private void again() {
+      this.init(this.minecraft, this.width, this.height);
    }
 
    private int nextRow() {

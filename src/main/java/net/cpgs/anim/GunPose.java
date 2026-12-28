@@ -14,7 +14,7 @@ public final class GunPose {
       return boneUuid == null ? null : this.bones.get(boneUuid);
    }
 
-   Bone getOrCreate(String boneUuid) {
+   public Bone getOrCreate(String boneUuid) {
       return this.bones.computeIfAbsent(boneUuid, key -> new Bone());
    }
 

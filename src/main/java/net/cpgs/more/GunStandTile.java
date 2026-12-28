@@ -78,6 +78,15 @@ public class GunStandTile extends TileEntity implements ITickableTileEntity {
    private int interval = 60;
    private float turn = 90.0F;
    private boolean copies;
+   /** How the claws hold the gun: moved forward, to the right and up in pixels, then turned like a player turns. */
+   private float gripForward;
+   private float gripSide;
+   private float gripUp;
+   private float gunTurn;
+   private float gunTilt;
+   private float gunRoll;
+   /** Further open, or tighter below 0, in pixels. */
+   private float claws;
    private boolean locked;
    /** Taken by walking up to it, and not only by a click. */
    private boolean walkUp;
@@ -338,10 +347,63 @@ public class GunStandTile extends TileEntity implements ITickableTileEntity {
       return this.getGunPosition(1.0F, ABOVE_PIVOT);
    }
 
+   public float getClaws() {
+      return this.claws;
+   }
+
+   /** How the gun is turned in the claws: three rows of three. */
+   public double[] getTurnInClaws() {
+      return turn(-this.gunTurn, -this.gunTilt, this.gunRoll);
+   }
+
+   /** Yaw, pitch and roll of the gun, from those of the head and how the claws hold it. */
+   public float[] getGunAngles(float headYaw, float headPitch) {
+      if (this.gunTurn == 0.0F && this.gunTilt == 0.0F && this.gunRoll == 0.0F) {
+         return new float[]{headYaw, headPitch, 0.0F};
+      }
+
+      double[] m = times(turn(180.0F - headYaw, -headPitch, 0.0F), this.getTurnInClaws());
+      double up = Math.asin(MathHelper.clamp(-m[5], -1.0, 1.0));
+      boolean straight = Math.abs(m[5]) > 0.99999;
+      double around = straight ? Math.atan2(-m[6], m[0]) : Math.atan2(m[2], m[8]);
+      double roll = straight ? 0.0 : Math.atan2(m[3], m[4]);
+      return new float[]{MathHelper.wrapDegrees(180.0F - (float)Math.toDegrees(around)), (float)-Math.toDegrees(up), (float)Math.toDegrees(roll)};
+   }
+
+   /** Turns around Y, then X, then Z, like {@link ShownGuns} draws guns. */
+   private static double[] turn(float around, float up, float roll) {
+      double y = Math.toRadians((double)around);
+      double x = Math.toRadians((double)up);
+      double z = Math.toRadians((double)roll);
+      double sy = Math.sin(y);
+      double cy = Math.cos(y);
+      double sx = Math.sin(x);
+      double cx = Math.cos(x);
+      double sz = Math.sin(z);
+      double cz = Math.cos(z);
+      return new double[]{cy * cz + sy * sx * sz, -cy * sz + sy * sx * cz, sy * cx, cx * sz, cx * cz, -sx, -sy * cz + cy * sx * sz, sy * sz + cy * sx * cz, cy * cx};
+   }
+
+   private static double[] times(double[] a, double[] b) {
+      double[] result = new double[9];
+
+      for (int row = 0; row < 3; row++) {
+         for (int column = 0; column < 3; column++) {
+            result[row * 3 + column] = a[row * 3] * b[column] + a[row * 3 + 1] * b[3 + column] + a[row * 3 + 2] * b[6 + column];
+         }
+      }
+
+      return result;
+   }
+
    /** @param above from the joint to the middle of the gun, in blocks */
    public Vector3d getGunPosition(float partialTicks, double above) {
-      Vector3d up = Vector3d.directionFromRotation(this.getShownPitch(partialTicks) - 90.0F, this.getShownYaw(partialTicks));
-      return Vector3d.atLowerCornerOf(this.worldPosition).add(0.5, (double)(PIVOT + this.getRise(partialTicks)) / 16.0, 0.5).add(up.scale(above * (double)this.size));
+      double[] m = turn(180.0F - this.getShownYaw(partialTicks), -this.getShownPitch(partialTicks), 0.0F);
+      double x = (double)this.gripSide / 16.0;
+      double y = above + (double)this.gripUp / 16.0;
+      double z = (double)-this.gripForward / 16.0;
+      Vector3d way = new Vector3d(m[0] * x + m[1] * y + m[2] * z, m[3] * x + m[4] * y + m[5] * z, m[6] * x + m[7] * y + m[8] * z);
+      return Vector3d.atLowerCornerOf(this.worldPosition).add(0.5, (double)(PIVOT + this.getRise(partialTicks)) / 16.0, 0.5).add(way.scale((double)this.size));
    }
 
    private void playPiston(SoundEvent sound) {
@@ -369,14 +431,15 @@ public class GunStandTile extends TileEntity implements ITickableTileEntity {
       PortalEnd end = left ? PortalEnd.PRIMARY : PortalEnd.SECONDARY;
       this.playSound(left ? SoundInit.PORTALGUN_FIRE_PRIMARY.get() : SoundInit.PORTALGUN_FIRE_SECONDARY.get());
       this.level.blockEvent(this.worldPosition, this.getBlockState().getBlock(), SHOT_EVENT, left ? 0 : 1);
-      Vector3d look = Vector3d.directionFromRotation(this.pitch, this.yaw);
+      float[] angles = this.getGunAngles(this.yaw, this.pitch);
+      Vector3d look = Vector3d.directionFromRotation(angles[1], angles[0]);
       BlockRayTraceResult hit = this.aim(this.getGunPosition(), look);
       if (hit.getType() == RayTraceResult.Type.MISS) {
          return;
       }
 
       Direction face = hit.getDirection();
-      Direction up = face.getAxis().isHorizontal() ? Direction.UP : Direction.fromYRot((double)this.yaw);
+      Direction up = face.getAxis().isHorizontal() ? Direction.UP : Direction.fromYRot((double)angles[0]);
       String color = tag.getString(left ? "LeftColor" : "RightColor");
       Vec3 place = new Vec3(hit.getLocation());
       boolean overwrite = this.level.getGameRules().getBoolean(GameRuleInit.ALLOW_PORTAL_OVERWRITE);
@@ -453,6 +516,13 @@ public class GunStandTile extends TileEntity implements ITickableTileEntity {
       tag.putBoolean("SignalWithGun", this.signalWithGun);
       tag.putBoolean("WalkUp", this.walkUp);
       tag.putBoolean("ClosesPortals", this.closesPortals);
+      tag.putFloat("GripForward", this.gripForward);
+      tag.putFloat("GripSide", this.gripSide);
+      tag.putFloat("GripUp", this.gripUp);
+      tag.putFloat("GunTurn", this.gunTurn);
+      tag.putFloat("GunTilt", this.gunTilt);
+      tag.putFloat("GunRoll", this.gunRoll);
+      tag.putFloat("Claws", this.claws);
       return tag;
    }
 
@@ -471,6 +541,13 @@ public class GunStandTile extends TileEntity implements ITickableTileEntity {
       this.signalWithGun = tag.getBoolean("SignalWithGun");
       this.walkUp = tag.getBoolean("WalkUp");
       this.closesPortals = tag.getBoolean("ClosesPortals");
+      this.gripForward = MathHelper.clamp(finite(tag.getFloat("GripForward"), 0.0F), -8.0F, 8.0F);
+      this.gripSide = MathHelper.clamp(finite(tag.getFloat("GripSide"), 0.0F), -4.0F, 4.0F);
+      this.gripUp = MathHelper.clamp(finite(tag.getFloat("GripUp"), 0.0F), -2.0F, 8.0F);
+      this.gunTurn = MathHelper.wrapDegrees(finite(tag.getFloat("GunTurn"), 0.0F));
+      this.gunTilt = MathHelper.clamp(finite(tag.getFloat("GunTilt"), 0.0F), -90.0F, 90.0F);
+      this.gunRoll = MathHelper.wrapDegrees(finite(tag.getFloat("GunRoll"), 0.0F));
+      this.claws = MathHelper.clamp(finite(tag.getFloat("Claws"), 0.0F), -3.0F, 4.0F);
    }
 
    static float finite(float value, float otherwise) {
