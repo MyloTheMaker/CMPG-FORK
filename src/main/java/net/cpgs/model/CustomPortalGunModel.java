@@ -28,8 +28,6 @@ import net.minecraft.client.renderer.FaceDirection.VertexInformation;
 import net.minecraft.client.renderer.model.BlockFaceUV;
 import net.minecraft.util.Direction;
 import net.minecraft.util.ResourceLocation;
-import net.minecraft.util.math.vector.Matrix3f;
-import net.minecraft.util.math.vector.Matrix4f;
 import net.portalmod.core.util.Colour;
 
 public final class CustomPortalGunModel {
@@ -67,6 +65,15 @@ public final class CustomPortalGunModel {
    /** Name in the animations to the key in {@link GunSounds}. */
    private final Map<String, String> sounds = new LinkedHashMap<>();
    private final Map<String, float[]> partOrigins = new LinkedHashMap<>();
+   /** The groups with cubes in them, outer ones first. Only used while drawing, like everything below. */
+   private Node[] nodes;
+   private GunPose placedPose;
+   private boolean placedFirstPerson;
+   private boolean placedPreview;
+   private final float[] screen = new float[12];
+   private final float[] view = new float[12];
+   private final float[] viewNormal = new float[9];
+   private final float[] points = new float[12];
 
    private CustomPortalGunModel(
       List<CustomPortalGunModel.Element> var1,
@@ -333,25 +340,6 @@ public final class CustomPortalGunModel {
       return this.suggestedTexturePath;
    }
 
-   public void render(
-      MatrixStack var1, IVertexBuilder var2, int var3, int var4, Colour var5, boolean var6, boolean var7, boolean var8, float var9, float[] var10
-   ) {
-      Entry var11 = var1.last();
-      Matrix4f var12 = var11.pose();
-      Matrix3f var13 = var11.normal();
-
-      for (CustomPortalGunModel.Element var15 : this.elements) {
-         Colour var16 = var15.portalColored && var5 != null ? var5 : Colour.WHITE;
-         int var17 = var15.portalColored && var6 ? LightTexture.pack(15, 15) : var3;
-
-         for (java.util.Map.Entry var19 : var15.faces.entrySet()) {
-            this.renderFace(
-               var15, (String)var19.getKey(), (CustomPortalGunModel.Face)var19.getValue(), var2, var12, var13, var17, var4, var16, var7, var8, var9, var10, null
-            );
-         }
-      }
-   }
-
    /** From Blockbench's pixels to where it is drawn, in blocks. */
    private float[] toScreenSpace(float[] point, boolean firstPerson, boolean preview, float scale, float[] translation) {
       if (this.sameAsBlockbench) {
@@ -410,15 +398,14 @@ public final class CustomPortalGunModel {
 
       if (this.glass) {
          IVertexBuilder builder = buffers.getBuffer(RenderType.entityTranslucent(texture));
-         Entry entry = stack.last();
+         this.place(firstPerson, preview, scale, translation, pose);
+         this.read(stack.last());
 
          for (Element element : this.elements) {
             if (element.glass) {
-               for (java.util.Map.Entry<String, Face> face : element.faces.entrySet()) {
-                  if (face.getValue().glow == null) {
-                     this.renderFace(
-                        element, face.getKey(), face.getValue(), builder, entry.pose(), entry.normal(), light, overlay, Colour.WHITE, firstPerson, preview, scale, translation, pose
-                     );
+               for (Quad quad : element.quads) {
+                  if (quad.face.glow == null) {
+                     this.draw(element, quad, builder, light, overlay, Colour.WHITE);
                   }
                }
             }
@@ -479,56 +466,175 @@ public final class CustomPortalGunModel {
       }
    }
 
-   private void renderFace(
-      CustomPortalGunModel.Element var1,
-      String var2,
-      CustomPortalGunModel.Face var3,
-      IVertexBuilder var4,
-      Matrix4f var5,
-      Matrix3f var6,
-      int var7,
-      int var8,
-      Colour var9,
-      boolean var10,
-      boolean var11,
-      float var12,
-      float[] var13,
-      GunPose pose
-   ) {
-      Direction var14 = direction(var2);
-      if (var14 != null) {
-         float[][] var15 = new float[4][3];
-         float[] var16 = buildCoordinateMap(var1.from, var1.to);
-         FaceDirection var17 = FaceDirection.fromFacing(var14);
+   // ------------------------------------------------------------------ drawing
 
-         for (int var18 = 0; var18 < 4; var18++) {
-            VertexInformation var19 = var17.getVertexInfo(var18);
-            float[] var20 = new float[]{var16[var19.xFace], var16[var19.yFace], var16[var19.zFace]};
-            float[] var21 = rotateElementVertex(var20, var1);
-            var15[var18] = this.toScreenSpace(applyGroupTransforms(var21, var1.groupTransforms, pose), var10, var11, var12, var13);
+   /**
+    * Works out once where every group is, instead of once for every corner of every cube. All passes that draw the same
+    * gun in the same frame share it.
+    */
+   private void place(boolean firstPerson, boolean preview, float scale, float[] translation, GunPose pose) {
+      if (this.nodes == null) {
+         this.prepare();
+      }
+
+      if (pose != null && pose == this.placedPose && firstPerson == this.placedFirstPerson && preview == this.placedPreview) {
+         return;
+      }
+
+      this.placedPose = pose;
+      this.placedFirstPerson = firstPerson;
+      this.placedPreview = preview;
+      // Only moves, turns and scales, so four points are enough to know what it does to all others.
+      float[] zero = this.toScreenSpace(new float[]{0.0F, 0.0F, 0.0F}, firstPerson, preview, scale, translation);
+
+      for (int axis = 0; axis < 3; axis++) {
+         float[] unit = new float[3];
+         unit[axis] = 16.0F;
+         unit = this.toScreenSpace(unit, firstPerson, preview, scale, translation);
+
+         for (int row = 0; row < 3; row++) {
+            this.screen[row * 4 + axis] = (unit[row] - zero[row]) / 16.0F;
          }
+      }
 
-         if (!isDegenerate(var15)) {
-            float[] var23 = computeNormal(var15);
-            if (this.blockbenchModel) {
-               applyDepthBias(var15, var23, var1.ordinal, var14);
+      for (int row = 0; row < 3; row++) {
+         this.screen[row * 4 + 3] = zero[row];
+      }
+
+      for (Node node : this.nodes) {
+         GunPose.Bone bone = pose == null ? null : pose.get(node.group.uuid);
+         node.place(node.parent == null ? this.screen : node.parent.matrix, bone);
+      }
+   }
+
+   /** What never changes: which group is inside which, and where the corners of the cubes are before anything moves. */
+   private void prepare() {
+      Map<GroupTransform, Node> known = new java.util.IdentityHashMap<>();
+      List<Node> list = new ArrayList<>();
+
+      for (Element element : this.elements) {
+         Node node = null;
+
+         for (GroupTransform group : element.groupTransforms) {
+            Node inside = known.get(group);
+            if (inside == null) {
+               inside = new Node(group, node);
+               known.put(group, inside);
+               list.add(inside);
             }
 
-            BlockFaceUV var24 = new BlockFaceUV(var3.uv, var3.rotationDegrees);
-
-            for (int var25 = 0; var25 < 4; var25++) {
-               var4.vertex(var5, var15[var25][0], var15[var25][1], var15[var25][2])
-                  .color(var9.getIntR(), var9.getIntG(), var9.getIntB(), var9.getIntA())
-                  .uv(
-                     var24.getU(var25) / (var3.glow == null ? (float)this.uvWidth : var3.glow.uvWidth),
-                     var24.getV(var25) / (var3.glow == null ? (float)this.uvHeight : var3.glow.uvHeight)
-                  )
-                  .overlayCoords(var8 & 65535, var8 >> 16 & 65535)
-                  .uv2(var7 & 65535, var7 >> 16 & 65535)
-                  .normal(var6, var23[0], var23[1], var23[2])
-                  .endVertex();
-            }
+            node = inside;
          }
+
+         element.node = node;
+         float[] map = buildCoordinateMap(element.from, element.to);
+         List<Quad> quads = new ArrayList<>();
+
+         for (java.util.Map.Entry<String, Face> entry : element.faces.entrySet()) {
+            Direction side = direction(entry.getKey());
+            if (side == null) {
+               continue;
+            }
+
+            Face face = entry.getValue();
+            Quad quad = new Quad(face, this.blockbenchModel ? 4.5E-4F + (float)(element.ordinal % 40) * 3.5E-5F + (float)side.get3DDataValue() * 6.0E-6F : 0.0F);
+            BlockFaceUV uv = new BlockFaceUV(face.uv, face.rotationDegrees);
+
+            for (int corner = 0; corner < 4; corner++) {
+               VertexInformation vertex = FaceDirection.fromFacing(side).getVertexInfo(corner);
+               float[] point = rotateElementVertex(new float[]{map[vertex.xFace], map[vertex.yFace], map[vertex.zFace]}, element);
+               System.arraycopy(point, 0, quad.corners, corner * 3, 3);
+               quad.uv[corner * 2] = uv.getU(corner) / (face.glow == null ? (float)this.uvWidth : face.glow.uvWidth);
+               quad.uv[corner * 2 + 1] = uv.getV(corner) / (face.glow == null ? (float)this.uvHeight : face.glow.uvHeight);
+            }
+
+            quads.add(quad);
+         }
+
+         element.quads = quads.toArray(new Quad[0]);
+      }
+
+      this.nodes = list.toArray(new Node[0]);
+   }
+
+   /** Copies the matrices of the game, so that no objects have to be made for every corner. */
+   private void read(Entry entry) {
+      for (int column = 0; column < 4; column++) {
+         net.minecraft.util.math.vector.Vector4f point = new net.minecraft.util.math.vector.Vector4f(
+            column == 0 ? 1.0F : 0.0F, column == 1 ? 1.0F : 0.0F, column == 2 ? 1.0F : 0.0F, column == 3 ? 1.0F : 0.0F
+         );
+         point.transform(entry.pose());
+         this.view[column] = point.x();
+         this.view[4 + column] = point.y();
+         this.view[8 + column] = point.z();
+         if (column < 3) {
+            net.minecraft.util.math.vector.Vector3f normal = new net.minecraft.util.math.vector.Vector3f(
+               column == 0 ? 1.0F : 0.0F, column == 1 ? 1.0F : 0.0F, column == 2 ? 1.0F : 0.0F
+            );
+            normal.transform(entry.normal());
+            this.viewNormal[column] = normal.x();
+            this.viewNormal[3 + column] = normal.y();
+            this.viewNormal[6 + column] = normal.z();
+         }
+      }
+   }
+
+   /** Needs {@link #place} and {@link #read} first. */
+   private void draw(Element element, Quad quad, IVertexBuilder builder, int light, int overlay, Colour colour) {
+      float[] m = element.node == null ? this.screen : element.node.matrix;
+      float[] p = this.points;
+
+      for (int corner = 0; corner < 12; corner += 3) {
+         float x = quad.corners[corner];
+         float y = quad.corners[corner + 1];
+         float z = quad.corners[corner + 2];
+         p[corner] = m[0] * x + m[1] * y + m[2] * z + m[3];
+         p[corner + 1] = m[4] * x + m[5] * y + m[6] * z + m[7];
+         p[corner + 2] = m[8] * x + m[9] * y + m[10] * z + m[11];
+      }
+
+      float ax = p[3] - p[0];
+      float ay = p[4] - p[1];
+      float az = p[5] - p[2];
+      float bx = p[6] - p[3];
+      float by = p[7] - p[4];
+      float bz = p[8] - p[5];
+      float nx = ay * bz - az * by;
+      float ny = az * bx - ax * bz;
+      float nz = ax * by - ay * bx;
+      float squared = nx * nx + ny * ny + nz * nz;
+      // Parts that are scaled away or flat.
+      if (squared < 1.0E-10F) {
+         return;
+      }
+
+      float length = (float)Math.sqrt((double)squared);
+      nx /= length;
+      ny /= length;
+      nz /= length;
+      float[] v = this.view;
+      float[] n = this.viewNormal;
+      float normalX = n[0] * nx + n[1] * ny + n[2] * nz;
+      float normalY = n[3] * nx + n[4] * ny + n[5] * nz;
+      float normalZ = n[6] * nx + n[7] * ny + n[8] * nz;
+      // The builder rounds down.
+      float red = ((float)colour.getIntR() + 0.5F) / 255.0F;
+      float green = ((float)colour.getIntG() + 0.5F) / 255.0F;
+      float blue = ((float)colour.getIntB() + 0.5F) / 255.0F;
+      float alpha = ((float)colour.getIntA() + 0.5F) / 255.0F;
+
+      for (int corner = 0; corner < 4; corner++) {
+         // Every face moves out by a hair, a different amount for each cube, so that faces in the same place do not
+         // flicker. The amounts repeat after 40 cubes. Growing with every cube pulled big models visibly apart.
+         float x = p[corner * 3] + nx * quad.bias;
+         float y = p[corner * 3 + 1] + ny * quad.bias;
+         float z = p[corner * 3 + 2] + nz * quad.bias;
+         builder.vertex(
+            v[0] * x + v[1] * y + v[2] * z + v[3],
+            v[4] * x + v[5] * y + v[6] * z + v[7],
+            v[8] * x + v[9] * y + v[10] * z + v[11],
+            red, green, blue, alpha, quad.uv[corner * 2], quad.uv[corner * 2 + 1], overlay, light, normalX, normalY, normalZ
+         );
       }
    }
 
@@ -1151,47 +1257,6 @@ public final class CustomPortalGunModel {
       return new float[]{(var0[0] - var3) / 16.0F, (var1 ? var2 - var0[1] : var0[1] + 16.0F) / 16.0F, (var0[2] - var4) / 16.0F};
    }
 
-   private static float[] computeNormal(float[][] var0) {
-      float var1 = var0[1][0] - var0[0][0];
-      float var2 = var0[1][1] - var0[0][1];
-      float var3 = var0[1][2] - var0[0][2];
-      float var4 = var0[2][0] - var0[1][0];
-      float var5 = var0[2][1] - var0[1][1];
-      float var6 = var0[2][2] - var0[1][2];
-      float var7 = var2 * var6 - var3 * var5;
-      float var8 = var3 * var4 - var1 * var6;
-      float var9 = var1 * var5 - var2 * var4;
-      float var10 = (float)Math.sqrt((double)(var7 * var7 + var8 * var8 + var9 * var9));
-      return var10 < 1.0E-5F ? new float[]{0.0F, 1.0F, 0.0F} : new float[]{var7 / var10, var8 / var10, var9 / var10};
-   }
-
-   private static boolean isDegenerate(float[][] var0) {
-      float var1 = var0[1][0] - var0[0][0];
-      float var2 = var0[1][1] - var0[0][1];
-      float var3 = var0[1][2] - var0[0][2];
-      float var4 = var0[2][0] - var0[1][0];
-      float var5 = var0[2][1] - var0[1][1];
-      float var6 = var0[2][2] - var0[1][2];
-      float var7 = var2 * var6 - var3 * var5;
-      float var8 = var3 * var4 - var1 * var6;
-      float var9 = var1 * var5 - var2 * var4;
-      return var7 * var7 + var8 * var8 + var9 * var9 < 1.0E-10F;
-   }
-
-   /**
-    * Moves every face out by a hair, a different amount for each cube, so that faces in the same place do not flicker.
-    * The amounts repeat after 40 cubes. Growing with every cube pulled the faces of big models visibly apart.
-    */
-   private static void applyDepthBias(float[][] var0, float[] var1, int var2, Direction var3) {
-      float var4 = 4.5E-4F + (float)(var2 % 40) * 3.5E-5F + (float)var3.get3DDataValue() * 6.0E-6F;
-
-      for (int var5 = 0; var5 < var0.length; var5++) {
-         var0[var5][0] = var0[var5][0] + var1[0] * var4;
-         var0[var5][1] = var0[var5][1] + var1[1] * var4;
-         var0[var5][2] = var0[var5][2] + var1[2] * var4;
-      }
-   }
-
    private static float[] readVector(JsonObject var0, String var1, float[] var2) {
       JsonArray var3 = array(var0, var1);
       return var3 != null && var3.size() >= 3 ? new float[]{var3.get(0).getAsFloat(), var3.get(1).getAsFloat(), var3.get(2).getAsFloat()} : var2;
@@ -1227,9 +1292,8 @@ public final class CustomPortalGunModel {
    public void renderWithAccent(
       MatrixStack var1, IVertexBuilder var2, int var3, int var4, Colour var5, Colour var6, boolean var7, boolean var8, boolean var9, float var10, float[] var11, GunPose pose
    ) {
-      Entry var12 = var1.last();
-      Matrix4f var13 = var12.pose();
-      Matrix3f var14 = var12.normal();
+      this.place(var8, var9, var10, var11, pose);
+      this.read(var1.last());
 
       for (CustomPortalGunModel.Element var16 : this.elements) {
          Colour var10000;
@@ -1250,14 +1314,10 @@ public final class CustomPortalGunModel {
          Colour var17 = var10000;
          int var18 = var16.portalColored && var7 ? LightTexture.pack(15, 15) : var3;
 
-         for (java.util.Map.Entry var20 : var16.faces.entrySet()) {
-            if (var16.glass || ((CustomPortalGunModel.Face)var20.getValue()).glow != null) {
-               continue;
+         for (Quad quad : var16.quads) {
+            if (!var16.glass && quad.face.glow == null) {
+               this.draw(var16, quad, var2, var18, var4, var17);
             }
-
-            this.renderFace(
-               var16, (String)var20.getKey(), (CustomPortalGunModel.Face)var20.getValue(), var2, var13, var14, var18, var4, var17, var8, var9, var10, var11, pose
-            );
          }
       }
    }
@@ -1266,17 +1326,15 @@ public final class CustomPortalGunModel {
    public void renderGlow(
       GlowTexture glow, MatrixStack stack, IVertexBuilder builder, int overlay, Colour portal, Colour accent, boolean firstPerson, boolean preview, float scale, float[] translation, GunPose pose
    ) {
-      Entry entry = stack.last();
+      this.place(firstPerson, preview, scale, translation, pose);
+      this.read(stack.last());
 
       for (Element element : this.elements) {
          Colour colour = element.accentColored ? accent : element.portalColored ? portal : null;
 
-         for (java.util.Map.Entry<String, Face> face : element.faces.entrySet()) {
-            if (glow.overlay ? face.getValue().glow == null : face.getValue().glow == glow) {
-               this.renderFace(
-                  element, face.getKey(), face.getValue(), builder, entry.pose(), entry.normal(), LightTexture.pack(15, 15), overlay,
-                  colour == null ? Colour.WHITE : colour, firstPerson, preview, scale, translation, pose
-               );
+         for (Quad quad : element.quads) {
+            if (glow.overlay ? quad.face.glow == null : quad.face.glow == glow) {
+               this.draw(element, quad, builder, LightTexture.pack(15, 15), overlay, colour == null ? Colour.WHITE : colour);
             }
          }
       }
@@ -1365,6 +1423,8 @@ public final class CustomPortalGunModel {
       final boolean accentColored;
       /** Drawn after the rest, so that half see-through pixels really show what is behind them. */
       boolean glass;
+      Node node;
+      Quad[] quads;
 
       Element(
          float[] var1,
@@ -1396,6 +1456,76 @@ public final class CustomPortalGunModel {
          this.portalColored = var6;
          this.groupTransforms = var8;
          this.accentColored = var7;
+      }
+   }
+
+   /** One face, ready to be moved to where it is drawn. */
+   private static final class Quad {
+      final Face face;
+      final float bias;
+      final float[] corners = new float[12];
+      final float[] uv = new float[8];
+
+      Quad(Face face, float bias) {
+         this.face = face;
+         this.bias = bias;
+      }
+   }
+
+   /** A group and where it is in this frame: three rows of four numbers. */
+   private static final class Node {
+      final GroupTransform group;
+      final Node parent;
+      final float[] matrix = new float[12];
+
+      Node(GroupTransform group, Node parent) {
+         this.group = group;
+         this.parent = parent;
+      }
+
+      /** Around the pivot: scale, then turn around X, Y and Z. Then move. The same as {@link #applyGroupTransforms}. */
+      void place(float[] outer, GunPose.Bone bone) {
+         float[] rest = this.group.rotation;
+         double x = Math.toRadians((double)(bone == null ? rest[0] : rest[0] + bone.rotation[0]));
+         double y = Math.toRadians((double)(bone == null ? rest[1] : rest[1] + bone.rotation[1]));
+         double z = Math.toRadians((double)(bone == null ? rest[2] : rest[2] + bone.rotation[2]));
+         double sx = Math.sin(x);
+         double cx = Math.cos(x);
+         double sy = Math.sin(y);
+         double cy = Math.cos(y);
+         double sz = Math.sin(z);
+         double cz = Math.cos(z);
+         double kx = bone == null ? 1.0 : (double)bone.scale[0];
+         double ky = bone == null ? 1.0 : (double)bone.scale[1];
+         double kz = bone == null ? 1.0 : (double)bone.scale[2];
+         double m00 = cz * cy * kx;
+         double m01 = (cz * sy * sx - sz * cx) * ky;
+         double m02 = (cz * sy * cx + sz * sx) * kz;
+         double m10 = sz * cy * kx;
+         double m11 = (sz * sy * sx + cz * cx) * ky;
+         double m12 = (sz * sy * cx - cz * sx) * kz;
+         double m20 = -sy * kx;
+         double m21 = cy * sx * ky;
+         double m22 = cy * cx * kz;
+         float[] o = this.group.origin;
+         double m03 = (double)o[0] - m00 * (double)o[0] - m01 * (double)o[1] - m02 * (double)o[2];
+         double m13 = (double)o[1] - m10 * (double)o[0] - m11 * (double)o[1] - m12 * (double)o[2];
+         double m23 = (double)o[2] - m20 * (double)o[0] - m21 * (double)o[1] - m22 * (double)o[2];
+         if (bone != null) {
+            m03 += (double)bone.position[0];
+            m13 += (double)bone.position[1];
+            m23 += (double)bone.position[2];
+         }
+
+         for (int row = 0; row < 12; row += 4) {
+            double a = (double)outer[row];
+            double b = (double)outer[row + 1];
+            double c = (double)outer[row + 2];
+            this.matrix[row] = (float)(a * m00 + b * m10 + c * m20);
+            this.matrix[row + 1] = (float)(a * m01 + b * m11 + c * m21);
+            this.matrix[row + 2] = (float)(a * m02 + b * m12 + c * m22);
+            this.matrix[row + 3] = (float)(a * m03 + b * m13 + c * m23 + (double)outer[row + 3]);
+         }
       }
    }
 

@@ -2,6 +2,7 @@ package net.cpgs.model;
 
 import java.io.File;
 import java.io.IOException;
+import net.minecraft.util.ResourceLocation;
 
 final class CustomModelEntry {
    final String skinId;
@@ -19,6 +20,11 @@ final class CustomModelEntry {
    final float rotateY;
    final float rotateZ;
    final float firstPersonScale;
+   /** What was found the last time, so that the disk is only asked now and then. */
+   CustomPortalGunModel model;
+   ResourceLocation texture;
+   long nextModelLook;
+   long nextTextureLook;
 
    CustomModelEntry(
       String var1,

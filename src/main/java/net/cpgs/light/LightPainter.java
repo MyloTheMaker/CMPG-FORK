@@ -15,6 +15,7 @@ final class LightPainter extends RenderState {
       .setTextureState(new RenderState.TextureState(AtlasTexture.LOCATION_BLOCKS, false, true))
       .setTransparencyState(LIGHTNING_TRANSPARENCY)
       .setAlphaState(NO_ALPHA)
+      .setShadeModelState(SMOOTH_SHADE)
       .setLayeringState(POLYGON_OFFSET_LAYERING)
       .setFogState(NO_FOG)
       .setWriteMaskState(COLOR_WRITE)

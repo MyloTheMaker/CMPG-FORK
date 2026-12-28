@@ -187,6 +187,9 @@ public final class GunAnimation {
 
    /** @param presence whether the parts it moves count as being animated */
    void addTo(GunPose pose, float time, float weight, float presence) {
+      float[] values = new float[3];
+      boolean looping = this.isLooping();
+
       for (Track track : this.tracks) {
          if (presence <= 0.0F && this.hands.contains(track.bone)) {
             continue;
@@ -194,9 +197,10 @@ public final class GunAnimation {
 
          GunPose.Bone bone = pose.getOrCreate(track.bone);
          bone.presence = Math.max(bone.presence, presence);
+         track.sample(time, looping, values);
 
          for (int axis = 0; axis < 3; axis++) {
-            float value = track.sample(time, axis, this.isLooping());
+            float value = values[axis];
             if (track.channel == Channel.ROTATION) {
                bone.rotation[axis] += value * weight;
             } else if (track.channel == Channel.POSITION) {
@@ -237,13 +241,26 @@ public final class GunAnimation {
          this.keyframes = keyframes;
       }
 
-      float sample(float time, int axis, boolean looping) {
+      /** Finds the place once for all three axes. Some tracks have hundreds of keyframes. */
+      void sample(float time, boolean looping, float[] result) {
          int next = 0;
+         int end = this.keyframes.size();
 
-         while (next < this.keyframes.size() && this.keyframes.get(next).time < time - EPSILON) {
-            next++;
+         while (next < end) {
+            int middle = next + end >>> 1;
+            if (this.keyframes.get(middle).time < time - EPSILON) {
+               next = middle + 1;
+            } else {
+               end = middle;
+            }
          }
 
+         for (int axis = 0; axis < 3; axis++) {
+            result[axis] = this.sample(next, time, axis, looping);
+         }
+      }
+
+      private float sample(int next, float time, int axis, boolean looping) {
          if (next == this.keyframes.size()) {
             return this.keyframes.get(next - 1).post[axis];
          }
@@ -331,7 +348,7 @@ public final class GunAnimation {
 
       Keyframe(JsonObject json, Channel channel, boolean legacyAxes) {
          this.time = number(json.get("time"), 0.0F);
-         this.interpolation = string(json, "interpolation", "linear");
+         this.interpolation = string(json, "interpolation", "linear").intern();
          JsonElement points = json.get("data_points");
          JsonArray array = points != null && points.isJsonArray() ? points.getAsJsonArray() : new JsonArray();
          JsonElement first = array.size() > 0 ? array.get(0) : json;

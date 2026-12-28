@@ -26,6 +26,8 @@ public final class FirstPersonScaleSettings {
    private static final Map<String, FirstPersonScaleSettings.Values> VALUES = new HashMap<>();
    private static long loadedStamp = Long.MIN_VALUE;
    private static String loadedPath = "";
+   /** Asking the disk is slow, and this is needed for every gun in every frame. */
+   private static long nextLook;
 
    private FirstPersonScaleSettings() {
    }
@@ -87,6 +89,12 @@ public final class FirstPersonScaleSettings {
    }
 
    private static void loadIfNeeded() {
+      long now = System.nanoTime() / 1000000L;
+      if (loadedStamp != Long.MIN_VALUE && now < nextLook) {
+         return;
+      }
+
+      nextLook = now + 1000L;
       File var0 = settingsFile();
       long var1 = var0.exists() ? stamp(var0) : -1L;
       String var3 = var0.getAbsolutePath();

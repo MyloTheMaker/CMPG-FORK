@@ -44,6 +44,9 @@ public final class CustomModelManager {
    private static Map<String, CustomModelEntry> entries = Collections.emptyMap();
    private static String catalogRoot = "";
    private static long catalogStamp = Long.MIN_VALUE;
+   /** In milliseconds. Asking the disk is slow, and all of this is needed for every gun in every frame. */
+   private static final long LOOK_AGAIN = 500L;
+   private static long nextCatalogLook;
 
    private CustomModelManager() {
    }
@@ -225,7 +228,29 @@ public final class CustomModelManager {
       return entries.get(var0);
    }
 
-   private static synchronized CustomPortalGunModel getModel(CustomModelEntry var0) throws IOException {
+   private static long now() {
+      return System.nanoTime() / 1000000L;
+   }
+
+   private static synchronized CustomPortalGunModel getModel(CustomModelEntry entry) throws IOException {
+      if (entry.model == null || now() >= entry.nextModelLook) {
+         entry.model = findModel(entry);
+         entry.nextModelLook = now() + LOOK_AGAIN;
+      }
+
+      return entry.model;
+   }
+
+   private static synchronized ResourceLocation getTextureLocation(CustomModelEntry entry, CustomPortalGunModel model) throws IOException {
+      if (entry.texture == null || now() >= entry.nextTextureLook) {
+         entry.texture = findTexture(entry, model);
+         entry.nextTextureLook = now() + LOOK_AGAIN;
+      }
+
+      return entry.texture;
+   }
+
+   private static CustomPortalGunModel findModel(CustomModelEntry var0) throws IOException {
       String var1 = var0.modelFile.getCanonicalPath();
       long var2 = stamp(var0.modelFile) * 31L + (var0.animationsFile == null ? 0L : stamp(var0.animationsFile));
       CustomModelManager.ModelRecord var4 = MODEL_CACHE.get(var1);
@@ -242,7 +267,7 @@ public final class CustomModelManager {
       }
    }
 
-   private static synchronized ResourceLocation getTextureLocation(CustomModelEntry var0, CustomPortalGunModel var1) throws IOException {
+   private static ResourceLocation findTexture(CustomModelEntry var0, CustomPortalGunModel var1) throws IOException {
       File var2 = var0.resolveTextureFile(var1.getSuggestedTexturePath());
       if (var2 != null && var2.exists()) {
          String var3 = var2.getCanonicalPath();
@@ -339,6 +364,11 @@ public final class CustomModelManager {
    }
 
    private static void refreshCatalog() {
+      if (catalogStamp != Long.MIN_VALUE && now() < nextCatalogLook) {
+         return;
+      }
+
+      nextCatalogLook = now() + LOOK_AGAIN;
       File var0 = ClientSkinManager.getInstance().getSkinsFolder();
       File var1 = new File(var0, "skin_catalog.json");
       long var2 = var1.exists() ? stamp(var1) : -1L;
