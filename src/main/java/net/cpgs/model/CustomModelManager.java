@@ -83,6 +83,12 @@ public final class CustomModelManager {
       return Collections.emptyList();
    }
 
+   /** What can be adjusted next to the toggle wheel, empty for most guns. */
+   public static List<String> getSliders(String skinId) {
+      CustomPortalGunModel model = loadedModel(skinId);
+      return model == null ? Collections.emptyList() : model.getSliders();
+   }
+
    /** Lamps, halos, hands and so on, empty for most guns. */
    public static List<SpecialPart> getSpecialParts(String skinId) {
       CustomPortalGunModel model = loadedModel(skinId);

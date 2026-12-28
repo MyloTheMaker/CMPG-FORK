@@ -253,6 +253,19 @@ public class LaunchTest {
          GunToggles.flip(LAMP, lamp());
       });
       this.shot(1800, "light_on");
+      // The slider next to the wheel turns the blue lamp green.
+      this.step(0, () -> {
+         check(CustomModelManager.getSliders(LAMP).size() == 1, "there should be 1 slider");
+         mc.setScreen(new GunToggleScreen(LAMP));
+         int right = mc.screen.width;
+         mc.screen.mouseClicked((double)right * 0.8, (double)mc.screen.height / 2.0, 0);
+         float clicked = net.cpgs.anim.GunSliders.get(LAMP, "hue");
+         mc.screen.mouseReleased((double)right * 0.8, (double)mc.screen.height / 2.0, 0);
+         check(Math.abs(clicked - 0.5F) > 0.01F, "a click should move the slider, not " + clicked);
+         net.cpgs.anim.GunSliders.set(LAMP, "hue", 0.17F);
+      });
+      this.shot(900, "slider_wheel");
+      this.step(0, () -> mc.setScreen(null));
       this.step(0, () -> {
          net.cpgs.anim.GunStateTracker.getPose(mc.player, true, LAMP, System.currentTimeMillis());
          float health = net.cpgs.anim.GunInputs.get(net.cpgs.anim.GunInputs.HEALTH);

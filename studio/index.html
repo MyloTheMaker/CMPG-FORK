@@ -181,7 +181,9 @@ q.health_ratio             size of a health bar
 q.is_sneaking ? 30 : 0
 math.clamp(q.turn_speed / 20, -15, 15)
 q.since_shot &lt; 2 ? 1 : 0   a lamp after shooting
-q.toggle_lights            0 to 1 with a toggle</pre></div></details>
+q.toggle_lights            0 to 1 with a toggle
+q.slider_hue * 360         a slider next to the wheel
+math.mod(q.heart_beats, 1) &lt; .15 ? 1.3 : 1</pre></div></details>
 <details><summary>Functions</summary><div><pre id="mathList"></pre><small>Angles are in degrees. You can use + - * / ( ) and the comparisons &lt; &gt; &lt;= &gt;= == != with &amp;&amp; || ! and a ? b : c. Blockbench reads the same formulas.</small></div></details></section>
 <dialog id="chooseBox"><form method="dialog"><h2>Which gun?</h2><p id="chooseText">This zip holds more than one.</p><label>Gun <select id="choose"></select></label><menu><button value="no">Cancel</button><button value="yes" class="main">Open</button></menu></form></dialog>
 
@@ -279,13 +281,13 @@ function note(text) { $('note').textContent = text; $('note').hidden = false; cl
 /** Everything a formula can read: [at rest, smallest, largest, what it is]. The mod has the same names, see GunInputs.java. */
 const INPUTS = {
   'The player': {
-    health: [20, 0, 20, 'health points'], max_health: [20, 1, 40, 'health points when unhurt'], health_ratio: [1, 0, 1, 'health from 0 to 1'], armor: [0, 0, 20, 'armor points'], food: [20, 0, 20, 'hunger. Other players see 20'], xp_level: [0, 0, 50, 'experience level. Other players see 0'], air_ratio: [1, 0, 1, 'breath under water from 0 to 1'], since_hurt: [1000, 0, 10, 'seconds since taking damage'], is_on_fire: [0, 0, 1, 'burning'], is_first_person: [0, 0, 1, 'seen through the eyes of the player'], is_me: [0, 0, 1, 'you hold it, not another player']},
+    health: [20, 0, 20, 'health points'], max_health: [20, 1, 40, 'health points when unhurt'], health_ratio: [1, 0, 1, 'health from 0 to 1'], armor: [0, 0, 20, 'armor points'], food: [20, 0, 20, 'hunger. Other players see 20'], xp_level: [0, 0, 50, 'experience level. Other players see 0'], air_ratio: [1, 0, 1, 'breath under water from 0 to 1'], since_hurt: [1000, 0, 10, 'seconds since taking damage'], heart_rate: [70, 0, 200, 'beats per minute. Running, wounds and monsters make it faster'], heart_beats: [0, 0, 0, 'heartbeats so far'], is_on_fire: [0, 0, 1, 'burning'], is_first_person: [0, 0, 1, 'seen through the eyes of the player'], is_me: [0, 0, 1, 'you hold it, not another player']},
   'Moving': {
     speed: [0, 0, 12, 'blocks per second. Walking is 4.3, sprinting 5.6'], forward_speed: [0, -6, 12, 'forwards, or backwards below 0'], side_speed: [0, -6, 6, 'to the right, or left below 0'], vertical_speed: [0, -30, 10, 'up, or down below 0'], distance: [0, 0, 100, 'blocks walked so far. For wheels'], fall_distance: [0, 0, 40, 'blocks fallen'], is_on_ground: [1, 0, 1, 'standing on something'], is_sneaking: [0, 0, 1, 'sneaking'], is_sprinting: [0, 0, 1, 'sprinting'], is_swimming: [0, 0, 1, 'swimming'], is_in_water: [0, 0, 1, 'in water'], is_climbing: [0, 0, 1, 'on a ladder'], is_flying: [0, 0, 1, 'creative flight'], is_gliding: [0, 0, 1, 'with an elytra'], is_riding: [0, 0, 1, 'riding']},
   'Looking': {
     yaw: [0, -180, 180, 'direction. 0 is south, 180 is north. For compasses'], pitch: [0, -90, 90, 'looking down, or up below 0'], turn_speed: [0, -360, 360, 'degrees per second to the right'], look_speed: [0, -360, 360, 'degrees per second downwards'], target_distance: [64, 0, 64, 'blocks to what the player looks at']},
   'Where': {
-    x: [0, -1000, 1000, 'coordinate'], y: [64, -64, 256, 'height'], z: [0, -1000, 1000, 'coordinate'], dimension: [0, 0, 3, '0 overworld, 1 nether, 2 end, 3 others'], light: [15, 0, 15, 'light level around the player'], temperature: [.8, -.5, 2, 'of the biome. Snow is below 0.15, desert 2'], nearest_player: [32, 0, 32, 'blocks to the nearest other player'], nearest_monster: [32, 0, 32, 'blocks to the nearest monster']},
+    x: [0, -1000, 1000, 'coordinate'], y: [64, -64, 256, 'height'], z: [0, -1000, 1000, 'coordinate'], dimension: [0, 0, 3, '0 overworld, 1 nether, 2 end, 3 others'], light: [15, 0, 15, 'light level around the player'], temperature: [.8, -.5, 2, 'of the biome. Snow is below 0.15, desert 2'], nearest_player: [32, 0, 32, 'blocks to the nearest other player'], nearest_monster: [32, 0, 32, 'blocks to the nearest monster'], player_angle: [0, -180, 180, 'where that player is. 0 is ahead, 90 to the right'], monster_angle: [0, -180, 180, 'where that monster is, for radars']},
   'The world': {
     time_of_day: [.5, 0, 1, '0 midnight, 0.25 sunrise, 0.5 noon'], day: [0, 0, 100, 'days since the world began'], moon_phase: [0, 0, 7, '0 is the full moon'], rain: [0, 0, 1, 'how much it rains'], thunder: [0, 0, 1, 'how much it storms']},
   'The gun': {
@@ -324,6 +326,7 @@ function formula(text) {
     }
     const q = /^(?:q|query)\.(.*)$/.exec(w)?.[1]; if (q === undefined) throw new Error(`“${w}” is unknown. Values start with q. and functions with math.`);
     if (q.startsWith('toggle_')) return () => G[q] ?? 0;
+    if (/^slider_./.test(q)) return () => G[q] ?? .5;
     if (!Object.hasOwn(REST, q)) { unknown.push(q); return () => 0; }
     return () => G[q];
   }
@@ -772,7 +775,7 @@ const LIGHT = {blue: 0x3aa0ff, orange: 0xff9a2e, off: 0x403b4b};
 function frame(now) {
   requestAnimationFrame(frame);
   const dt = (now - before) / 1000; before = now;
-  if (busy) return; G.life_time = now / 1000;
+  if (busy) return; G.life_time = now / 1000; G.heart_beats += dt * G.heart_rate / 60;
   if (playing && P.anims[cur]) {
     const from = time === 0 ? -1 : time; time += dt * +$('rate').value; const len = P.anims[cur].length; for (const k of P.anims[cur].effects ?? []) if (k.t > from && k.t <= time) playEffect(k); if (P.anims[cur].loop === 'loop' && time > len) for (const k of P.anims[cur].effects ?? []) if (k.t <= time % len) playEffect(k);
     if (time > len) time = P.anims[cur].loop === 'loop' ? time % len : time > len + .5 ? 0 : time;
@@ -1003,6 +1006,8 @@ let lastField = null;
 $('right').addEventListener('focusin', e => { const m = /^[vf]_(rotation|position|scale)_([xyz])$/.exec(e.target.id); if (m) lastField = [sel, m[1], XYZ.indexOf(m[2])]; });
 function drawValues() {
   const open = new Set([...$('valueList').querySelectorAll('details[open]')].map(d => d.id)), groups = {...INPUTS}, ids = toggleIds(); if (ids.length) groups.Toggles = Object.fromEntries(ids.map(id => ['toggle_' + id, [0, 0, 1, 'how far the toggle is switched on']]));
+  const own = new Set([...JSON.stringify(P.anims).matchAll(/\bq(?:uery)?\.slider_(\w+)/gi)].map(m => m[1].toLowerCase())), some = own.size ? [...own].sort() : ['hue', 'brightness'];
+  groups.Sliders = Object.fromEntries(some.map(id => ['slider_' + id, [.5, 0, 1, own.size ? 'the player sets it next to the toggle wheel' : 'an example. Every q.slider_name gives the player a slider next to the toggle wheel']]));
   $('valueList').replaceChildren(...Object.entries(groups).map(([title, list], g) => { const d = make('details', {id: 'vg' + g, open: open.has('vg' + g) || !open.size && g < 2}, make('summary', {textContent: title}), make('div', {}, ...Object.entries(list).map(([name, [rest, a, b, text]]) => {
     const shown = make('output', {textContent: b > a ? round(G[name] ?? rest, 2) : ''}), pick = make('button', {type: 'button', textContent: 'q.' + name, title: 'Use it in a formula', onclick: () => useValue('q.' + name)}), kids = [pick, shown];
     if (b > a) { const whole = /^(is_|dimension|portal|shots|day|moon|clock_month|clock_day|max_h|xp)/.test(name), i = make('input', {type: 'range', id: 'in_' + name, min: a, max: b, step: whole ? 1 : (b - a) / 200, oninput: () => { G[name] = +i.value; if (name === 'health' || name === 'max_health') { G.health_ratio = clamp(G.health / G.max_health, 0, 1); } else if (name === 'health_ratio') G.health = G.max_health * G.health_ratio; shown.textContent = round(G[name], 2); needs = true; }, onchange: () => { dirty(); drawValues(); needs = true; }}); i.value = G[name] ?? rest; i.setAttribute('aria-label', name); kids.push(i); }
@@ -1271,7 +1276,7 @@ async function video(progress) {
   const c = bounds.getCenter(new THREE.Vector3()), r = bounds.getSize(new THREE.Vector3()).length() / 2, cam = new THREE.PerspectiveCamera(28, W / H, .5, 4000), dist = r / Math.sin(14 * RAD) * .85;
   const glowing = hasGlow(), over = P.anims.overlay ? baked('overlay') : null, wall = g.createLinearGradient(0, 0, 0, H); wall.addColorStop(0, '#f4f4f0'); wall.addColorStop(.68, '#dcdcd5'); wall.addColorStop(.681, '#c4c4bc'); wall.addColorStop(1, '#d6d6cf');
   const paint = i => {
-    G.life_time = i / FPS; let t = i / FPS, at = 0, part = plan.at(-1), start = 0; for (const p of plan) { if (t < at + p[1]) { part = p; start = at; break; } at += p[1]; start = at - p[1]; }
+    G.life_time = i / FPS; G.heart_beats = i / FPS * 70 / 60; let t = i / FPS, at = 0, part = plan.at(-1), start = 0; for (const p of plan) { if (t < at + p[1]) { part = p; start = at; break; } at += p[1]; start = at - p[1]; }
     const a = P.anims[part[0]], local = t - start, L = [];
     if (a) { const time = a.loop === 'loop' ? local % a.length : Math.min(local, a.length); L.push([baked(part[0]), time]); } if (over && part[0] !== 'overlay') L.push([over, t % P.anims.overlay.length]);
     const q = i / frames, dark = glowing ? clamp((q - .42) / .05, 0, 1) - clamp((q - .8) / .05, 0, 1) : 0; setNight(dark * .92);

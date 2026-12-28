@@ -17,6 +17,7 @@ import java.util.Locale;
 import java.util.Map;
 import net.cpgs.anim.GunAction;
 import net.cpgs.anim.GunAnimation;
+import net.cpgs.anim.GunInputs;
 import net.cpgs.anim.GunPose;
 import net.cpgs.anim.GunToggle;
 import net.cpgs.sound.GunSounds;
@@ -55,6 +56,7 @@ public final class CustomPortalGunModel {
    private final Map<GunAction, GunAnimation> animations;
    private final List<GunToggle> toggles = new ArrayList<>();
    private final List<SpecialPart> specialParts = new ArrayList<>();
+   private List<String> sliders = Collections.emptyList();
    private boolean glass;
    /**
     * The original mod draws models mirrored, with left and right swapped, so writing is backwards. Guns with animations of
@@ -103,6 +105,10 @@ public final class CustomPortalGunModel {
       this.blockbenchPreviewCenterYOffset = var11;
       this.firstPersonDisplayTransform = var12;
       this.animations = animations;
+   }
+
+   public List<String> getSliders() {
+      return this.sliders;
    }
 
    public List<GunToggle> getToggles() {
@@ -196,6 +202,7 @@ public final class CustomPortalGunModel {
       String var4 = readSuggestedTexturePath(var1);
       CustomPortalGunModel.DisplayTransform var5 = var15 ? readFirstPersonDisplayTransform(var1) : CustomPortalGunModel.DisplayTransform.NONE;
       List<GunToggle> toggles = new ArrayList<>();
+      GunInputs.takeSliders();
       Map<GunAction, GunAnimation> animations = var15 ? readAnimations(var1, animationsFile, toggles) : Collections.emptyMap();
       Map var6 = var15 ? readGroups(var1, !animations.isEmpty() || !toggles.isEmpty()) : Collections.emptyMap();
       ArrayList var7 = new ArrayList();
@@ -224,6 +231,7 @@ public final class CustomPortalGunModel {
          var7, var3[0], var3[1], var4, var15, var16, var17[0], var17[1], var18[0], new float[]{var18[1], var18[2], var18[3]}, var18[4], var5, animations
       );
       model.toggles.addAll(toggles);
+      model.sliders = GunInputs.takeSliders();
       if (var15) {
          JsonArray own = array(var1, "animations");
          model.sameAsBlockbench = own != null && own.size() > 0;

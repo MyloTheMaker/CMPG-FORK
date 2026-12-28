@@ -3,6 +3,7 @@ package net.cpgs.ui;
 import com.mojang.blaze3d.matrix.MatrixStack;
 import com.mojang.blaze3d.systems.RenderSystem;
 import java.util.List;
+import net.cpgs.anim.GunSliders;
 import net.cpgs.anim.GunStateTracker;
 import net.cpgs.anim.GunToggle;
 import net.cpgs.anim.GunToggles;
@@ -25,9 +26,12 @@ import net.minecraft.util.text.TranslationTextComponent;
 public final class GunToggleScreen extends Screen {
    private static final int PER_PAGE = 8;
    private static final long HOLD = 250L;
+   private static final int SLIDER_HEIGHT = 27;
    private final String skin;
    private final long opened = System.currentTimeMillis();
    private int page;
+   /** The slider that is being moved, or -1. */
+   private int moving = -1;
 
    public GunToggleScreen(String skin) {
       super(new TranslationTextComponent("screen.customizableportalgunskins.toggles"));
@@ -36,6 +40,38 @@ public final class GunToggleScreen extends Screen {
 
    private List<GunToggle> toggles() {
       return CustomModelManager.getToggles(this.skin);
+   }
+
+   private List<String> sliders() {
+      return CustomModelManager.getSliders(this.skin);
+   }
+
+   /** The wheel makes room for the sliders on its right. */
+   private float centerX() {
+      return (float)this.width / 2.0F - (this.sliders().isEmpty() ? 0.0F : Math.min(62.0F, (float)this.width / 6.0F));
+   }
+
+   private int slidersLeft() {
+      return (int)(this.centerX() + this.outer() + 18.0F);
+   }
+
+   private int slidersWidth() {
+      return Math.min(120, this.width - this.slidersLeft() - 10);
+   }
+
+   private int slidersTop() {
+      return this.height / 2 - this.sliders().size() * SLIDER_HEIGHT / 2;
+   }
+
+   private int sliderAt(double mouseX, double mouseY) {
+      int place = (int)Math.floor((mouseY - (double)this.slidersTop()) / (double)SLIDER_HEIGHT);
+      return mouseX >= (double)(this.slidersLeft() - 6) && place >= 0 && place < this.sliders().size() ? place : -1;
+   }
+
+   private void moveSlider(double mouseX) {
+      if (this.moving >= 0 && this.moving < this.sliders().size()) {
+         GunSliders.set(this.skin, this.sliders().get(this.moving), (float)((mouseX - (double)this.slidersLeft()) / (double)this.slidersWidth()));
+      }
    }
 
    private int pages() {
@@ -52,7 +88,11 @@ public final class GunToggleScreen extends Screen {
 
    /** The place on this page the mouse points at, or -1. The first one is at the top, the rest follow clockwise. */
    private int pointedAt(double mouseX, double mouseY) {
-      double x = mouseX - (double)this.width / 2.0;
+      if (this.moving >= 0 || this.sliderAt(mouseX, mouseY) >= 0) {
+         return -1;
+      }
+
+      double x = mouseX - (double)this.centerX();
       double y = mouseY - (double)this.height / 2.0;
       int count = this.count();
       if (count == 0 || Math.hypot(x, y) < (double)(this.outer() * 0.3F)) {
@@ -76,7 +116,7 @@ public final class GunToggleScreen extends Screen {
 
    @Override
    public void tick() {
-      if (this.toggles().isEmpty()) {
+      if (this.toggles().isEmpty() && this.sliders().isEmpty()) {
          this.onClose();
       }
    }
@@ -86,7 +126,7 @@ public final class GunToggleScreen extends Screen {
       List<GunToggle> toggles = this.toggles();
       int count = this.count();
       int hovered = this.pointedAt((double)mouseX, (double)mouseY);
-      float centerX = (float)this.width / 2.0F;
+      float centerX = this.centerX();
       float centerY = (float)this.height / 2.0F;
       float outer = this.outer();
       float inner = outer * 0.42F;
@@ -104,9 +144,39 @@ public final class GunToggleScreen extends Screen {
          slice(pose, centerX, centerY, edge + 1.5F, edge + 4.0F, i, count, on ? 0xFF7CC4FF : 0xFF5A6474);
       }
 
+      List<String> sliders = this.sliders();
+      int left = this.slidersLeft();
+      int wide = this.slidersWidth();
+      // Every corner of a bar has a colour of its own.
+      RenderSystem.shadeModel(7425);
+
+      for (int i = 0; i < sliders.size(); i++) {
+         int top = this.slidersTop() + i * SLIDER_HEIGHT;
+         float value = GunSliders.get(this.skin, sliders.get(i));
+         boolean lit = this.moving == i || this.moving < 0 && this.sliderAt((double)mouseX, (double)mouseY) == i;
+         bar(pose, (float)(left - 6), (float)top, (float)(left + wide + 6), (float)(top + SLIDER_HEIGHT - 2), lit ? 0xD0303A4C : 0xB010141C, lit ? 0xD0303A4C : 0xB010141C);
+         if (isHue(sliders.get(i))) {
+            for (int part = 0; part < 12; part++) {
+               bar(pose, (float)left + (float)(wide * part) / 12.0F, (float)(top + 14), (float)left + (float)(wide * (part + 1)) / 12.0F, (float)(top + 20), rainbow((float)part / 12.0F), rainbow((float)(part + 1) / 12.0F));
+            }
+         } else {
+            bar(pose, (float)left, (float)(top + 14), (float)(left + wide), (float)(top + 20), 0xFF2A3342, 0xFF2A3342);
+            bar(pose, (float)left, (float)(top + 14), (float)left + (float)wide * value, (float)(top + 20), 0xFF1E6FB8, 0xFF7CC4FF);
+         }
+
+         float knob = (float)left + (float)wide * value;
+         bar(pose, knob - 2.5F, (float)(top + 11), knob + 2.5F, (float)(top + 23), 0xFF10141C, 0xFF10141C);
+         bar(pose, knob - 1.5F, (float)(top + 12), knob + 1.5F, (float)(top + 22), 0xFFFFFFFF, 0xFFFFFFFF);
+      }
+
+      RenderSystem.shadeModel(7424);
       RenderSystem.enableCull();
       RenderSystem.enableTexture();
       RenderSystem.disableBlend();
+
+      for (int i = 0; i < sliders.size(); i++) {
+         this.font.drawShadow(matrices, GunSliders.label(sliders.get(i)), (float)left, (float)(this.slidersTop() + i * SLIDER_HEIGHT + 3), 0xFFFFFF);
+      }
 
       for (int i = 0; i < count; i++) {
          GunToggle toggle = toggles.get(this.page * PER_PAGE + i);
@@ -124,12 +194,34 @@ public final class GunToggleScreen extends Screen {
          drawCenteredString(matrices, this.font, new TranslationTextComponent(on ? "options.on" : "options.off"), x, top + lines.size() * 10, on ? 0xBFE4FF : 0x98A2B0);
       }
 
-      drawCenteredString(matrices, this.font, this.title, (int)centerX, (int)centerY - 4, 0xFFFFFF);
+      if (count > 0) {
+         drawCenteredString(matrices, this.font, this.title, (int)centerX, (int)centerY - 4, 0xFFFFFF);
+      }
+
       if (this.pages() > 1) {
          drawCenteredString(matrices, this.font, new StringTextComponent(this.page + 1 + " / " + this.pages()), (int)centerX, (int)centerY + 7, 0x98A2B0);
       }
 
       super.render(matrices, mouseX, mouseY, partialTicks);
+   }
+
+   private static boolean isHue(String id) {
+      return id.contains("hue") || id.equals("color") || id.equals("colour");
+   }
+
+   private static int rainbow(float turn) {
+      return 0xFF000000 | net.minecraft.util.math.MathHelper.hsvToRgb(turn % 1.0F, 0.85F, 1.0F);
+   }
+
+   private static void bar(Matrix4f pose, float left, float top, float right, float bottom, int from, int to) {
+      BufferBuilder buffer = Tessellator.getInstance().getBuilder();
+      // 7 is a list of rectangles
+      buffer.begin(7, DefaultVertexFormats.POSITION_COLOR);
+      point(buffer, pose, left, top, from);
+      point(buffer, pose, left, bottom, from);
+      point(buffer, pose, right, bottom, to);
+      point(buffer, pose, right, top, to);
+      Tessellator.getInstance().end();
    }
 
    private static void slice(Matrix4f pose, float centerX, float centerY, float inner, float outer, int place, int count, int color) {
@@ -158,7 +250,36 @@ public final class GunToggleScreen extends Screen {
 
    @Override
    public boolean mouseClicked(double mouseX, double mouseY, int button) {
+      if (button == 0 && this.sliderAt(mouseX, mouseY) >= 0) {
+         this.moving = this.sliderAt(mouseX, mouseY);
+         this.moveSlider(mouseX);
+         return true;
+      }
+
       return button == 0 && this.use(this.pointedAt(mouseX, mouseY)) || super.mouseClicked(mouseX, mouseY, button);
+   }
+
+   @Override
+   public void mouseMoved(double mouseX, double mouseY) {
+      this.moveSlider(mouseX);
+   }
+
+   @Override
+   public boolean mouseReleased(double mouseX, double mouseY, int button) {
+      if (this.moving >= 0) {
+         this.moving = -1;
+         GunSliders.save();
+         return true;
+      }
+
+      return super.mouseReleased(mouseX, mouseY, button);
+   }
+
+   @Override
+   public void removed() {
+      if (this.moving >= 0) {
+         GunSliders.save();
+      }
    }
 
    @Override

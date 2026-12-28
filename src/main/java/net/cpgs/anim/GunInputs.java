@@ -5,6 +5,7 @@ import java.util.HashMap;
 import java.util.List;
 import java.util.Map;
 import java.util.UUID;
+import net.cpgs.model.CustomModelManager;
 
 /**
  * What animations can know about the player, their gun and the world. Worked out 20 times per second for everyone who
@@ -21,6 +22,9 @@ public final class GunInputs {
    private static final boolean[] USED = new boolean[MOST];
    private static final float[] SHOWN = new float[MOST];
    private static final Map<String, Float> TOGGLES = new HashMap<>();
+   private static final Map<String, Float> SLIDERS = new HashMap<>();
+   /** The sliders in the formulas of the gun that is being read. */
+   private static final java.util.TreeSet<String> FOUND = new java.util.TreeSet<>();
    private static final long START = System.currentTimeMillis();
    private static int count;
    private static boolean togglesUsed;
@@ -42,6 +46,8 @@ public final class GunInputs {
    public static final int XP_LEVEL = jump("xp_level", 0.0F);
    public static final int AIR_RATIO = smooth("air_ratio", 1.0F);
    public static final int SINCE_HURT = smooth("since_hurt", 1000.0F);
+   public static final int HEART_RATE = smooth("heart_rate", 70.0F);
+   public static final int HEART_BEATS = smooth("heart_beats", 0.0F);
    public static final int IS_ON_FIRE = jump("is_on_fire", 0.0F);
    public static final int IS_FIRST_PERSON = jump("is_first_person", 0.0F);
    public static final int IS_ME = jump("is_me", 0.0F);
@@ -76,6 +82,9 @@ public final class GunInputs {
    public static final int TEMPERATURE = smooth("temperature", 0.8F);
    public static final int NEAREST_PLAYER = smooth("nearest_player", 32.0F);
    public static final int NEAREST_MONSTER = smooth("nearest_monster", 32.0F);
+   /** Seen from where the player looks: 0 is ahead, 90 to the right. */
+   public static final int PLAYER_ANGLE = smooth("player_angle", 0.0F);
+   public static final int MONSTER_ANGLE = smooth("monster_angle", 0.0F);
    // The world
    public static final int TIME_OF_DAY = jump("time_of_day", 0.5F);
    public static final int DAY = jump("day", 0.0F);
@@ -88,6 +97,8 @@ public final class GunInputs {
    public static final int SINCE_SHOT = smooth("since_shot", 1000.0F);
    public static final int SINCE_EQUIP = smooth("since_equip", 1000.0F);
    public static final int IS_CARRYING = jump("is_carrying", 0.0F);
+
+   private static final int[] ANGLES = new int[]{YAW, PLAYER_ANGLE, MONSTER_ANGLE};
 
    static {
       System.arraycopy(REST, 0, SHOWN, 0, MOST);
@@ -119,6 +130,12 @@ public final class GunInputs {
          return () -> (double)TOGGLES.getOrDefault(id, 0.0F);
       }
 
+      if (name.startsWith("slider_") && name.length() > 7) {
+         String id = name.substring(7);
+         FOUND.add(id);
+         return () -> (double)SLIDERS.getOrDefault(id, 0.5F);
+      }
+
       Integer index = NAMES.get(name);
       if (index == null) {
          return null;
@@ -127,6 +144,13 @@ public final class GunInputs {
       int at = index;
       USED[at] = true;
       return () -> (double)SHOWN[at];
+   }
+
+   /** The sliders found since the last call. Always in the same order for the same gun. */
+   public static List<String> takeSliders() {
+      List<String> result = new java.util.ArrayList<>(FOUND);
+      FOUND.clear();
+      return result.size() > GunSliders.MOST ? new java.util.ArrayList<>(result.subList(0, GunSliders.MOST)) : result;
    }
 
    static boolean isUsed(int index) {
@@ -158,7 +182,15 @@ public final class GunInputs {
 
    /** Goes there within a few ticks, for values that are different in every tick. */
    void ease(int index, double value) {
-      this.after[index] += ((float)value - this.after[index]) * 0.35F;
+      this.ease(index, value, 0.35F);
+   }
+
+   void ease(int index, double value, float speed) {
+      this.after[index] += ((float)value - this.after[index]) * speed;
+   }
+
+   float now(int index) {
+      return this.after[index];
    }
 
    void add(int index, double value) {
@@ -172,12 +204,14 @@ public final class GunInputs {
       }
 
       // The short way round. 359 and 1 degree are close together.
-      while (this.after[YAW] - this.before[YAW] > 180.0F) {
-         this.before[YAW] += 360.0F;
-      }
+      for (int angle : ANGLES) {
+         while (this.after[angle] - this.before[angle] > 180.0F) {
+            this.before[angle] += 360.0F;
+         }
 
-      while (this.after[YAW] - this.before[YAW] < -180.0F) {
-         this.before[YAW] -= 360.0F;
+         while (this.after[angle] - this.before[angle] < -180.0F) {
+            this.before[angle] -= 360.0F;
+         }
       }
    }
 
@@ -196,7 +230,10 @@ public final class GunInputs {
             SHOWN[i] = SMOOTH[i] ? inputs.before[i] + (inputs.after[i] - inputs.before[i]) * partial : inputs.after[i];
          }
 
-         SHOWN[YAW] = ((SHOWN[YAW] + 180.0F) % 360.0F + 360.0F) % 360.0F - 180.0F;
+         for (int angle : ANGLES) {
+            SHOWN[angle] = ((SHOWN[angle] + 180.0F) % 360.0F + 360.0F) % 360.0F - 180.0F;
+         }
+
          SHOWN[IS_FIRST_PERSON] = firstPerson ? 1.0F : 0.0F;
       }
 
@@ -211,6 +248,12 @@ public final class GunInputs {
          SHOWN[CLOCK_DAY] = (float)clock.getDayOfMonth();
       }
 
+      if (inputs == null) {
+         SHOWN[HEART_BEATS] = SHOWN[LIFE_TIME] * REST[HEART_RATE] / 60.0F;
+      }
+
+      SLIDERS.clear();
+      GunSliders.collect(CustomModelManager.getSliders(skin), skin, inputs == null ? null : owner, SLIDERS);
       if (togglesUsed) {
          TOGGLES.clear();
          if (inputs != null) {

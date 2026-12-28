@@ -115,6 +115,8 @@ public final class GunStateTracker {
       String skin = ClientSkinManager.getInstance().getSelectedSkinForPlayer(null);
       List<GunToggle> toggles = CustomModelManager.getToggles(skin);
       RelaySkinSync.setLocalToggles(skin, toggles.isEmpty() ? null : GunToggles.mask(skin, toggles));
+      List<String> sliders = CustomModelManager.getSliders(skin);
+      RelaySkinSync.setLocalSliders(skin, GunSliders.encode(skin, sliders));
       boolean pressed = false;
 
       while (TOGGLES_KEY.consumeClick()) {
@@ -122,7 +124,7 @@ public final class GunStateTracker {
       }
 
       if (pressed && minecraft.screen == null && !heldGun(minecraft.player).isEmpty()) {
-         if (toggles.isEmpty()) {
+         if (toggles.isEmpty() && sliders.isEmpty()) {
             minecraft.player.displayClientMessage(new TranslationTextComponent("message.customizableportalgunskins.no_toggles"), true);
          } else {
             minecraft.setScreen(new GunToggleScreen(skin));
@@ -409,22 +411,40 @@ public final class GunStateTracker {
             in.set(GunInputs.TEMPERATURE, (double)world.getBiome(head).getBaseTemperature());
          }
 
-         if (GunInputs.isUsed(GunInputs.NEAREST_PLAYER) || GunInputs.isUsed(GunInputs.NEAREST_MONSTER)) {
+         boolean heart = GunInputs.isUsed(GunInputs.HEART_RATE) || GunInputs.isUsed(GunInputs.HEART_BEATS);
+         double monster = 32.0;
+         if (heart || GunInputs.isUsed(GunInputs.NEAREST_PLAYER) || GunInputs.isUsed(GunInputs.NEAREST_MONSTER) || GunInputs.isUsed(GunInputs.PLAYER_ANGLE) || GunInputs.isUsed(GunInputs.MONSTER_ANGLE)) {
             double friend = 32.0;
-            double monster = 32.0;
+            LivingEntity nearFriend = null;
+            LivingEntity nearMonster = null;
 
             for (LivingEntity other : world.getEntitiesOfClass(LivingEntity.class, player.getBoundingBox().inflate(32.0))) {
                if (other != player && other.isAlive()) {
-                  if (other instanceof PlayerEntity) {
-                     friend = Math.min(friend, (double)other.distanceTo(player));
-                  } else if (other instanceof IMob) {
-                     monster = Math.min(monster, (double)other.distanceTo(player));
+                  double distance = (double)other.distanceTo(player);
+                  if (other instanceof PlayerEntity && distance < friend) {
+                     friend = distance;
+                     nearFriend = other;
+                  } else if (other instanceof IMob && distance < monster) {
+                     monster = distance;
+                     nearMonster = other;
                   }
                }
             }
 
             in.set(GunInputs.NEAREST_PLAYER, friend);
             in.set(GunInputs.NEAREST_MONSTER, monster);
+            in.set(GunInputs.PLAYER_ANGLE, angleTo(player, nearFriend));
+            in.set(GunInputs.MONSTER_ANGLE, angleTo(player, nearMonster));
+         }
+
+         if (heart) {
+            // Not a real one, of course. Running, wounds and monsters make it go faster, and it takes a while to calm down.
+            double pace = 66.0 + Math.min(1.0, flat * 20.0 / 5.6) * 24.0 + (player.isSprinting() ? 32.0 : 0.0) + (player.isCrouching() ? -8.0 : 0.0);
+            pace += (1.0 - Math.min(1.0, (double)(player.getHealth() / Math.max(1.0F, player.getMaxHealth())))) * 45.0;
+            pace += Math.max(0.0, 1.0 - (double)in.now(GunInputs.SINCE_HURT) / 8.0) * 38.0 + Math.max(0.0, 1.0 - monster / 16.0) * 34.0;
+            pace += Math.min(1.0, (double)in.now(GunInputs.FALL_DISTANCE) / 12.0) * 30.0;
+            in.ease(GunInputs.HEART_RATE, player.isAlive() ? Math.min(200.0, pace) : 0.0, pace > (double)in.now(GunInputs.HEART_RATE) ? 0.03F : 0.012F);
+            in.add(GunInputs.HEART_BEATS, (double)in.now(GunInputs.HEART_RATE) / 1200.0);
          }
 
          // 0 is midnight and 0.5 is noon. The game counts from 6 in the morning.
@@ -441,6 +461,15 @@ public final class GunStateTracker {
          in.set(GunInputs.SINCE_EQUIP, this.state.sinceEquip(now));
          in.set(GunInputs.IS_CARRYING, this.state.isHolding());
          in.endTick();
+      }
+
+      private static double angleTo(PlayerEntity player, LivingEntity other) {
+         if (other == null) {
+            return 0.0;
+         }
+
+         double yaw = Math.toDegrees(Math.atan2(-(other.getX() - player.getX()), other.getZ() - player.getZ()));
+         return (double)MathHelper.wrapDegrees((float)(yaw - (double)player.yRot));
       }
 
       private void trackGun(PlayerEntity player, boolean local, long now) {

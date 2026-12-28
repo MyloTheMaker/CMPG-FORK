@@ -12,6 +12,7 @@ final class RelayJson {
    private static final String PORTAL_COLOR_PREFIX = "__cpgs_portal_v1_";
    private static final String PORTAL_SHOT_PREFIX = "__cpgs_pshot_v1_";
    private static final String TOGGLES_PREFIX = "__cpgs_ptogg_v1_";
+   private static final String SLIDERS_PREFIX = "__cpgs_pslid_v1_";
    private static final String PORTAL_SKIN_PREFIX = "__cpgs_pskin_v1_";
 
    private RelayJson() {
@@ -120,6 +121,18 @@ final class RelayJson {
    static String togglesMessage(UUID owner, String skin, int mask) {
       UUID key = UUID.nameUUIDFromBytes(("cpgs:gun-toggles:" + owner).getBytes(StandardCharsets.UTF_8));
       return skinMessage(key, TOGGLES_PREFIX + compactUuid(owner) + "_" + Integer.toHexString(mask) + "_" + skin, 0);
+   }
+
+   static String slidersMessage(UUID owner, String skin, String values) {
+      UUID key = UUID.nameUUIDFromBytes(("cpgs:gun-sliders:" + owner).getBytes(StandardCharsets.UTF_8));
+      return skinMessage(key, SLIDERS_PREFIX + compactUuid(owner) + "_" + values + "_" + skin, 0);
+   }
+
+   /** The owner, the values and the skin, or null if this is something else. */
+   static Object[] slidersPayload(String text) {
+      String[] parts = text == null || !text.startsWith(SLIDERS_PREFIX) ? new String[0] : text.substring(SLIDERS_PREFIX.length()).split("_", 3);
+      UUID owner = parts.length == 3 ? expandUuid(parts[0]) : null;
+      return owner == null ? null : new Object[]{owner, parts[1], parts[2]};
    }
 
    static RelayJson.TogglesPayload togglesPayload(String text) {

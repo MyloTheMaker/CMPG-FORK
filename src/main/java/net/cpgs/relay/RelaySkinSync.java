@@ -16,6 +16,7 @@ import java.util.Set;
 import java.util.UUID;
 import java.util.Map.Entry;
 import java.util.concurrent.ConcurrentHashMap;
+import net.cpgs.anim.GunSliders;
 import net.cpgs.anim.GunToggles;
 import net.cpgs.anim.OscillatingTintState;
 import net.cpgs.config.PortalColorOverrideSettings;
@@ -56,8 +57,25 @@ public final class RelaySkinSync {
    /** The toggles of the own gun, null if it has none. */
    private static volatile Integer localToggles;
    private static volatile String localTogglesSkin;
+   private static volatile String localSliders;
+   private static volatile String localSlidersSkin;
+   private static long slidersSent;
 
    private RelaySkinSync() {
+   }
+
+   /** Called every tick. Only changes are sent, and not all of them while a slider is being moved. */
+   public static void setLocalSliders(String skin, String values) {
+      long now = System.currentTimeMillis();
+      if ((!Objects.equals(skin, localSlidersSkin) || !Objects.equals(values, localSliders)) && now - slidersSent > 400L) {
+         slidersSent = now;
+         localSlidersSkin = skin;
+         localSliders = values;
+         if (values != null) {
+            ensureConnected();
+            sendLocalSelection();
+         }
+      }
    }
 
    /** Called every tick. Only changes are sent. */
@@ -74,6 +92,7 @@ public final class RelaySkinSync {
 
    public static void onClientLogin() {
       GunToggles.forgetEveryone();
+      GunSliders.forgetEveryone();
       REMOTE_SKINS.clear();
       REMOTE_PORTAL_COLORS.clear();
       REMOTE_PORTAL_SKINS.clear();
@@ -483,6 +502,11 @@ public final class RelaySkinSync {
                var0.sendText(RelayJson.togglesMessage(var1, var2, toggles));
             }
 
+            String sliders = localSliders;
+            if (sliders != null && var2.equals(localSlidersSkin)) {
+               var0.sendText(RelayJson.slidersMessage(var1, var2, sliders));
+            }
+
             var0.sendText(RelayJson.skinMessage(var1, var2, localTint, localTint, localTintEnd(var2, localTint), localTintCycleMs()));
          } catch (Throwable var4) {
             var0.close();
@@ -550,6 +574,7 @@ public final class RelaySkinSync {
          if (var4 != null) {
             REMOTE_SKINS.remove(var4);
             GunToggles.forget(var4);
+            GunSliders.forget(var4);
             removePortalColorsForOwner(var4);
          }
       }
@@ -561,6 +586,15 @@ public final class RelaySkinSync {
       if (toggles != null) {
          if (!toggles.ownerUuid.equals(ownUuid())) {
             GunToggles.onRemote(toggles.ownerUuid, toggles.skinId, toggles.mask);
+         }
+
+         return;
+      }
+
+      Object[] sliders = RelayJson.slidersPayload(var1);
+      if (sliders != null) {
+         if (!sliders[0].equals(ownUuid())) {
+            GunSliders.onRemote((UUID)sliders[0], (String)sliders[2], (String)sliders[1]);
          }
 
          return;
