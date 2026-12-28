@@ -414,6 +414,10 @@ public final class CustomPortalGunModel {
       return Math.abs(middle) < 4.0F ? 0.0F : Math.abs(middle - 8.0F) < 4.0F ? 8.0F : middle;
    }
 
+   boolean isSameAsBlockbench() {
+      return this.sameAsBlockbench;
+   }
+
    /** Groups that swing. */
    List<PartPhysics> getPhysics() {
       return this.physics;
