@@ -457,10 +457,17 @@ public class LaunchTest {
 
    /** A server with PortalMod only. The workflow starts it. */
    private void joinServerWithout(Minecraft mc) {
-      this.step(300, () -> {
+      // Later in the queue, because leaving a world draws frames, and every frame would run this step again.
+      this.step(300, () -> mc.tell(() -> {
          mc.level.disconnect();
          mc.clearLevel(new net.minecraft.client.gui.screen.DirtMessageScreen(new net.minecraft.util.text.StringTextComponent("Leaving")));
          mc.setScreen(new net.minecraft.client.gui.screen.ConnectingScreen(new MainMenuScreen(), mc, "127.0.0.1", 25565));
+      }));
+      this.steps.add(new Step(0, null) {
+         @Override
+         boolean run() {
+            return !mc.hasSingleplayerServer() && mc.getConnection() != null;
+         }
       });
       this.step(5000, () -> {
          check(!mc.hasSingleplayerServer(), "this should be the server");
