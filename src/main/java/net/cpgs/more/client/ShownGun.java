@@ -19,8 +19,12 @@ import net.minecraft.util.math.vector.Vector3f;
 public final class ShownGun {
    /** Blocks for a block of the model. */
    static final float SCALE = 0.75F;
-   /** How far the middle of a gun is above the place it is drawn at. */
-   static final double MIDDLE = 0.15;
+   /** The middle of a gun, from the place it is drawn at. */
+   static final double MIDDLE_X = 0.0821;
+   static final double MIDDLE_Y = 0.1734;
+   static final double MIDDLE_Z = -0.03125;
+   /** From the joint of a stand up to where the gun lies, in blocks. */
+   private static final float REST = 2.5F / 16.0F;
    private static final Map<Object, GunState> STATES = new WeakHashMap<>();
    /** Stands for the player in everything that is remembered for players: toggles, sliders and portal colors. */
    public final UUID id;
@@ -35,11 +39,10 @@ public final class ShownGun {
    public final float size;
 
    private ShownGun(Object place, UUID id, ItemStack gun, GunLook look, Vector3d center, float yaw, float pitch, float roll, float size) {
-      GunLook locked = GunLocks.get(gun);
-      GunLook used = locked != null && ShownGuns.canShow(locked.skin) ? locked : look;
+      GunLook used = lookOf(gun, look);
       this.id = id;
       this.gun = gun;
-      this.skin = !used.skin.isEmpty() && ShownGuns.canShow(used.skin) ? used.skin : "default";
+      this.skin = skinOf(gun, look);
       this.tint = used.tint;
       this.state = stateOf(place);
       this.center = center;
@@ -51,9 +54,19 @@ public final class ShownGun {
       GunSliders.onRemote(id, this.skin, used.sliders);
    }
 
+   private static GunLook lookOf(ItemStack gun, GunLook look) {
+      GunLook locked = GunLocks.get(gun);
+      return locked != null && ShownGuns.canShow(locked.skin) ? locked : look;
+   }
+
+   private static String skinOf(ItemStack gun, GunLook look) {
+      String skin = lookOf(gun, look).skin;
+      return !skin.isEmpty() && ShownGuns.canShow(skin) ? skin : "default";
+   }
+
    static ShownGun of(GunStandTile stand, float partialTicks) {
       UUID id = new UUID(0x63706773L, stand.getBlockPos().asLong());
-      return new ShownGun(stand, id, stand.getGun(), stand.getLook(), stand.getGunPosition(), stand.getShownYaw(partialTicks), stand.getShownPitch(partialTicks), 0.0F, stand.getSize());
+      return new ShownGun(stand, id, stand.getGun(), stand.getLook(), stand.getGunPosition(partialTicks, REST + CustomModelManager.getHalfSize(skinOf(stand.getGun(), stand.getLook()))[1] * SCALE), stand.getShownYaw(partialTicks), stand.getShownPitch(partialTicks), 0.0F, stand.getSize());
    }
 
    static ShownGun of(PlacedGunEntity gun) {
@@ -75,7 +88,7 @@ public final class ShownGun {
    /** Where a part of the gun is in the world. @param part a point in Blockbench's pixels, or null for the front of the gun */
    public Vector3d getPosition(float[] part) {
       double[] place = CustomModelManager.getPlaceOnGround(this.skin, part);
-      Vector3f point = new Vector3f((float)place[0], (float)(place[1] - MIDDLE), (float)place[2]);
+      Vector3f point = new Vector3f((float)(place[0] - MIDDLE_X), (float)(place[1] - MIDDLE_Y), (float)(place[2] - MIDDLE_Z));
       point.mul(SCALE * this.size);
       // The same turns as in ShownGuns.draw, the last one first.
       point.transform(turn(Vector3f.ZP, this.roll));

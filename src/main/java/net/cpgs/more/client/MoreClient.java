@@ -1,5 +1,7 @@
 package net.cpgs.more.client;
 
+import net.portalmod.common.items.WrenchItem;
+import net.minecraft.util.Hand;
 import net.portalmod.common.sorted.portalgun.skins.PortalGunSkin;
 import net.minecraftforge.event.entity.player.ItemTooltipEvent;
 import net.minecraft.util.text.TextFormatting;
@@ -61,6 +63,7 @@ public final class MoreClient {
       modBus.addListener(MoreClient::onSetup);
       MinecraftForge.EVENT_BUS.addListener(MoreClient::onTick);
       MinecraftForge.EVENT_BUS.addListener(MoreClient::onScroll);
+      MinecraftForge.EVENT_BUS.addListener(MoreClient::onUse);
       MinecraftForge.EVENT_BUS.addListener(MoreClient::onTooltip);
       MinecraftForge.EVENT_BUS.addListener(MoreClient::onRenderWorld);
    }
@@ -113,6 +116,11 @@ public final class MoreClient {
          return false;
       }
 
+      GunStandTile raised = ShownGuns.findRaisedGun(getReach());
+      if (raised != null) {
+         return useStand(raised.getBlockPos());
+      }
+
       if (hit instanceof EntityRayTraceResult) {
          Entity entity = ((EntityRayTraceResult)hit).getEntity();
          if (entity instanceof PlacedGunEntity) {
@@ -125,6 +133,27 @@ public final class MoreClient {
       }
 
       return false;
+   }
+
+   private static double getReach() {
+      return (double)Minecraft.getInstance().gameMode.getPickRange();
+   }
+
+   private static void onUse(InputEvent.ClickInputEvent event) {
+      Minecraft minecraft = Minecraft.getInstance();
+      if (!event.isUseItem() || event.getHand() != Hand.MAIN_HAND || !isAvailable() || minecraft.player.isSpectator()) {
+         return;
+      }
+
+      GunStandTile raised = ShownGuns.findRaisedGun(getReach());
+      if (raised != null) {
+         event.setCanceled(true);
+         if (WrenchItem.usedWrench(minecraft.player, Hand.MAIN_HAND)) {
+            openStand(raised);
+         } else {
+            useStand(raised.getBlockPos());
+         }
+      }
    }
 
    public static boolean useStand(BlockPos pos) {

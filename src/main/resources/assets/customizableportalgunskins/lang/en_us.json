@@ -44,5 +44,11 @@
   "screen.customizableportalgunskins.closes.0": "Power Off: Portals Stay",
   "screen.customizableportalgunskins.closes.1": "Power Off: Portals Close",
   "screen.customizableportalgunskins.walk_up.0": "Pick Up: Right-Click",
-  "screen.customizableportalgunskins.walk_up.1": "Pick Up: Walk Up to It"
+  "screen.customizableportalgunskins.walk_up.1": "Pick Up: Walk Up to It",
+  "block.customizableportalgunskins.gun_stand_dark": "Dark Portal Gun Stand",
+  "block.customizableportalgunskins.gun_stand_vintage": "Vintage Portal Gun Stand",
+  "block.customizableportalgunskins.gun_stand_overgrown": "Overgrown Portal Gun Stand",
+  "block.customizableportalgunskins.gun_stand_heavy": "Heavy Portal Gun Stand",
+  "screen.customizableportalgunskins.power_height": "Height With Power",
+  "screen.customizableportalgunskins.mode.6": "Show: Up and Down"
 }

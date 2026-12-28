@@ -360,6 +360,12 @@ public final class CustomModelManager {
       return model == null ? null : model.getPartOrigin(name);
    }
 
+   /** Half the width and half the height of a gun, in blocks. */
+   public static float[] getHalfSize(String skinId) {
+      CustomPortalGunModel model = loadedModel(skinId);
+      return model == null ? new float[]{0.2F, 0.2F} : ThirdPersonModelFit.getHalfSize(model);
+   }
+
    /** Where a point of a gun is, in blocks from where PortalMod draws the gun. Null is the front of the gun. */
    public static double[] getPlaceOnGround(String skinId, float[] point) {
       CustomPortalGunModel model = point == null ? null : loadedModel(skinId);

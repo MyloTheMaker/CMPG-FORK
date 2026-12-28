@@ -1,0 +1,10 @@
+{
+  "replace": false,
+  "values": [
+    "customizableportalgunskins:gun_stand",
+    "customizableportalgunskins:gun_stand_dark",
+    "customizableportalgunskins:gun_stand_vintage",
+    "customizableportalgunskins:gun_stand_overgrown",
+    "customizableportalgunskins:gun_stand_heavy"
+  ]
+}

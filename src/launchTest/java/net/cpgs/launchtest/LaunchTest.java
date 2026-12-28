@@ -362,6 +362,7 @@ public class LaunchTest {
       this.shot(1500, "more_stand");
       this.step(0, () -> {
          check(!stand.get().getGun().isEmpty() && mc.player.getMainHandItem().isEmpty(), "the gun should be on the stand");
+         check(stand.get().getRise(1.0F) > 5.0F, "the stand should have lifted the gun, not " + stand.get().getRise(1.0F));
          check(stand.get().getLook().skin.equals("innovations"), "the gun should keep the skin, not " + stand.get().getLook().skin);
          mc.player.chat("/setblock " + (at[0].getX() + 1) + " " + at[0].getY() + " " + at[0].getZ() + " minecraft:redstone_block");
       });
@@ -391,6 +392,7 @@ public class LaunchTest {
       });
       this.step(1000, () -> {
          check(stand.get().getGun().isEmpty() && !mc.player.getMainHandItem().isEmpty(), "the gun should be back in the hand");
+         check(stand.get().getRise(1.0F) < 6.0F, "the stand should be folding down, not " + stand.get().getRise(1.0F));
          check(mc.level.getBlockState(at[0]).getValue(net.cpgs.more.GunStandBlock.SIGNAL), "the stand should tell that the gun was taken");
          net.cpgs.more.client.MoreClient.toggleLock("glow_test", 0);
       });
@@ -399,6 +401,40 @@ public class LaunchTest {
          check(net.cpgs.more.client.ShownGuns.getOwnSkin().equals("glow_test"), "the locked skin should be shown");
       });
       this.shot(0, "more_locked");
+      // Every look of the stand: folded, and then with guns.
+      this.step(300, () -> {
+         check(stand.get().getRise(1.0F) == 0.0F && stand.get().getShownPitch(1.0F) == 0.0F, "the stand should be folded, not " + stand.get().getRise(1.0F));
+         String[] looks = {"_dark", "_vintage", "", "_overgrown", "_heavy"};
+         for (int i = 0; i < 5; i++) {
+            mc.player.chat("/setblock " + (at[0].getX() + 2 * i - 4) + " " + at[0].getY() + " " + (at[0].getZ() + 1) + " customizableportalgunskins:gun_stand" + looks[i]);
+         }
+         mc.player.chat("/setblock " + at[0].getX() + " " + at[0].getY() + " " + at[0].getZ() + " minecraft:air");
+         mc.player.chat("/setblock " + (at[0].getX() + 1) + " " + at[0].getY() + " " + at[0].getZ() + " minecraft:air");
+         mc.player.xRot = 12.0F;
+      });
+      this.shot(1500, "stands_folded");
+      this.step(0, () -> {
+         ItemStack held = mc.player.getMainHandItem().copy();
+         net.cpgs.more.SkinLock.clear(held);
+         mc.getSingleplayerServer().execute(() -> {
+            for (int i = 0; i < 5; i++) {
+               net.cpgs.more.GunStandTile tile = (net.cpgs.more.GunStandTile)mc.getSingleplayerServer().overworld().getBlockEntity(at[0].offset(2 * i - 4, 0, 1));
+               net.minecraft.nbt.CompoundNBT settings = tile.getSettings();
+               settings.putFloat("Yaw", i * 45.0F - 90.0F);
+               settings.putFloat("Pitch", i * 12.0F - 24.0F);
+               settings.putFloat("Height", 0.4F + i * 0.15F);
+               settings.putFloat("Size", i == 4 ? 1.3F : 1.0F);
+               tile.setSettings(settings);
+               ItemStack gun = held.copy();
+               net.portalmod.common.sorted.portalgun.PortalGun.onDuplicate(gun);
+               tile.put(gun, new net.cpgs.more.GunLook(i % 2 == 0 ? "innovations" : FLIPSIDE, 0, 0, ""));
+            }
+         });
+      });
+      this.shot(450, "stands_opening");
+      this.shot(2200, "stands_raised");
+      this.step(0, () -> check(net.cpgs.more.client.ShownGuns.findRaisedGun(5.0) != null, "the raised gun should be found where it is"));
+      this.step(0, () -> mc.player.chat("/fill " + (at[0].getX() - 4) + " " + at[0].getY() + " " + (at[0].getZ() + 1) + " " + (at[0].getX() + 4) + " " + at[0].getY() + " " + (at[0].getZ() + 1) + " minecraft:air"));
       this.step(0, () -> mc.setScreen(SkinSelectorScreen.getInstance(null)));
       this.shot(700, "more_lock_button");
       this.step(0, () -> {

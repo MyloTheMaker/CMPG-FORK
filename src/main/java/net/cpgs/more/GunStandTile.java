@@ -1,5 +1,6 @@
 package net.cpgs.more;
 
+import net.minecraft.util.SoundEvents;
 import java.util.ArrayList;
 import java.util.List;
 import java.util.Optional;
@@ -49,11 +50,19 @@ public class GunStandTile extends TileEntity implements ITickableTileEntity {
    public static final int SPIN = 3;
    public static final int STILL = 4;
    public static final int WATCH = 5;
-   public static final int MODES = 6;
+   public static final int LIFT = 6;
+   public static final int MODES = 7;
    /** Which portal it fires. */
    public static final int LEFT = 0;
    public static final int RIGHT = 1;
    public static final int BOTH = 2;
+   /** How far the pistons slide out, in pixels: both together, and the lower one alone. */
+   public static final float RISE = 11.5F;
+   public static final float LOWER_PISTON = 6.5F;
+   /** The joint the head tilts around, in pixels. */
+   public static final float PIVOT = 4.5F;
+   /** Roughly from there to the middle of a gun. */
+   private static final double ABOVE_PIVOT = 5.3 / 16.0;
    private static final double RANGE = 200.0;
    private static final int SHOT_EVENT = 1;
 
@@ -61,7 +70,8 @@ public class GunStandTile extends TileEntity implements ITickableTileEntity {
    private GunLook look = GunLook.NONE;
    private float yaw;
    private float pitch;
-   private float height = 0.25F;
+   private float height = 0.6F;
+   private float powerHeight = 0.6F;
    private float size = 1.0F;
    private int mode = FIRE;
    private int side = LEFT;
@@ -79,7 +89,15 @@ public class GunStandTile extends TileEntity implements ITickableTileEntity {
    private boolean taken;
    private boolean lastWasLeft;
    private int timer;
-   /** Client only: turning looks smooth. */
+   /** The rest is worked out on both sides, so that shots start where the gun is seen. How far the head is up, 0 to 1. */
+   private float lift;
+   private float liftBefore;
+   /** Counts down from 1 while the claws open and close. */
+   private float clawMove;
+   private float clawMoveBefore;
+   private float grip;
+   private float gripBefore;
+   private boolean held;
    private float shownYaw = Float.NaN;
    private float shownYawBefore;
    private float shownPitch;
@@ -93,8 +111,19 @@ public class GunStandTile extends TileEntity implements ITickableTileEntity {
       return this.gun;
    }
 
-   public float getHeight() {
-      return this.height;
+   /** How far the head is up, in pixels. */
+   public float getRise(float partialTicks) {
+      return MathHelper.lerp(partialTicks, this.liftBefore, this.lift) * RISE;
+   }
+
+   /** How far the claws are turned outwards, in degrees. */
+   public float getOpening(float partialTicks) {
+      return MathHelper.sin(MathHelper.lerp(partialTicks, this.clawMoveBefore, this.clawMove) * (float)Math.PI) * 28.0F;
+   }
+
+   /** 0 with the claws where they belong, 1 with the claws at the gun. */
+   public float getGrip(float partialTicks) {
+      return MathHelper.lerp(partialTicks, this.gripBefore, this.grip);
    }
 
    public GunLook getLook() {
@@ -130,6 +159,7 @@ public class GunStandTile extends TileEntity implements ITickableTileEntity {
       this.taken = false;
       this.armed = false;
       this.playSound(SoundInit.PORTALGUN_DROP.get());
+      this.playPiston(SoundEvents.PISTON_EXTEND);
       this.sync();
    }
 
@@ -156,6 +186,7 @@ public class GunStandTile extends TileEntity implements ITickableTileEntity {
       } else {
          ItemHandlerHelper.giveItemToPlayer(player, this.gun);
          this.gun = ItemStack.EMPTY;
+         this.playPiston(SoundEvents.PISTON_CONTRACT);
       }
 
       this.taken = true;
@@ -189,8 +220,8 @@ public class GunStandTile extends TileEntity implements ITickableTileEntity {
          return;
       }
 
+      this.move();
       if (this.level.isClientSide) {
-         this.turnShownGun();
          return;
       }
 
@@ -239,28 +270,56 @@ public class GunStandTile extends TileEntity implements ITickableTileEntity {
       }
    }
 
-   private void turnShownGun() {
-      if (Float.isNaN(this.shownYaw)) {
-         this.shownYaw = this.yaw;
-         this.shownPitch = this.pitch;
-      }
-
-      float yaw = this.yaw;
-      float pitch = this.pitch;
-      if (this.mode == WATCH) {
+   /** Everything goes to where it should be a little further every tick. Without a gun, that is folded down. */
+   private void move() {
+      boolean here = !this.gun.isEmpty();
+      BlockState state = this.getBlockState();
+      boolean powered = state.getBlock() instanceof GunStandBlock && state.getValue(GunStandBlock.POWERED);
+      // Folded, it stands straight on its base.
+      float wantYaw = here ? this.yaw : (float)Math.round(this.yaw / 90.0F) * 90.0F;
+      float wantPitch = here ? this.pitch : 0.0F;
+      float wantLift = here ? powered ? this.powerHeight : this.height : 0.0F;
+      if (here && this.mode == LIFT) {
+         boolean same = Math.abs(this.powerHeight - this.height) < 0.05F;
+         boolean up = this.level.getGameTime() / (long)this.interval % 2L == 0L;
+         wantLift = up ? Math.max(this.powerHeight, this.height) : same ? 0.0F : Math.min(this.powerHeight, this.height);
+      } else if (here && this.mode == WATCH) {
          Vector3d from = this.getGunPosition();
          PlayerEntity player = this.level.getNearestPlayer(from.x, from.y, from.z, 16.0, false);
          if (player != null) {
             Vector3d way = player.getEyePosition(1.0F).subtract(from);
-            yaw = (float)Math.toDegrees(Math.atan2(-way.x, way.z));
-            pitch = (float)-Math.toDegrees(Math.atan2(way.y, Math.sqrt(way.x * way.x + way.z * way.z)));
+            wantYaw = (float)Math.toDegrees(Math.atan2(-way.x, way.z));
+            wantPitch = (float)-Math.toDegrees(Math.atan2(way.y, Math.sqrt(way.x * way.x + way.z * way.z)));
          }
+      }
+
+      // A head that is tilted or large needs room above the base.
+      float room = 6.0F * this.size / RISE;
+      wantLift = MathHelper.clamp(Math.max(wantLift, Math.abs(MathHelper.sin(wantPitch * ((float)Math.PI / 180.0F))) * room + (here ? (this.size - 1.0F) * 0.12F : 0.0F)), 0.0F, 1.0F);
+      if (Float.isNaN(this.shownYaw)) {
+         this.shownYaw = wantYaw;
+         this.shownPitch = wantPitch;
+         this.lift = wantLift;
+         this.grip = here ? 1.0F : 0.0F;
+         this.held = here;
+      } else if (here != this.held) {
+         this.held = here;
+         this.clawMove = 1.0F;
       }
 
       this.shownYawBefore = this.shownYaw;
       this.shownPitchBefore = this.shownPitch;
-      this.shownYaw += this.mode == SPIN ? 1.5F : MathHelper.clamp(MathHelper.wrapDegrees(yaw - this.shownYaw), -7.5F, 7.5F);
-      this.shownPitch += MathHelper.clamp(pitch - this.shownPitch, -7.5F, 7.5F);
+      this.liftBefore = this.lift;
+      this.clawMoveBefore = this.clawMove;
+      this.gripBefore = this.grip;
+      this.shownYaw += here && this.mode == SPIN ? 1.5F : MathHelper.clamp(MathHelper.wrapDegrees(wantYaw - this.shownYaw), -7.5F, 7.5F);
+      this.shownPitch += MathHelper.clamp(wantPitch - this.shownPitch, -7.5F, 7.5F);
+      float most = this.lift >= room ? 90.0F : (float)Math.toDegrees(Math.asin((double)(this.lift / room)));
+      this.shownPitch = MathHelper.clamp(this.shownPitch, -most, most);
+      float way = wantLift - this.lift;
+      this.lift = Math.abs(way) < 0.002F ? wantLift : this.lift + MathHelper.clamp(way * 0.25F, -0.04F, 0.04F);
+      this.clawMove = Math.max(0.0F, this.clawMove - 0.06F);
+      this.grip = MathHelper.clamp(this.grip + (here ? 0.06F : -0.12F), 0.0F, 1.0F);
    }
 
    /** PortalMod's own test elements listen to antline indicators next to them, so the stand does as well. */
@@ -276,7 +335,17 @@ public class GunStandTile extends TileEntity implements ITickableTileEntity {
    }
 
    public Vector3d getGunPosition() {
-      return new Vector3d((double)this.worldPosition.getX() + 0.5, (double)this.worldPosition.getY() + 1.0 + (double)this.height, (double)this.worldPosition.getZ() + 0.5);
+      return this.getGunPosition(1.0F, ABOVE_PIVOT);
+   }
+
+   /** @param above from the joint to the middle of the gun, in blocks */
+   public Vector3d getGunPosition(float partialTicks, double above) {
+      Vector3d up = Vector3d.directionFromRotation(this.getShownPitch(partialTicks) - 90.0F, this.getShownYaw(partialTicks));
+      return Vector3d.atLowerCornerOf(this.worldPosition).add(0.5, (double)(PIVOT + this.getRise(partialTicks)) / 16.0, 0.5).add(up.scale(above * (double)this.size));
+   }
+
+   private void playPiston(SoundEvent sound) {
+      this.level.playSound(null, this.worldPosition, sound, SoundCategory.BLOCKS, 0.25F, 1.5F);
    }
 
    /** Does what PortalMod does for a player's shot, without a player. */
@@ -329,14 +398,23 @@ public class GunStandTile extends TileEntity implements ITickableTileEntity {
       }
 
       Vector3d to = from.add(look.scale(range));
-      BlockRayTraceResult hit = PortalGun.customClip(this.level, new RayTraceContext(from, to, RayTraceContext.BlockMode.COLLIDER, RayTraceContext.FluidMode.NONE, null));
+      BlockRayTraceResult hit = this.clip(from, to);
       if (hit.getType() != RayTraceResult.Type.MISS && hit.getBlockPos().equals(this.worldPosition)) {
-         // Aimed down at the stand itself: shoot through it.
-         Vector3d behind = hit.getLocation().add(look.scale(1.5));
-         hit = PortalGun.customClip(this.level, new RayTraceContext(behind, to, RayTraceContext.BlockMode.COLLIDER, RayTraceContext.FluidMode.NONE, null));
+         // The stand itself is in the way: go on from where the shot leaves its block.
+         Vector3d inside = hit.getLocation().subtract(Vector3d.atLowerCornerOf(this.worldPosition));
+         double way = Math.min(leave(inside.x, look.x), Math.min(leave(inside.y, look.y), leave(inside.z, look.z)));
+         hit = this.clip(hit.getLocation().add(look.scale(way - 0.001)), to);
       }
 
       return hit;
+   }
+
+   private BlockRayTraceResult clip(Vector3d from, Vector3d to) {
+      return PortalGun.customClip(this.level, new RayTraceContext(from, to, RayTraceContext.BlockMode.COLLIDER, RayTraceContext.FluidMode.NONE, null));
+   }
+
+   private static double leave(double inside, double direction) {
+      return Math.abs(direction) < 1.0E-6 ? 9.0 : Math.max(0.0, ((direction > 0.0 ? 1.0 : 0.0) - inside) / direction);
    }
 
    /** Inside the block, which tells clients that no player fired this shot. */
@@ -364,6 +442,7 @@ public class GunStandTile extends TileEntity implements ITickableTileEntity {
       tag.putFloat("Yaw", this.yaw);
       tag.putFloat("Pitch", this.pitch);
       tag.putFloat("Height", this.height);
+      tag.putFloat("PowerHeight", this.powerHeight);
       tag.putFloat("Size", this.size);
       tag.putInt("Mode", this.mode);
       tag.putInt("Side", this.side);
@@ -380,7 +459,8 @@ public class GunStandTile extends TileEntity implements ITickableTileEntity {
    public void setSettings(CompoundNBT tag) {
       this.yaw = MathHelper.wrapDegrees(finite(tag.getFloat("Yaw"), 0.0F));
       this.pitch = MathHelper.clamp(finite(tag.getFloat("Pitch"), 0.0F), -90.0F, 90.0F);
-      this.height = MathHelper.clamp(finite(tag.getFloat("Height"), 0.25F), 0.0F, 1.0F);
+      this.height = MathHelper.clamp(finite(tag.getFloat("Height"), 0.6F), 0.0F, 1.0F);
+      this.powerHeight = tag.contains("PowerHeight") ? MathHelper.clamp(finite(tag.getFloat("PowerHeight"), 0.6F), 0.0F, 1.0F) : this.height;
       this.size = MathHelper.clamp(finite(tag.getFloat("Size"), 1.0F), 0.25F, 4.0F);
       this.mode = MathHelper.clamp(tag.getInt("Mode"), 0, MODES - 1);
       this.side = MathHelper.clamp(tag.getInt("Side"), 0, BOTH);
@@ -441,6 +521,11 @@ public class GunStandTile extends TileEntity implements ITickableTileEntity {
    @Override
    public void onDataPacket(NetworkManager connection, SUpdateTileEntityPacket packet) {
       this.load(this.getBlockState(), packet.getTag());
+   }
+
+   @Override
+   public double getViewDistance() {
+      return 128.0;
    }
 
    @Override

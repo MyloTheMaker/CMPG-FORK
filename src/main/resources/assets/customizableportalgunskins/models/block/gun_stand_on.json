@@ -1,6 +1,0 @@
-{
-  "parent": "customizableportalgunskins:block/gun_stand",
-  "textures": {
-    "light": "customizableportalgunskins:block/gun_stand_light_on"
-  }
-}

@@ -1,5 +1,8 @@
 package net.cpgs.more.client;
 
+import net.minecraft.util.math.vector.Vector3d;
+import net.minecraft.util.math.RayTraceResult;
+import net.minecraft.util.math.AxisAlignedBB;
 import net.cpgs.anim.GunSliders;
 import net.cpgs.anim.GunToggles;
 import com.mojang.blaze3d.matrix.MatrixStack;
@@ -130,6 +133,37 @@ public final class ShownGuns {
       lastTick = now;
    }
 
+   /**
+    * The stand whose gun the player looks at, or null. The gun can be raised above the block of the stand, and the game only
+    * finds blocks where they are.
+    */
+   public static GunStandTile findRaisedGun(double reach) {
+      Minecraft minecraft = Minecraft.getInstance();
+      if (minecraft.level == null || minecraft.player == null) {
+         return null;
+      }
+
+      Vector3d eye = minecraft.player.getEyePosition(1.0F);
+      Vector3d end = eye.add(minecraft.player.getViewVector(1.0F).scale(reach));
+      double closest = minecraft.hitResult == null || minecraft.hitResult.getType() == RayTraceResult.Type.MISS ? reach : minecraft.hitResult.getLocation().distanceTo(eye);
+      GunStandTile found = null;
+
+      for (TileEntity tile : minecraft.level.blockEntityList) {
+         if (tile instanceof GunStandTile && !tile.isRemoved() && !((GunStandTile)tile).getGun().isEmpty()) {
+            GunStandTile stand = (GunStandTile)tile;
+            Vector3d middle = stand.getGunPosition();
+            double half = 0.32 * (double)stand.getSize();
+            Vector3d hit = middle.distanceTo(eye) > reach + 1.0 ? null : new AxisAlignedBB(middle, middle).inflate(half).clip(eye, end).orElse(null);
+            if (hit != null && hit.distanceTo(eye) < closest) {
+               closest = hit.distanceTo(eye);
+               found = stand;
+            }
+         }
+      }
+
+      return found;
+   }
+
    public static void shoot(Object place, ItemStack gun, boolean left) {
       ShownGun.stateOf(place).start(left ? GunAction.SHOOT_PRIMARY : GunAction.SHOOT_SECONDARY, PortalGun.getUUID(gun).orElse(null), System.currentTimeMillis());
    }
@@ -157,7 +191,7 @@ public final class ShownGuns {
          matrices.mulPose(Vector3f.XP.rotationDegrees(-gun.pitch));
          matrices.mulPose(Vector3f.ZP.rotationDegrees(gun.roll));
          matrices.scale(ShownGun.SCALE * gun.size, ShownGun.SCALE * gun.size, ShownGun.SCALE * gun.size);
-         matrices.translate(0.0, -ShownGun.MIDDLE, 0.0);
+         matrices.translate(-ShownGun.MIDDLE_X, -ShownGun.MIDDLE_Y, -ShownGun.MIDDLE_Z);
          gun.gun.getItem().getItemStackTileEntityRenderer().renderByItem(gun.gun, TransformType.NONE, matrices, buffers, light, OverlayTexture.NO_OVERLAY);
       } finally {
          PortalGunISTER.renderingPortalGunOwner = ownerBefore;

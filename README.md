@@ -18,18 +18,23 @@ If a server **does** have this mod, all of its players need it as well. The same
 
 ### Gun stands
 
-Crafted from 3 iron ingots, 2 redstone and 1 smooth stone, or from the PortalMod creative tab. Right-click with a portal gun (or PortalMod's interact key) to put it on, and again to take it. The gun shows the skin of the player who put it there, plays its animations, sounds and particles, lights up the blocks around it, and keeps its toggles, sliders, portals and colors.
+Five looks that all work the same: standard, dark, vintage, overgrown and heavy. The standard one is crafted from 3 iron ingots, 2 redstone and 1 smooth stone. Any stand together with black dye, a gold ingot, a vine or an iron block turns into the others. All of them are in the PortalMod creative tab.
+
+Right-click with a portal gun (or PortalMod's interact key) to put it on, and again to take it. The claws open, close around the gun as far as it is wide, and two pistons lift it. Without a gun, the stand turns straight and folds down.
+
+The gun shows the skin of the player who put it there, plays its animations, sounds and particles, lights up the blocks around it, and keeps its toggles, sliders, portals and colors.
 
 Right-click with PortalMod's **wrench** for the settings:
 
-- **Power**: what redstone or an antline indicator next to the stand does. *Fire Once* fires one portal per signal, *Keep Firing* fires as long as there is power, *Turn and Fire* turns and fires again and again like the first stand in Portal. The *Show* settings only show the gun: *Spinning*, *Still*, or *Watches Players*, which aims at whoever is closest.
+- **Power**: what redstone or an antline indicator next to the stand does. *Fire Once* fires one portal per signal, *Keep Firing* fires as long as there is power, *Turn and Fire* turns and fires again and again like the first stand in Portal. The *Show* settings only show the gun: *Spinning*, *Still*, *Watches Players*, which aims at whoever is closest, or *Up and Down*, which moves between the two heights.
 - **Power Off**: whether the portals of the stand stay or close when the power goes off.
 - **Fires**: left portal, right portal, or both in turn.
 - **Signal**: the stand powers **antlines** and **comparators** next to it when the gun *was taken* or while it *is here*. Good for doors that open once somebody takes the gun.
 - **Taking**: *Gun for Everyone* gives each player without a portal gun their own copy and keeps the one on the stand.
 - **Pick Up**: with a right-click, or also by just walking up to it.
 - **Can Be Taken: No** locks the gun in place.
-- Direction, tilt, height, size, how far it turns and how often it fires.
+- **Height** and **Height With Power**: where the pistons stop. With different ones, redstone lifts and lowers the gun.
+- Direction, tilt, size, how far it turns and how often it fires.
 
 ### Guns on the ground
 

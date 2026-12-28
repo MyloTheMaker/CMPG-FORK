@@ -41,6 +41,11 @@ final class ThirdPersonModelFit {
       }
    }
 
+   static float[] getHalfSize(CustomPortalGunModel model) {
+      Fit fit = getFit(model);
+      return new float[]{fit.halfWidth, fit.halfHeight};
+   }
+
    /** Where {@link #apply} puts a point, which is given as if the model was built around 8, 8, 8. */
    static double[] place(CustomPortalGunModel model, float[] point) {
       Fit fit = getFit(model);
@@ -116,7 +121,10 @@ final class ThirdPersonModelFit {
                      return ThirdPersonModelFit.Fit.IDENTITY;
                   } else {
                      float var26 = var25 > 1.0F ? 1.0F / var25 : 1.0F;
-                     return new ThirdPersonModelFit.Fit(var26, (var8 + var11) * 0.5F, (var9 + var12) * 0.5F, (var10 + var13) * 0.5F);
+                     ThirdPersonModelFit.Fit fit = new ThirdPersonModelFit.Fit(var26, (var8 + var11) * 0.5F, (var9 + var12) * 0.5F, (var10 + var13) * 0.5F);
+                     fit.halfWidth = (var11 - var8) * 0.5F * var26;
+                     fit.halfHeight = (var12 - var9) * 0.5F * var26;
+                     return fit;
                   }
                } else {
                   return ThirdPersonModelFit.Fit.IDENTITY;
@@ -151,6 +159,9 @@ final class ThirdPersonModelFit {
    static final class Fit {
       static final ThirdPersonModelFit.Fit IDENTITY = new ThirdPersonModelFit.Fit(1.0F, -0.0821F, 1.3266F, -0.03125F);
       final float scale;
+      /** Of the drawn gun, in blocks. About that of PortalMod's own gun if it is not known. */
+      float halfWidth = 0.2F;
+      float halfHeight = 0.2F;
       final float centerX;
       final float centerY;
       final float centerZ;

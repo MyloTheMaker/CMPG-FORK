@@ -1,5 +1,6 @@
 package net.cpgs.more;
 
+import net.minecraft.block.BlockRenderType;
 import java.util.Collections;
 import java.util.List;
 import javax.annotation.Nullable;
@@ -38,14 +39,15 @@ public class GunStandBlock extends Block implements AntlineActivator, InteractKe
    public static final BooleanProperty POWERED = BooleanProperty.create("powered");
    /** What antlines and comparators read. */
    public static final BooleanProperty SIGNAL = BooleanProperty.create("signal");
-   private static final VoxelShape SHAPE = VoxelShapes.or(
-      Block.box(1.0, 0.0, 1.0, 15.0, 2.0, 15.0), Block.box(5.0, 2.0, 5.0, 11.0, 12.0, 11.0), Block.box(3.0, 12.0, 3.0, 13.0, 15.0, 13.0)
-   );
+   private static final VoxelShape BASE = Block.box(3.0, 0.0, 3.0, 13.0, 3.0, 13.0);
+   /** Which of the stand models it uses. */
+   public final String look;
 
-   public GunStandBlock() {
+   public GunStandBlock(String look) {
       super(
-         AbstractBlock.Properties.of(Material.METAL).strength(2.5F, 8.0F).sound(SoundType.METAL).noOcclusion().noDrops().lightLevel(state -> state.getValue(POWERED) ? 7 : 4)
+         AbstractBlock.Properties.of(Material.METAL).strength(2.5F, 8.0F).sound(SoundType.METAL).noOcclusion().dynamicShape().noDrops().lightLevel(state -> state.getValue(POWERED) ? 7 : 4)
       );
+      this.look = look;
       this.registerDefaultState(this.stateDefinition.any().setValue(POWERED, false).setValue(SIGNAL, false));
    }
 
@@ -56,7 +58,17 @@ public class GunStandBlock extends Block implements AntlineActivator, InteractKe
 
    @Override
    public VoxelShape getShape(BlockState state, IBlockReader level, BlockPos pos, ISelectionContext context) {
-      return SHAPE;
+      TileEntity tile = level.getBlockEntity(pos);
+      double rise = tile instanceof GunStandTile ? (double)((GunStandTile)tile).getRise(1.0F) : 0.0;
+      // Not higher than the block itself. The part above is found by the client, see ShownGuns.
+      double head = Math.min(13.0, 5.0 + rise);
+      return VoxelShapes.or(BASE, Block.box(6.5, 3.0, 6.5, 9.5, head, 9.5), Block.box(4.0, head, 4.0, 12.0, Math.min(16.0, head + 6.0), 12.0));
+   }
+
+   /** All of it moves, so {@link net.cpgs.more.client.GunStandRenderer} draws it. */
+   @Override
+   public BlockRenderType getRenderShape(BlockState state) {
+      return BlockRenderType.ENTITYBLOCK_ANIMATED;
    }
 
    @Override

@@ -1,5 +1,7 @@
 package net.cpgs.more;
 
+import java.util.List;
+import java.util.ArrayList;
 import net.minecraft.util.NonNullList;
 import net.minecraft.item.ItemStack;
 import net.minecraft.item.ItemGroup;
@@ -25,20 +27,11 @@ public final class MoreContent {
    private static final DeferredRegister<TileEntityType<?>> TILES = DeferredRegister.create(ForgeRegistries.TILE_ENTITIES, ID);
    private static final DeferredRegister<EntityType<?>> ENTITIES = DeferredRegister.create(ForgeRegistries.ENTITIES, ID);
 
-   public static final RegistryObject<Block> STAND = BLOCKS.register("gun_stand", GunStandBlock::new);
-   public static final RegistryObject<Item> STAND_ITEM = ITEMS.register(
-      "gun_stand", () -> new BlockItem(STAND.get(), new Item.Properties().tab(PortalModTab.INSTANCE)) {
-         @Override
-         public void fillItemCategory(ItemGroup group, NonNullList<ItemStack> items) {
-            // Only the client asks for this.
-            if (!MoreClient.isHidden()) {
-               super.fillItemCategory(group, items);
-            }
-         }
-      }
-   );
+   /** The different looks of the stand. They all do the same. */
+   private static final String[] LOOKS = {"gun_stand", "gun_stand_dark", "gun_stand_vintage", "gun_stand_overgrown", "gun_stand_heavy"};
+   private static final List<RegistryObject<Block>> STANDS = new ArrayList<>();
    public static final RegistryObject<TileEntityType<GunStandTile>> STAND_TILE = TILES.register(
-      "gun_stand", () -> TileEntityType.Builder.of(GunStandTile::new, STAND.get()).build(null)
+      "gun_stand", () -> TileEntityType.Builder.of(GunStandTile::new, STANDS.stream().map(RegistryObject::get).toArray(Block[]::new)).build(null)
    );
    public static final RegistryObject<EntityType<PlacedGunEntity>> PLACED_GUN = ENTITIES.register(
       "placed_gun",
@@ -49,6 +42,22 @@ public final class MoreContent {
          .setShouldReceiveVelocityUpdates(false)
          .build(ID + ":placed_gun")
    );
+
+   static {
+      for (String look : LOOKS) {
+         RegistryObject<Block> stand = BLOCKS.register(look, () -> new GunStandBlock(look));
+         STANDS.add(stand);
+         ITEMS.register(look, () -> new BlockItem(stand.get(), new Item.Properties().tab(PortalModTab.INSTANCE)) {
+            @Override
+            public void fillItemCategory(ItemGroup group, NonNullList<ItemStack> items) {
+               // Only the client asks for this.
+               if (!MoreClient.isHidden()) {
+                  super.fillItemCategory(group, items);
+               }
+            }
+         });
+      }
+   }
 
    private MoreContent() {
    }
