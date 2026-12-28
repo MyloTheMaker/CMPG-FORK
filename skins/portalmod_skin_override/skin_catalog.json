@@ -1626,6 +1626,16 @@
     "texture": "textures/niko.png"
   },
   {
+    "skin_id": "iwvcugv4ir",
+    "name": "Nova",
+    "description": "A heart monitor that feels what you feel, a radar, a drone and lights in any colour you like. Hold B for the sliders.",
+    "framerate": 0,
+    "tintable": false,
+    "texture": "textures/iwvcugv4ir.png",
+    "model": "models/iwvcugv4ir.bbmodel",
+    "animations": "models/iwvcugv4ir_animations.json"
+  },
+  {
     "skin_id": "nuglarop",
     "name": "nuG laroP",
     "description": "A gun with a fliped texture!",
