@@ -648,6 +648,16 @@
     "texture": "textures/creeper_gun.png"
   },
   {
+    "skin_id": "ag2rvbiv38",
+    "name": "Cyan portalgun animation test",
+    "description": "testing the animator",
+    "framerate": 0,
+    "tintable": false,
+    "texture": "textures/ag2rvbiv38.png",
+    "model": "models/ag2rvbiv38.bbmodel",
+    "animations": "models/ag2rvbiv38_animations.json"
+  },
+  {
     "skin_id": "cyan_portalgun",
     "name": "Cyan Prototype Portal Gun",
     "description": "Another cool Portal gun I made for a map.",
