@@ -728,7 +728,8 @@ public class LaunchTest {
             if (player.tickCount != this.lastTick) {
                this.lastTick = player.tickCount;
                player.setOnGround(onGround);
-               player.lerpTo(player.getX() + x, player.getY() + y, player.getZ(), 90.0F, 0.0F, 1, true);
+               // Ten steps ahead, because a slow computer runs several ticks for every frame.
+               player.lerpTo(player.getX() + x * 10.0, player.getY() + y * 10.0, player.getZ(), 90.0F, 0.0F, 10, true);
             }
 
             // A slow computer can need longer until the walk shows.
