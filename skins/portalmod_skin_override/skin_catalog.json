@@ -498,6 +498,16 @@
     "animations": "models/ytzp2xga71_animations.json"
   },
   {
+    "skin_id": "vdmbx7gjic",
+    "name": "Clean Slate Live",
+    "description": "Knows what you are doing. Compass, speed, health, hunger, height, a real clock, a monster alarm, night lights and a rain hood. Hold B.",
+    "framerate": 0,
+    "tintable": false,
+    "texture": "textures/vdmbx7gjic.png",
+    "model": "models/vdmbx7gjic.bbmodel",
+    "animations": "models/vdmbx7gjic_animations.json"
+  },
+  {
     "skin_id": "xqv5g95oy9",
     "name": "Clockwork",
     "description": "Brass, walnut and a lot of gears. It ticks, tells the time and rings a bell when you shoot.",
