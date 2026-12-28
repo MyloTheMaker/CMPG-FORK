@@ -58,6 +58,11 @@ public final class CustomPortalGunModel {
    private final List<GunToggle> toggles = new ArrayList<>();
    private final List<SpecialPart> specialParts = new ArrayList<>();
    private boolean glass;
+   /**
+    * The original mod draws models mirrored, with left and right swapped, so writing is backwards. Guns with animations of
+    * their own were made for this fork and look like in Blockbench. All others stay the way their makers know them.
+    */
+   private boolean sameAsBlockbench;
    private final List<GlowTexture> glowTextures = new ArrayList<>();
    /** Name in the animations to the key in {@link GunSounds}. */
    private final Map<String, String> sounds = new LinkedHashMap<>();
@@ -213,6 +218,8 @@ public final class CustomPortalGunModel {
       );
       model.toggles.addAll(toggles);
       if (var15) {
+         JsonArray own = array(var1, "animations");
+         model.sameAsBlockbench = own != null && own.size() > 0;
          model.readGlowTextures(var1);
          model.readSpecialParts(var1);
          model.readSounds(var1);
@@ -232,9 +239,15 @@ public final class CustomPortalGunModel {
       return this.sounds.get(name);
    }
 
-   /** The pivot of a group in Blockbench's pixels, or null. */
+   /** The same place in a model that is built around 8, 8, 8. */
+   float[] aroundTheMiddle(float[] point) {
+      return new float[]{point[0] + 8.0F - this.getCenter(), point[1], point[2]};
+   }
+
+   /** The pivot of a group, as if the model was built around 8, 8, 8, or null. */
    public float[] getPartOrigin(String name) {
-      return this.partOrigins.get(name);
+      float[] origin = this.partOrigins.get(name);
+      return origin == null ? null : this.aroundTheMiddle(origin);
    }
 
    private void readGlowTextures(JsonObject model) {
@@ -341,6 +354,11 @@ public final class CustomPortalGunModel {
 
    /** From Blockbench's pixels to where it is drawn, in blocks. */
    private float[] toScreenSpace(float[] point, boolean firstPerson, boolean preview, float scale, float[] translation) {
+      if (this.sameAsBlockbench) {
+         // What follows turns left and right around, like the original mod always did.
+         point = new float[]{2.0F * this.getCenter() - point[0], point[1], point[2]};
+      }
+
       if (this.blockbenchModel && firstPerson) {
          point = this.firstPersonDisplayTransform.applyToModelSpace(point);
       }
@@ -361,6 +379,12 @@ public final class CustomPortalGunModel {
       }
 
       return firstPerson ? translateRenderVertex(result, translation) : result;
+   }
+
+   /** The middle of the gun from left to right. Models are built around 0 or around 8. */
+   private float getCenter() {
+      float middle = this.blockbenchPreviewXAnchor;
+      return Math.abs(middle) < 4.0F ? 0.0F : Math.abs(middle - 8.0F) < 4.0F ? 8.0F : middle;
    }
 
    public List<SpecialPart> getSpecialParts() {
@@ -440,6 +464,7 @@ public final class CustomPortalGunModel {
             chain.add(readGroupTransform(group, true));
             SpecialPart part = SpecialPart.read(string(group, "name", ""), readVector(group, "origin", new float[]{0.0F, 0.0F, 0.0F}), chain);
             if (part != null) {
+               part.model = this;
                this.specialParts.add(part);
             }
 

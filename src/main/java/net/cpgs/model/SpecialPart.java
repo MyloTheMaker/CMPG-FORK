@@ -33,6 +33,7 @@ public final class SpecialPart {
    final float[] origin;
    /** From the outermost group to this one. */
    final List<CustomPortalGunModel.GroupTransform> chain;
+   CustomPortalGunModel model;
 
    private SpecialPart(Kind kind, int amount, int color, float[] origin, List<CustomPortalGunModel.GroupTransform> chain) {
       this.kind = kind;
@@ -77,8 +78,13 @@ public final class SpecialPart {
       return Math.min(1.0F, strength);
    }
 
+   /** Where it is now, as if the model was built around 8, 8, 8. */
+   public float[] getPlace(GunPose pose) {
+      return this.model.aroundTheMiddle(this.getPosition(pose));
+   }
+
    /** Where it is now, in Blockbench's pixels. */
-   public float[] getPosition(GunPose pose) {
+   float[] getPosition(GunPose pose) {
       return CustomPortalGunModel.applyGroupTransforms(this.origin, this.chain, pose);
    }
 }

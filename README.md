@@ -51,7 +51,7 @@ Name the animations in Blockbench after what they are for. All of them are optio
 - Animations move groups, with position, rotation and scale. Linear, smooth, bezier and step keyframes work, Molang does not.
 - Animations are read from the `.bbmodel`. If it has none of these, the file in the catalog's `animations` field is used.
 - `"first_person_scale"` in the catalog sets the size in your own hand. 1.5 is the size of PortalMod's gun.
-- Guns without animations look and behave exactly like in the original mod.
+- Guns with animations look exactly like in Blockbench. The original mod swaps left and right, so writing is backwards. Guns without animations are still drawn that way.
 
 ### Toggles
 

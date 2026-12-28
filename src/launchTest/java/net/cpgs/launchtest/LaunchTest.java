@@ -271,6 +271,15 @@ public class LaunchTest {
          mc.player.chat("/time set noon");
          mc.player.xRot = 5.0F;
       });
+      // From close behind, to see whether the writing on the gun can be read.
+      this.step(0, () -> {
+         this.other.setPos(mc.player.getX() + 0.45, mc.player.getY(), mc.player.getZ() + 1.0);
+         this.other.lerpTo(this.other.getX(), this.other.getY(), this.other.getZ(), 0.0F, 0.0F, 1, true);
+         this.other.yBodyRot = this.other.yHeadRot = 0.0F;
+         mc.player.xRot = 28.0F;
+      });
+      this.shot(700, "writing");
+      this.step(0, () -> mc.player.xRot = 5.0F);
       this.step(900, () -> GunStateTracker.onLocalAction(GunAction.INSPECT, null));
       this.shot(430, "hand_inspect");
       this.shot(1400, "inspect_open");

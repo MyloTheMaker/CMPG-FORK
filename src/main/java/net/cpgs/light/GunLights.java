@@ -161,7 +161,7 @@ public final class GunLights {
          }
 
          String key = player.getUUID() + "/" + i;
-         Vector3d lamp = GunEffectPlayer.position(part.getPosition(pose), player, local);
+         Vector3d lamp = GunEffectPlayer.position(part.getPlace(pose), player, local);
          if (part.kind == SpecialPart.Kind.LIGHT) {
             result.add(new Light(key, lamp, strength));
          } else {
