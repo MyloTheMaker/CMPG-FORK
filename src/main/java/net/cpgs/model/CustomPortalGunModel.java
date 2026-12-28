@@ -176,6 +176,20 @@ public final class CustomPortalGunModel {
       }
    }
 
+   /** Groups that swing have to be known for every cube, also on guns without animations. */
+   private static boolean hasPhysics(JsonArray groups) {
+      if (groups != null) {
+         for (JsonElement element : groups) {
+            if (element.isJsonObject()
+               && (PartPhysics.read(string(element.getAsJsonObject(), "name", ""), Collections.emptyList()) != null || hasPhysics(array(element.getAsJsonObject(), "children")))) {
+               return true;
+            }
+         }
+      }
+
+      return false;
+   }
+
    private static void collectBones(JsonArray groups, Map<String, String> bones) {
       if (groups != null) {
          for (JsonElement element : groups) {
@@ -216,7 +230,7 @@ public final class CustomPortalGunModel {
       List<GunToggle> toggles = new ArrayList<>();
       GunInputs.takeSliders();
       Map<GunAction, GunAnimation> animations = var15 ? readAnimations(var1, animationsFile, toggles) : Collections.emptyMap();
-      Map var6 = var15 ? readGroups(var1, !animations.isEmpty() || !toggles.isEmpty()) : Collections.emptyMap();
+      Map var6 = var15 ? readGroups(var1, !animations.isEmpty() || !toggles.isEmpty() || hasPhysics(array(var1, "groups")) || hasPhysics(array(var1, "outliner"))) : Collections.emptyMap();
       ArrayList var7 = new ArrayList();
       JsonArray var8 = array(var1, "elements");
       if (var8 != null) {
