@@ -64,6 +64,17 @@ public final class CustomPortalGunModel {
     */
    private boolean sameAsBlockbench;
    private final List<GlowTexture> glowTextures = new ArrayList<>();
+   /** Leaves out what the player can not see, or would be smaller than a pixel. */
+   private boolean leaveOut;
+   private boolean skipHidden;
+   private float smallest;
+   private final float[] eye = new float[3];
+   private float middleX;
+   private float middleY;
+   private float middleZ;
+   private int sides;
+   private int drawn;
+   private net.minecraft.client.renderer.texture.NativeImage solidFor;
    /** Name in the animations to the key in {@link GunSounds}. */
    private final Map<String, String> sounds = new LinkedHashMap<>();
    private final Map<String, float[]> partOrigins = new LinkedHashMap<>();
@@ -414,7 +425,7 @@ public final class CustomPortalGunModel {
          this.read(stack.last());
 
          for (Element element : this.elements) {
-            if (element.glass) {
+            if (element.glass && this.show(element)) {
                Colour colour = paint(element, Colour.WHITE, pose);
 
                for (Quad quad : element.quads) {
@@ -610,9 +621,147 @@ public final class CustomPortalGunModel {
          }
 
          element.quads = quads.toArray(new Quad[0]);
+         float[] first = rotateElementVertex(element.from.clone(), element);
+         float[] last = rotateElementVertex(element.to.clone(), element);
+
+         for (int axis = 0; axis < 3; axis++) {
+            element.middle[axis] = (first[axis] + last[axis]) / 2.0F;
+            element.across[axis] = last[axis] - first[axis];
+         }
       }
 
       this.nodes = list.toArray(new Node[0]);
+   }
+
+   /**
+    * Finds the cubes nobody can look through: six sides without a see-through pixel. Their sides that point away from the
+    * player are always hidden.
+    */
+   void findSolid(net.minecraft.client.renderer.texture.NativeImage main, java.util.function.Function<GlowTexture, net.minecraft.client.renderer.texture.NativeImage> glowing) {
+      if (main == this.solidFor) {
+         return;
+      }
+
+      this.solidFor = main;
+
+      for (Element element : this.elements) {
+         boolean solid = !element.glass && element.faces.size() == 6;
+
+         for (int axis = 0; axis < 3; axis++) {
+            solid &= Math.abs(element.to[axis] - element.from[axis]) > 0.001F;
+         }
+
+         for (Face face : element.faces.values()) {
+            if (solid) {
+               GlowTexture glow = face.glow;
+               solid = isSolid(
+                  glow == null ? main : glowing.apply(glow), face.uv, glow == null ? (float)this.uvWidth : glow.uvWidth, glow == null ? (float)this.uvHeight : glow.uvHeight
+               );
+            }
+         }
+
+         element.solid = solid;
+      }
+   }
+
+   private static boolean isSolid(net.minecraft.client.renderer.texture.NativeImage image, float[] uv, float width, float height) {
+      if (image == null) {
+         return false;
+      }
+
+      float x = (float)image.getWidth() / width;
+      float y = (float)image.getHeight() / height;
+      int left = (int)Math.floor((double)(Math.min(uv[0], uv[2]) * x + 0.01F));
+      int top = (int)Math.floor((double)(Math.min(uv[1], uv[3]) * y + 0.01F));
+      int right = Math.max(left + 1, (int)Math.ceil((double)(Math.max(uv[0], uv[2]) * x - 0.01F)));
+      int bottom = Math.max(top + 1, (int)Math.ceil((double)(Math.max(uv[1], uv[3]) * y - 0.01F)));
+      if (left < 0 || top < 0 || right > image.getWidth() || bottom > image.getHeight()) {
+         return false;
+      }
+
+      for (int row = top; row < bottom; row++) {
+         for (int column = left; column < right; column++) {
+            // The game leaves out pixels below a tenth.
+            if ((image.getPixelRGBA(column, row) >>> 24) < 26) {
+               return false;
+            }
+         }
+      }
+
+      return true;
+   }
+
+   /** Whether a cube is worth drawing. Also gets ready to leave out its hidden sides. Needs {@link #place} and {@link #read} first. */
+   private boolean show(Element element) {
+      this.sides += element.quads.length;
+      this.skipHidden = false;
+      if (!this.leaveOut) {
+         return true;
+      }
+
+      float[] m = element.node == null ? this.screen : element.node.matrix;
+      float[] c = element.middle;
+      float[] d = element.across;
+      this.middleX = m[0] * c[0] + m[1] * c[1] + m[2] * c[2] + m[3];
+      this.middleY = m[4] * c[0] + m[5] * c[1] + m[6] * c[2] + m[7];
+      this.middleZ = m[8] * c[0] + m[9] * c[1] + m[10] * c[2] + m[11];
+      float x = m[0] * d[0] + m[1] * d[1] + m[2] * d[2];
+      float y = m[4] * d[0] + m[5] * d[1] + m[6] * d[2];
+      float z = m[8] * d[0] + m[9] * d[1] + m[10] * d[2];
+      float ex = this.middleX - this.eye[0];
+      float ey = this.middleY - this.eye[1];
+      float ez = this.middleZ - this.eye[2];
+      this.skipHidden = element.solid;
+      return x * x + y * y + z * z >= (ex * ex + ey * ey + ez * ez) * this.smallest;
+   }
+
+   /** @param allowed false for guns on the screen itself, which are not seen from one point */
+   void startCounting(boolean allowed) {
+      this.sides = 0;
+      this.drawn = 0;
+      this.leaveOut = allowed;
+      if (allowed) {
+         Minecraft minecraft = Minecraft.getInstance();
+         // How big a pixel of the screen is, one block away.
+         double pixel = 2.0 * Math.tan(Math.toRadians(minecraft.options.fov) / 2.0) / (double)Math.max(1, minecraft.getWindow().getHeight());
+         this.smallest = (float)(pixel * pixel);
+      }
+   }
+
+   int getSides() {
+      return this.sides;
+   }
+
+   int getDrawn() {
+      return this.drawn;
+   }
+
+   int getCubes() {
+      return this.elements.size();
+   }
+
+   int getGroups() {
+      return this.nodes == null ? 0 : this.nodes.length;
+   }
+
+   /** Where the player looks from, in the same space as {@link #screen}. */
+   private void findEye() {
+      float[] v = this.view;
+      float a = v[5] * v[10] - v[6] * v[9];
+      float b = v[6] * v[8] - v[4] * v[10];
+      float c = v[4] * v[9] - v[5] * v[8];
+      float size = v[0] * a + v[1] * b + v[2] * c;
+      if (Math.abs(size) < 1.0E-12F) {
+         this.leaveOut = false;
+         return;
+      }
+
+      float x = -v[3];
+      float y = -v[7];
+      float z = -v[11];
+      this.eye[0] = (a * x + (v[2] * v[9] - v[1] * v[10]) * y + (v[1] * v[6] - v[2] * v[5]) * z) / size;
+      this.eye[1] = (b * x + (v[0] * v[10] - v[2] * v[8]) * y + (v[2] * v[4] - v[0] * v[6]) * z) / size;
+      this.eye[2] = (c * x + (v[1] * v[8] - v[0] * v[9]) * y + (v[0] * v[5] - v[1] * v[4]) * z) / size;
    }
 
    /** Copies the matrices of the game, so that no objects have to be made for every corner. */
@@ -635,6 +784,8 @@ public final class CustomPortalGunModel {
             this.viewNormal[6 + column] = normal.z();
          }
       }
+
+      this.findEye();
    }
 
    /** Needs {@link #place} and {@link #read} first. */
@@ -670,6 +821,15 @@ public final class CustomPortalGunModel {
       nx /= length;
       ny /= length;
       nz /= length;
+      if (this.skipHidden) {
+         float outside = nx * (p[0] - this.middleX) + ny * (p[1] - this.middleY) + nz * (p[2] - this.middleZ);
+         float away = nx * (p[0] - this.eye[0]) + ny * (p[1] - this.eye[1]) + nz * (p[2] - this.eye[2]);
+         if (outside >= 0.0F ? away > 0.0F : away < 0.0F) {
+            return;
+         }
+      }
+
+      this.drawn++;
       float[] v = this.view;
       float[] n = this.viewNormal;
       float normalX = n[0] * nx + n[1] * ny + n[2] * nz;
@@ -1356,6 +1516,10 @@ public final class CustomPortalGunModel {
       this.read(var1.last());
 
       for (CustomPortalGunModel.Element var16 : this.elements) {
+         if (var16.glass || !this.show(var16)) {
+            continue;
+         }
+
          Colour var10000;
          label28: {
             if (var16.accentColored) {
@@ -1390,6 +1554,18 @@ public final class CustomPortalGunModel {
       this.read(stack.last());
 
       for (Element element : this.elements) {
+         if (!glow.overlay && !element.hasGlow(glow)) {
+            continue;
+         }
+
+         int before = this.sides;
+         boolean visible = this.show(element);
+         // Its sides have been counted already.
+         this.sides = before;
+         if (!visible) {
+            continue;
+         }
+
          Colour colour = element.accentColored ? accent : element.portalColored ? portal : null;
          colour = paint(element, colour == null ? Colour.WHITE : colour, pose);
 
@@ -1487,6 +1663,21 @@ public final class CustomPortalGunModel {
       Node node;
       Quad[] quads;
       List<SpecialPart> changers = Collections.emptyList();
+      /** Nothing behind it can be seen through it, see {@link #findSolid}. */
+      boolean solid;
+      final float[] middle = new float[3];
+      /** From one corner to the opposite one. */
+      final float[] across = new float[3];
+
+      boolean hasGlow(GlowTexture glow) {
+         for (Quad quad : this.quads) {
+            if (quad.face.glow == glow) {
+               return true;
+            }
+         }
+
+         return false;
+      }
 
       Element(
          float[] var1,

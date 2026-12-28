@@ -213,10 +213,12 @@ const ACTIONS = [
   ['Moving', [['idle', 'standing still'], ['fidget', 'now and then while standing still'], ['walk', 'walking'], ['walk_back', 'walking backwards'], ['strafe_left', 'walking left'], ['strafe_right', 'walking right'], ['sprint', 'sprinting'], ['sneak', 'sneaking'], ['sneak_walk', 'moving while sneaking'], ['water', 'floating in water'], ['swim', 'swimming'], ['climb', 'on a ladder'], ['fly', 'creative flight'], ['glide', 'using an elytra'], ['ride', 'riding something'], ['jump', 'jumping'], ['fall', 'falling'], ['land', 'landing'], ['land_hard', 'landing after a long fall']]],
   ['Always on top', [['overlay', 'always, for gears and lights'], ['overlay_primary', 'the light shows the first portal'], ['overlay_secondary', 'the light shows the second portal'], ['low_health', 'at 30% health or less']]]];
 const NAMES = ACTIONS.flatMap(g => g[1].map(a => a[0]));
+/** Of toggles with the same word in front of a slash, such as “toggle.song/lullaby”, only one is on. Formulas call it q.toggle_song_lullaby. */
+const toggleValue = id => 'toggle_' + id.replace('/', '_'), toggleLabel = id => id.replace(/_/g, ' ').replace('/', ': ');
 /** Toggles: “toggle.lights” runs forwards when it is switched on and backwards when it is switched off, “toggle.lights.on” loops in between. */
 const isToggle = n => n.startsWith('toggle.'), toggleIds = () => [...new Set(Object.keys(P.anims).filter(isToggle).map(n => n.split('.')[1]))].sort();
 const toggleNames = () => Object.keys(P.anims).filter(isToggle).sort(), allNames = () => [...NAMES, ...toggleNames()];
-const toggleName = name => { const m = /^toggle[ ._:-]+(.+?)([ ._:-]+on)?$/i.exec(String(name ?? '').trim()); if (!m) return null; const id = m[1].toLowerCase().replace(/[^\p{L}\p{N}]+/gu, '_').replace(/^_|_$/g, ''); return id ? `toggle.${id}${m[2] ? '.on' : ''}` : null; };
+const toggleName = name => { const m = /^toggle[ ._:-]+(.+?)([ ._:-]+on)?$/i.exec(String(name ?? '').trim()); if (!m) return null; const id = m[1].toLowerCase().split(/\/(.*)/s).map(p => p.replace(/[^\p{L}\p{N}]+/gu, '_').replace(/^_|_$/g, '')).filter(Boolean).join('/'); return id ? `toggle.${id}${m[2] ? '.on' : ''}` : null; };
 const startOf = n => isToggle(n) ? n.endsWith('.on') ? {loop: 'loop', length: 2} : {loop: 'hold', length: .6} : MOTIONS[n];
 
 /** Jobs a part can have. Each turns the ready-made motions into tracks for that part. */
@@ -868,12 +870,12 @@ function drawAnims() {
     const has = Object.keys(P.anims[name]?.tracks ?? {}).length > 0 || P.anims[name]?.effects?.length > 0, b = make('button', {title: 'Plays when: ' + when, onclick: () => open(name)}, make('b', {className: has ? 'has' : ''}), make('span', {textContent: name}), make('em', {textContent: has ? P.anims[name].length + ' s' : ''}));
     b.setAttribute('aria-current', name === cur); return b;
   })]));
-  const ids = toggleIds(), field = make('input', {id: 'newToggle', placeholder: 'Name, such as Lights', maxLength: 24}), add = make('button', {id: 'addToggle', textContent: 'Add a toggle', onclick: () => {
+  const ids = toggleIds(), field = make('input', {id: 'newToggle', placeholder: 'Lights, or Song/Lullaby', title: 'Of toggles with the same word in front of a slash, only one is on at a time', maxLength: 48}), add = make('button', {id: 'addToggle', textContent: 'Add a toggle', onclick: () => {
     let name = toggleName('toggle.' + field.value); if (!name) return note('Type a name for the toggle first.'); if (name.endsWith('.on') || NAMES.includes(name.slice(7))) name = name.replace(/\.on$/, '') + '_mode';
     if (P.anims[name]) return open(name); if (ids.length >= 32) return note('A gun can have 32 toggles.');
     P.anims[name] = {...startOf(name), tracks: {}}; commit(); open(name); note('Show the gun switched on: go to the end and move the parts. It plays backwards when it is switched off.');
   }}); field.onkeydown = e => { if (e.key === 'Enter') add.click(); };
-  $('anims').append(make('h3', {textContent: 'Toggle wheel'}), ...ids.flatMap(id => [[`toggle.${id}`, id.replace(/_/g, ' '), 'it is switched on. Backwards when it is switched off'], [`toggle.${id}.on`, id.replace(/_/g, ' ') + ', while on', 'it is on, again and again. Not needed']].map(([name, label, when]) => {
+  $('anims').append(make('h3', {textContent: 'Toggle wheel'}), ...ids.flatMap(id => [[`toggle.${id}`, toggleLabel(id), 'it is switched on. Backwards when it is switched off'], [`toggle.${id}.on`, toggleLabel(id) + ', while on', 'it is on, again and again. Not needed']].map(([name, label, when]) => {
     const a = P.anims[name], has = a && (Object.keys(a.tracks).length > 0 || a.effects?.length > 0), b = make('button', {title: 'Plays when: ' + when, onclick: () => open(name)}, make('b', {className: has ? 'has' : ''}), make('span', {textContent: label}), make('em', {textContent: has ? a.length + ' s' : ''}));
     b.setAttribute('aria-current', name === cur); return b;
   })), make('div', {className: 'addtoggle'}, field, add));
@@ -1005,7 +1007,7 @@ $('tabAnims').onclick = () => tab(false); $('tabParts').onclick = () => tab(true
 let lastField = null;
 $('right').addEventListener('focusin', e => { const m = /^[vf]_(rotation|position|scale)_([xyz])$/.exec(e.target.id); if (m) lastField = [sel, m[1], XYZ.indexOf(m[2])]; });
 function drawValues() {
-  const open = new Set([...$('valueList').querySelectorAll('details[open]')].map(d => d.id)), groups = {...INPUTS}, ids = toggleIds(); if (ids.length) groups.Toggles = Object.fromEntries(ids.map(id => ['toggle_' + id, [0, 0, 1, 'how far the toggle is switched on']]));
+  const open = new Set([...$('valueList').querySelectorAll('details[open]')].map(d => d.id)), groups = {...INPUTS}, ids = toggleIds(); if (ids.length) groups.Toggles = Object.fromEntries(ids.map(id => [toggleValue(id), [0, 0, 1, 'how far the toggle is switched on']]));
   const own = new Set([...JSON.stringify(P.anims).matchAll(/\bq(?:uery)?\.slider_(\w+)/gi)].map(m => m[1].toLowerCase())), some = own.size ? [...own].sort() : ['hue', 'brightness'];
   groups.Sliders = Object.fromEntries(some.map(id => ['slider_' + id, [.5, 0, 1, own.size ? 'the player sets it next to the toggle wheel' : 'an example. Every q.slider_name gives the player a slider next to the toggle wheel']]));
   $('valueList').replaceChildren(...Object.entries(groups).map(([title, list], g) => { const d = make('details', {id: 'vg' + g, open: open.has('vg' + g) || !open.size && g < 2}, make('summary', {textContent: title}), make('div', {}, ...Object.entries(list).map(([name, [rest, a, b, text]]) => {

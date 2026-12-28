@@ -13,6 +13,7 @@ import java.util.Properties;
 import java.util.UUID;
 import java.util.concurrent.ConcurrentHashMap;
 import java.util.function.Consumer;
+import net.cpgs.model.CustomModelManager;
 import net.minecraft.client.Minecraft;
 
 /** Which toggles are on: the player's own, which are saved for every gun, and those other players told about. */
@@ -32,8 +33,23 @@ public final class GunToggles {
    }
 
    public static void flip(String skin, GunToggle toggle) {
-      own(skin).computeIfAbsent(toggle.id, id -> new Switch(false)).flip(toggle.getLength(), System.currentTimeMillis());
+      flip(skin, toggle, CustomModelManager.getToggles(skin));
       save();
+   }
+
+   /** Switches off the others of its group first. */
+   public static void flip(String skin, GunToggle toggle, List<GunToggle> all) {
+      long now = System.currentTimeMillis();
+      Map<String, Switch> own = own(skin);
+      if (toggle.group != null && !isOn(skin, toggle)) {
+         for (GunToggle other : all) {
+            if (other != toggle && toggle.group.equals(other.group) && isOn(skin, other)) {
+               own.get(other.id).flip(other.getLength(), now);
+            }
+         }
+      }
+
+      own.computeIfAbsent(toggle.id, id -> new Switch(false)).flip(toggle.getLength(), now);
    }
 
    /** One bit for every toggle that is on, in the order of the list. */

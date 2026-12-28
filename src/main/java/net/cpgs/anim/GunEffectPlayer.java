@@ -8,6 +8,7 @@ import net.cpgs.more.client.ShownGuns;
 import java.util.Locale;
 import java.util.Map;
 import java.util.Random;
+import net.cpgs.config.GunOptions;
 import net.cpgs.model.CustomModelManager;
 import net.cpgs.sound.GunSounds;
 import net.minecraft.client.Minecraft;
@@ -56,19 +57,19 @@ public final class GunEffectPlayer {
          return;
       }
 
-      Consumer<GunEffect> output = effect -> play(effect, level, gun.getPosition(CustomModelManager.getPartOrigin(gun.skin, effect.locator)), gun.skin);
+      Consumer<GunEffect> output = effect -> play(effect, level, gun.getPosition(CustomModelManager.getPartOrigin(gun.skin, effect.locator)), gun.skin, false);
       gun.state.playEffects(animations, gun.gun.hasTag() ? gun.gun.getTag().getInt("LastPortal") : 0, before, now, output);
       GunToggles.playEffects(toggles, gun.skin, gun.id, before, now, output);
    }
 
    private static void play(GunEffect effect, PlayerEntity player, boolean local, String skin) {
-      play(effect, player.level, position(effect, player, local, skin), skin);
+      play(effect, player.level, position(effect, player, local, skin), skin, local);
    }
 
-   private static void play(GunEffect effect, World level, Vector3d position, String skin) {
+   private static void play(GunEffect effect, World level, Vector3d position, String skin, boolean mine) {
       played++;
       if (effect.sound) {
-         GunSounds.play(CustomModelManager.getSound(skin, effect.name), effect, position);
+         GunSounds.play(CustomModelManager.getSound(skin, effect.name), effect, position, GunOptions.getVolume(mine));
          return;
       }
 

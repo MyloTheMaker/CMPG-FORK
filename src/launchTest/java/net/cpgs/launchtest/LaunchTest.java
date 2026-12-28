@@ -65,6 +65,7 @@ public class LaunchTest {
    private static final String LAMP = "z2krbe1wzx";
    private static final String FLIPSIDE = "jchufah59q";
    private final List<Step> steps = new ArrayList<>();
+   private NativeImage detail;
    private RemoteClientPlayerEntity other;
    private int effects;
    private int next;
@@ -297,6 +298,63 @@ public class LaunchTest {
          mc.player.xRot = 28.0F;
       });
       this.shot(700, "writing");
+      // Leaving out what nobody can see must not change the picture.
+      this.step(0, () -> {
+         check(net.cpgs.model.GunStats.getLastSides() > 500, "a gun should have been counted, not " + net.cpgs.model.GunStats.getLastSides() + " sides");
+         check(net.cpgs.model.GunStats.getLastDrawn() < net.cpgs.model.GunStats.getLastSides() * 3 / 4, "hidden sides should be left out, not " + net.cpgs.model.GunStats.getLastDrawn() + " of " + net.cpgs.model.GunStats.getLastSides() + " drawn");
+         System.out.println("[CPGS LAUNCH TEST] sides drawn: " + net.cpgs.model.GunStats.getLastDrawn() + " of " + net.cpgs.model.GunStats.getLastSides());
+         this.detail = capture();
+         check(net.minecraftforge.common.MinecraftForge.EVENT_BUS.post(new net.minecraftforge.client.event.ClientChatEvent("/gundetail full")), "the command should not reach the server");
+      });
+      this.step(60, () -> {
+         NativeImage full = capture();
+         int different = 0;
+
+         // Without the chat in the lower left corner.
+         for (int y = 0; y < full.getHeight() / 2; y++) {
+            for (int x = 0; x < full.getWidth(); x++) {
+               int a = this.detail.getPixelRGBA(x, y);
+               int b = full.getPixelRGBA(x, y);
+               if (Math.abs((a & 255) - (b & 255)) + Math.abs((a >> 8 & 255) - (b >> 8 & 255)) + Math.abs((a >> 16 & 255) - (b >> 16 & 255)) > 60) {
+                  different++;
+               }
+            }
+         }
+
+         System.out.println("[CPGS LAUNCH TEST] pixels that differ between auto and full detail: " + different + " of " + full.getHeight() / 2 * full.getWidth());
+         check(net.cpgs.model.GunStats.getLastDrawn() > net.cpgs.model.GunStats.getLastSides() * 9 / 10, "full detail should draw everything, not " + net.cpgs.model.GunStats.getLastDrawn() + " of " + net.cpgs.model.GunStats.getLastSides());
+         check(different < full.getHeight() * full.getWidth() / 25, "leaving out hidden sides should not change the picture, but " + different + " pixels differ");
+         save("detail_auto", this.detail);
+         save("detail_full", full);
+         net.minecraftforge.common.MinecraftForge.EVENT_BUS.post(new net.minecraftforge.client.event.ClientChatEvent("/gundetail auto"));
+         net.minecraftforge.common.MinecraftForge.EVENT_BUS.post(new net.minecraftforge.client.event.ClientChatEvent("/gunstats"));
+      });
+      this.shot(1500, "gun_stats");
+      this.step(0, () -> {
+         net.minecraftforge.common.MinecraftForge.EVENT_BUS.post(new net.minecraftforge.client.event.ClientChatEvent("/gunstats"));
+         // Of toggles with the same word in front of a slash, only one is on.
+         java.util.List<GunToggle> songs = GunToggle.readAll(new com.google.gson.JsonParser().parse(
+            "{\"animations\":[{\"name\":\"toggle.song/a_b\",\"length\":1},{\"name\":\"toggle.song/c\",\"length\":1},{\"name\":\"toggle.lamp\",\"length\":1}]}"
+         ), false, (uuid, name) -> null);
+         check(songs.size() == 3 && songs.get(1).id.equals("song_a_b") && songs.get(1).label.equals("Song: A b") && songs.get(0).group == null, "the toggles should be read with their group");
+         GunToggles.flip("songs", songs.get(0), songs);
+         GunToggles.flip("songs", songs.get(1), songs);
+         GunToggles.flip("songs", songs.get(2), songs);
+         check(GunToggles.mask("songs", songs) == 5, "the second song should switch the first one off, not leave " + GunToggles.mask("songs", songs));
+         GunToggles.flip("songs", songs.get(2), songs);
+         check(GunToggles.mask("songs", songs) == 1, "a song can be switched off, too");
+         mc.setScreen(new GunToggleScreen(FLIPSIDE));
+         mc.screen.mouseClicked(27.0, (double)mc.screen.height - 30.0, 0);
+         mc.screen.mouseReleased(27.0, (double)mc.screen.height - 30.0, 0);
+         float volume = net.cpgs.config.GunOptions.getVolume(true);
+         check(volume > 0.15F && volume < 0.35F && net.cpgs.config.GunOptions.getVolume(false) == 1.0F, "the click should set the volume of the own gun, not " + volume);
+      });
+      this.shot(300, "volume");
+      this.step(0, () -> {
+         net.cpgs.config.GunOptions.setVolume(true, 1.0F);
+         net.cpgs.config.GunOptions.save();
+         mc.setScreen(null);
+      });
       this.step(0, () -> mc.player.xRot = 5.0F);
       this.step(900, () -> GunStateTracker.onLocalAction(GunAction.INSPECT, null));
       this.shot(430, "hand_inspect");

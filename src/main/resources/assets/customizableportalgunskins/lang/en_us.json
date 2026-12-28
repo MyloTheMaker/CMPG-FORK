@@ -2,6 +2,8 @@
   "key.customizableportalgunskins.inspect": "Inspect Portal Gun",
   "key.customizableportalgunskins.toggles": "Portal Gun Toggle Wheel",
   "screen.customizableportalgunskins.toggles": "Toggles",
+  "screen.customizableportalgunskins.volume.0": "Your gun",
+  "screen.customizableportalgunskins.volume.1": "Other guns",
   "message.customizableportalgunskins.no_toggles": "This portal gun has no toggles",
   "block.customizableportalgunskins.gun_stand": "Portal Gun Stand",
   "entity.customizableportalgunskins.placed_gun": "Portal Gun",

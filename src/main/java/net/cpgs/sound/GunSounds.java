@@ -68,11 +68,18 @@ public final class GunSounds {
       return key;
    }
 
-   /** @param key from {@link #add}, or null to play the effect's name as one of the game's own sounds */
-   public static void play(String key, GunEffect effect, Vector3d position) {
+   /**
+    * @param key from {@link #add}, or null to play the effect's name as one of the game's own sounds
+    * @param volume what the player has set for this gun, from 0 to 1
+    */
+   public static void play(String key, GunEffect effect, Vector3d position, float volume) {
+      if (volume <= 0.0F) {
+         return;
+      }
+
       ISound sound;
       if (key != null) {
-         sound = new PackedSound(key, effect, position);
+         sound = new PackedSound(key, effect, position, volume);
       } else {
          ResourceLocation location = ResourceLocation.tryParse(effect.name.toLowerCase(Locale.ROOT));
          if (location == null || Minecraft.getInstance().getSoundManager().getSoundEvent(location) == null) {
@@ -80,7 +87,7 @@ public final class GunSounds {
          }
 
          sound = new SimpleSound(
-            location, SoundCategory.PLAYERS, effect.volume, effect.pitch, false, 0, ISound.AttenuationType.LINEAR, position.x, position.y, position.z, false
+            location, SoundCategory.PLAYERS, effect.volume * volume, effect.pitch, false, 0, ISound.AttenuationType.LINEAR, position.x, position.y, position.z, false
          );
       }
 
@@ -94,10 +101,10 @@ public final class GunSounds {
    private static final class PackedSound extends LocatableSound {
       private final Sound file;
 
-      PackedSound(String key, GunEffect effect, Vector3d position) {
+      PackedSound(String key, GunEffect effect, Vector3d position, float volume) {
          super(new ResourceLocation(NAMESPACE, key), SoundCategory.PLAYERS);
          this.file = new Sound(NAMESPACE + ":" + key, 1.0F, 1.0F, 1, Sound.Type.FILE, false, false, 16);
-         this.volume = effect.volume;
+         this.volume = effect.volume * volume;
          this.pitch = effect.pitch;
          this.x = position.x;
          this.y = position.y;

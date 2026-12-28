@@ -96,6 +96,7 @@ Anything on a gun can be made switchable: panels that flip to another colour, a 
 - Add `toggle.flip_panels.on` as well for something that loops while it is on.
 - Parts that only exist while a toggle is on: scale them to 0 on the first frame.
 - A gun can have 32 toggles. Several can be on at once, and they add up with all other animations.
+- **Pick one:** put the same word and a slash in front of toggles that belong together, such as `toggle.song/lullaby` and `toggle.song/ode_to_joy`. Switching one on switches the others off. The wheel shows "Song: Lullaby", and formulas call it `q.toggle_song_lullaby`. Version 1.17.1 and older show them as normal toggles.
 - They are remembered for every gun, also after a restart, in `portalmod/gun_toggles.properties`. Other players with this mod see them too.
 - Guns without toggles need no changes. Version 1.9.1 and older ignore toggles and show the gun switched off.
 
@@ -175,6 +176,18 @@ Add a group called `color.lamp`. It paints every light, spotlight, halo and beam
 - **Glow:** add a second texture in Blockbench and set its render mode to **Emissive**. Faces that use it are fully bright at night. If no face uses it, it covers the whole gun as a glow map.
 - **Sounds and particles:** put them in the "Effects" row of an animation. A sound can be one of the game's, such as `minecraft:block.note_block.bell`, or an Ogg Vorbis file packed in with the animator. A particle is one that needs no settings, such as `flame`, or coloured dust, such as `dust#ff2a9f`.
 - Other players hear and see them too, if they have this mod and the gun.
+
+### Volume
+
+The toggle wheel has two bars in the corner: one for the sounds of your own gun, and one for all other guns. For guns without toggles, use `/gunvolume 50` and `/gunvolume others 20`. This only changes what you hear.
+
+### Big guns
+
+The mod leaves out what you can not see anyway: the sides of cubes that point away from you, and cubes that would be smaller than a pixel on your screen. For most guns that is about half of all sides, and far away much more.
+
+- A side is only left out if its cube has all six sides and no see-through pixels.
+- `/gunstats` shows how many guns, cubes and sides are drawn, and how long that takes in every frame. Good to compare guns.
+- `/gundetail full` draws everything, `/gundetail auto` is normal.
 
 ### The refresh button
 

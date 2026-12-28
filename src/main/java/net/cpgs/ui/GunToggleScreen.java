@@ -7,6 +7,7 @@ import net.cpgs.anim.GunSliders;
 import net.cpgs.anim.GunStateTracker;
 import net.cpgs.anim.GunToggle;
 import net.cpgs.anim.GunToggles;
+import net.cpgs.config.GunOptions;
 import net.cpgs.model.CustomModelManager;
 import net.minecraft.client.audio.SimpleSound;
 import net.minecraft.client.gui.screen.Screen;
@@ -32,6 +33,9 @@ public final class GunToggleScreen extends Screen {
    private int page;
    /** The slider that is being moved, or -1. */
    private int moving = -1;
+   /** The numbers of the two for the volume, which are on every gun. */
+   private static final int VOLUME = 100;
+   private static final int VOLUME_WIDTH = 74;
 
    public GunToggleScreen(String skin) {
       super(new TranslationTextComponent("screen.customizableportalgunskins.toggles"));
@@ -68,7 +72,21 @@ public final class GunToggleScreen extends Screen {
       return mouseX >= (double)(this.slidersLeft() - 6) && place >= 0 && place < this.sliders().size() ? place : -1;
    }
 
+   private int volumeTop(int which) {
+      return this.height - 4 - (2 - which) * 24;
+   }
+
+   /** The volume in the corner the mouse is on: 0 for the own gun, 1 for all others, or -1. */
+   private int volumeAt(double mouseX, double mouseY) {
+      int which = (int)Math.floor((mouseY - (double)this.volumeTop(0)) / 24.0);
+      return mouseX >= 4.0 && mouseX < (double)(VOLUME_WIDTH + 12) && which >= 0 && which < 2 ? which : -1;
+   }
+
    private void moveSlider(double mouseX) {
+      if (this.moving >= VOLUME) {
+         GunOptions.setVolume(this.moving == VOLUME, (float)((mouseX - 8.0) / (double)VOLUME_WIDTH));
+      }
+
       if (this.moving >= 0 && this.moving < this.sliders().size()) {
          GunSliders.set(this.skin, this.sliders().get(this.moving), (float)((mouseX - (double)this.slidersLeft()) / (double)this.slidersWidth()));
       }
@@ -88,7 +106,7 @@ public final class GunToggleScreen extends Screen {
 
    /** The place on this page the mouse points at, or -1. The first one is at the top, the rest follow clockwise. */
    private int pointedAt(double mouseX, double mouseY) {
-      if (this.moving >= 0 || this.sliderAt(mouseX, mouseY) >= 0) {
+      if (this.moving >= 0 || this.sliderAt(mouseX, mouseY) >= 0 || this.volumeAt(mouseX, mouseY) >= 0) {
          return -1;
       }
 
@@ -169,10 +187,25 @@ public final class GunToggleScreen extends Screen {
          bar(pose, knob - 1.5F, (float)(top + 12), knob + 1.5F, (float)(top + 22), 0xFFFFFFFF, 0xFFFFFFFF);
       }
 
+      for (int i = 0; i < 2; i++) {
+         int top = this.volumeTop(i);
+         float value = GunOptions.getVolume(i == 0);
+         int back = this.moving == VOLUME + i || this.moving < 0 && this.volumeAt((double)mouseX, (double)mouseY) == i ? 0xD0303A4C : 0xB010141C;
+         float knob = 8.0F + (float)VOLUME_WIDTH * value;
+         bar(pose, 4.0F, (float)top, (float)(VOLUME_WIDTH + 12), (float)(top + 22), back, back);
+         bar(pose, 8.0F, (float)(top + 14), (float)(8 + VOLUME_WIDTH), (float)(top + 18), 0xFF2A3342, 0xFF2A3342);
+         bar(pose, 8.0F, (float)(top + 14), knob, (float)(top + 18), 0xFF1E6FB8, 0xFF7CC4FF);
+         bar(pose, knob - 1.5F, (float)(top + 12), knob + 1.5F, (float)(top + 20), 0xFFFFFFFF, 0xFFFFFFFF);
+      }
+
       RenderSystem.shadeModel(7424);
       RenderSystem.enableCull();
       RenderSystem.enableTexture();
       RenderSystem.disableBlend();
+
+      for (int i = 0; i < 2; i++) {
+         this.font.drawShadow(matrices, new TranslationTextComponent("screen.customizableportalgunskins.volume." + i), 8.0F, (float)(this.volumeTop(i) + 3), 0xFFFFFF);
+      }
 
       for (int i = 0; i < sliders.size(); i++) {
          this.font.drawShadow(matrices, GunSliders.label(sliders.get(i)), (float)left, (float)(this.slidersTop() + i * SLIDER_HEIGHT + 3), 0xFFFFFF);
@@ -256,6 +289,12 @@ public final class GunToggleScreen extends Screen {
          return true;
       }
 
+      if (button == 0 && this.volumeAt(mouseX, mouseY) >= 0) {
+         this.moving = VOLUME + this.volumeAt(mouseX, mouseY);
+         this.moveSlider(mouseX);
+         return true;
+      }
+
       return button == 0 && this.use(this.pointedAt(mouseX, mouseY)) || super.mouseClicked(mouseX, mouseY, button);
    }
 
@@ -267,8 +306,8 @@ public final class GunToggleScreen extends Screen {
    @Override
    public boolean mouseReleased(double mouseX, double mouseY, int button) {
       if (this.moving >= 0) {
+         this.save();
          this.moving = -1;
-         GunSliders.save();
          return true;
       }
 
@@ -278,6 +317,14 @@ public final class GunToggleScreen extends Screen {
    @Override
    public void removed() {
       if (this.moving >= 0) {
+         this.save();
+      }
+   }
+
+   private void save() {
+      if (this.moving >= VOLUME) {
+         GunOptions.save();
+      } else {
          GunSliders.save();
       }
    }

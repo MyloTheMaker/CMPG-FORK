@@ -24,6 +24,7 @@ import net.cpgs.anim.GunAnimation;
 import net.cpgs.anim.GunPose;
 import net.cpgs.anim.GunRenderContext;
 import net.cpgs.anim.GunToggle;
+import net.cpgs.config.GunOptions;
 import net.cpgs.config.ExtraModelTransformSettings;
 import net.cpgs.config.FirstPersonScaleSettings;
 import net.minecraft.client.Minecraft;
@@ -118,6 +119,9 @@ public final class CustomModelManager {
                if (var12 == null) {
                   return false;
                } else {
+                  long started = System.nanoTime();
+                  var11.findSolid(pixels(var12), glow -> glow.image == null ? pixels(var12) : pixels(getGlowLocation(var10, glow, var12)));
+                  var11.startCounting(!var7 && GunStats.isInWorld() && !GunOptions.isFullDetail());
                   flush(var2);
                   IVertexBuilder var13 = var2.getBuffer(RenderType.entityCutoutNoCull(var12));
                   var1.pushPose();
@@ -153,6 +157,7 @@ public final class CustomModelManager {
                   }
 
                   flush(var2);
+                  GunStats.add(var10.skinId, var11.getCubes(), var11.getGroups(), var11.getSides(), var11.getDrawn(), System.nanoTime() - started);
                   return true;
                }
             }
@@ -336,6 +341,12 @@ public final class CustomModelManager {
       }
 
       return glow.location;
+   }
+
+   /** The picture of a texture that this class has loaded, or null. */
+   private static NativeImage pixels(ResourceLocation location) {
+      net.minecraft.client.renderer.texture.Texture texture = location == null ? null : Minecraft.getInstance().getTextureManager().getTexture(location);
+      return texture instanceof DynamicTexture ? ((DynamicTexture)texture).getPixels() : null;
    }
 
    private static void releaseGlow(CustomPortalGunModel model) {
