@@ -1,5 +1,9 @@
 package net.cpgs.anim;
 
+import java.util.function.Consumer;
+import java.util.List;
+import net.minecraft.world.World;
+import net.cpgs.more.client.ShownGun;
 import net.cpgs.more.client.ShownGuns;
 import java.util.Locale;
 import java.util.Map;
@@ -44,9 +48,25 @@ public final class GunEffectPlayer {
       GunToggles.playEffects(CustomModelManager.getToggles(skin), skin, local ? null : player.getUUID(), before, now, effect -> play(effect, player, local, skin));
    }
 
+   /** The same for a gun that nobody holds. */
+   public static void tick(ShownGun gun, World level, long before, long now) {
+      Map<GunAction, GunAnimation> animations = CustomModelManager.getAnimations(gun.skin);
+      List<GunToggle> toggles = CustomModelManager.getToggles(gun.skin);
+      if (animations.isEmpty() && toggles.isEmpty()) {
+         return;
+      }
+
+      Consumer<GunEffect> output = effect -> play(effect, level, gun.getPosition(CustomModelManager.getPartOrigin(gun.skin, effect.locator)), gun.skin);
+      gun.state.playEffects(animations, gun.gun.hasTag() ? gun.gun.getTag().getInt("LastPortal") : 0, before, now, output);
+      GunToggles.playEffects(toggles, gun.skin, gun.id, before, now, output);
+   }
+
    private static void play(GunEffect effect, PlayerEntity player, boolean local, String skin) {
+      play(effect, player.level, position(effect, player, local, skin), skin);
+   }
+
+   private static void play(GunEffect effect, World level, Vector3d position, String skin) {
       played++;
-      Vector3d position = position(effect, player, local, skin);
       if (effect.sound) {
          GunSounds.play(CustomModelManager.getSound(skin, effect.name), effect, position);
          return;
@@ -55,7 +75,7 @@ public final class GunEffectPlayer {
       IParticleData particle = particle(effect.name);
       if (particle != null) {
          for (int i = 0; i < effect.count; i++) {
-            player.level.addParticle(
+            level.addParticle(
                particle,
                position.x + RANDOM.nextGaussian() * (double)effect.spread,
                position.y + RANDOM.nextGaussian() * (double)effect.spread,

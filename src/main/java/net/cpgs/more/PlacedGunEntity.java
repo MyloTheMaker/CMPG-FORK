@@ -32,8 +32,7 @@ public class PlacedGunEntity extends Entity {
    public static final float WIDTH = 0.6F;
    public static final float HEIGHT = 0.3F;
    private static final DataParameter<ItemStack> GUN = EntityDataManager.defineId(PlacedGunEntity.class, DataSerializers.ITEM_STACK);
-   private static final DataParameter<String> SKIN = EntityDataManager.defineId(PlacedGunEntity.class, DataSerializers.STRING);
-   private static final DataParameter<Integer> TINT = EntityDataManager.defineId(PlacedGunEntity.class, DataSerializers.INT);
+   private static final DataParameter<CompoundNBT> LOOK = EntityDataManager.defineId(PlacedGunEntity.class, DataSerializers.COMPOUND_TAG);
    // Not the rotation every entity has, because the game only sends that in steps of 1.4 degrees.
    private static final DataParameter<Float> YAW = EntityDataManager.defineId(PlacedGunEntity.class, DataSerializers.FLOAT);
    private static final DataParameter<Float> PITCH = EntityDataManager.defineId(PlacedGunEntity.class, DataSerializers.FLOAT);
@@ -47,19 +46,17 @@ public class PlacedGunEntity extends Entity {
    }
 
    /** @param center where the middle of the gun is */
-   public PlacedGunEntity(World level, ItemStack gun, String skin, int tint, Vector3d center, float yaw, float pitch, float roll, float size) {
+   public PlacedGunEntity(World level, ItemStack gun, GunLook look, Vector3d center, float yaw, float pitch, float roll, float size) {
       this(MoreContent.PLACED_GUN.get(), level);
       this.entityData.set(GUN, gun);
-      this.entityData.set(SKIN, SkinLock.isValid(skin) ? skin : "");
-      this.entityData.set(TINT, tint);
+      this.entityData.set(LOOK, look.save());
       this.setPose(center, yaw, pitch, roll, size);
    }
 
    @Override
    protected void defineSynchedData() {
       this.entityData.define(GUN, ItemStack.EMPTY);
-      this.entityData.define(SKIN, "");
-      this.entityData.define(TINT, 0);
+      this.entityData.define(LOOK, new CompoundNBT());
       this.entityData.define(YAW, 0.0F);
       this.entityData.define(PITCH, 0.0F);
       this.entityData.define(ROLL, 0.0F);
@@ -71,12 +68,8 @@ public class PlacedGunEntity extends Entity {
       return this.entityData.get(GUN);
    }
 
-   public String getSkin() {
-      return this.entityData.get(SKIN);
-   }
-
-   public int getTint() {
-      return this.entityData.get(TINT);
+   public GunLook getLook() {
+      return GunLook.load(this.entityData.get(LOOK));
    }
 
    public float getYaw() {
@@ -229,16 +222,15 @@ public class PlacedGunEntity extends Entity {
    protected void addAdditionalSaveData(CompoundNBT tag) {
       tag.put("Settings", this.getSettings());
       tag.put("Gun", this.getGun().save(new CompoundNBT()));
-      tag.putString("Skin", this.getSkin());
-      tag.putInt("Tint", this.getTint());
+      tag.put("Look", this.entityData.get(LOOK));
    }
 
    @Override
    protected void readAdditionalSaveData(CompoundNBT tag) {
       CompoundNBT settings = tag.getCompound("Settings");
       this.entityData.set(GUN, ItemStack.of(tag.getCompound("Gun")));
-      this.entityData.set(SKIN, tag.getString("Skin"));
-      this.entityData.set(TINT, tag.getInt("Tint"));
+      // Version 1.15.0 had no part of its own for this.
+      this.entityData.set(LOOK, GunLook.load(tag.contains("Look") ? tag.getCompound("Look") : tag).save());
       this.entityData.set(LOCKED, settings.getBoolean("Locked"));
       Vector3d center = new Vector3d(settings.getDouble("X"), settings.getDouble("Y"), settings.getDouble("Z"));
       float size = settings.contains("Size") ? settings.getFloat("Size") : 1.0F;

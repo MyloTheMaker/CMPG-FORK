@@ -1,11 +1,18 @@
 package net.cpgs.more.client;
 
+import net.portalmod.common.sorted.portalgun.skins.PortalGunSkin;
+import net.minecraftforge.event.entity.player.ItemTooltipEvent;
+import net.minecraft.util.text.TextFormatting;
+import net.cpgs.model.CustomModelManager;
+import net.cpgs.anim.GunSliders;
+import net.cpgs.anim.GunToggles;
+import net.cpgs.more.GunLook;
+import java.util.UUID;
 import com.mojang.blaze3d.matrix.MatrixStack;
 import net.cpgs.more.GunStandBlock;
 import net.cpgs.more.GunStandTile;
 import net.cpgs.more.MoreContent;
 import net.cpgs.more.MoreNetwork;
-import net.cpgs.more.MoreSettings;
 import net.cpgs.more.PlacedGunEntity;
 import net.cpgs.more.SkinLock;
 import net.minecraft.client.Minecraft;
@@ -33,12 +40,14 @@ import net.minecraftforge.fml.event.lifecycle.FMLClientSetupEvent;
 import net.portalmod.common.sorted.portalgun.PortalGun;
 import net.portalmod.common.sorted.portalgun.skins.ClientSkinManager;
 
-/** The player's side of "adds more": clicks on stands and placed guns, and putting a gun down. */
+/** The player's side of what needs the server: clicks on stands and placed guns, and putting a gun down. */
 public final class MoreClient {
    /** Half of how thick a gun is when it lies on its side. */
    private static final double THICKNESS = 0.13;
    private static final KeyBinding PLACE_KEY = new KeyBinding("key.customizableportalgunskins.place", 71, "key.category.portalmod");
    private static final Object PREVIEW = new Object();
+   private static UUID lockedGun;
+   private static int sinceSync;
    private static boolean placing;
    private static float turned;
    private static float tilted;
@@ -51,6 +60,7 @@ public final class MoreClient {
       modBus.addListener(MoreClient::onSetup);
       MinecraftForge.EVENT_BUS.addListener(MoreClient::onTick);
       MinecraftForge.EVENT_BUS.addListener(MoreClient::onScroll);
+      MinecraftForge.EVENT_BUS.addListener(MoreClient::onTooltip);
       MinecraftForge.EVENT_BUS.addListener(MoreClient::onRenderWorld);
    }
 
@@ -60,13 +70,17 @@ public final class MoreClient {
       event.enqueueWork(() -> ClientRegistry.registerKeyBinding(PLACE_KEY));
    }
 
-   /** Whether the server has the mod with "adds more", too. */
+   /** Whether the server has the mod. Without it, everything that is not only on this computer is turned off. */
    public static boolean isAvailable() {
       Minecraft minecraft = Minecraft.getInstance();
-      return MoreSettings.ADDS_MORE
-         && minecraft.player != null
+      return minecraft.player != null
          && minecraft.getConnection() != null
          && (minecraft.hasSingleplayerServer() || MoreNetwork.CHANNEL.isRemotePresent(minecraft.getConnection().getConnection()));
+   }
+
+   /** Whether the creative menu should leave the stand out. */
+   public static boolean isHidden() {
+      return Minecraft.getInstance().player != null && !isAvailable();
    }
 
    private static ItemStack heldGun() {
@@ -80,8 +94,13 @@ public final class MoreClient {
       return SkinLock.isValid(skin) ? skin : "default";
    }
 
-   private static int ownTint() {
-      return ClientSkinManager.getInstance().getTintForPlayerOnSkin(null, ownSkin());
+   private static GunLook ownLook() {
+      return look(ownSkin(), ClientSkinManager.getInstance().getTintForPlayerOnSkin(null, ownSkin()));
+   }
+
+   /** This skin with the toggles and sliders the player has set for it. */
+   private static GunLook look(String skin, int tint) {
+      return new GunLook(skin, tint, GunToggles.mask(skin, CustomModelManager.getToggles(skin)), GunSliders.encode(skin, CustomModelManager.getSliders(skin)));
    }
 
    // ------------------------------------------------------------------ clicks
@@ -112,7 +131,7 @@ public final class MoreClient {
          return false;
       }
 
-      MoreNetwork.CHANNEL.sendToServer(new MoreNetwork.UseStand(pos, ownSkin(), ownTint()));
+      MoreNetwork.CHANNEL.sendToServer(new MoreNetwork.UseStand(pos, ownLook()));
       return true;
    }
 
@@ -138,7 +157,38 @@ public final class MoreClient {
    /** Locks this skin to the gun in the hand, or takes the lock off. */
    public static void toggleLock(String skin, int tint) {
       if (canLock() && SkinLock.isValid(skin)) {
-         MoreNetwork.CHANNEL.sendToServer(isLocked() ? new MoreNetwork.LockSkin("", 0) : new MoreNetwork.LockSkin(skin, tint));
+         MoreNetwork.CHANNEL.sendToServer(new MoreNetwork.LockSkin(isLocked() ? GunLook.NONE : look(skin, tint)));
+      }
+   }
+
+   /**
+    * A locked gun carries its own toggles and sliders. Whoever takes it in the hand gets them, and tells the server when
+    * they change them, so that everybody sees the same.
+    */
+   private static void syncLock() {
+      ItemStack gun = heldGun();
+      GunLook look = ShownGuns.getLockedLook(gun);
+      UUID id = look == null ? null : PortalGun.getUUID(gun).orElse(null);
+      if (id == null) {
+         lockedGun = null;
+      } else if (!id.equals(lockedGun)) {
+         lockedGun = id;
+         GunToggles.setMask(look.skin, CustomModelManager.getToggles(look.skin), look.toggles);
+         GunSliders.decode(look.skin, CustomModelManager.getSliders(look.skin), look.sliders);
+      } else if (++sinceSync >= 5 && isAvailable()) {
+         sinceSync = 0;
+         GunLook now = look(look.skin, look.tint);
+         if (!now.isSame(look)) {
+            MoreNetwork.CHANNEL.sendToServer(new MoreNetwork.LockSkin(now));
+         }
+      }
+   }
+
+   private static void onTooltip(ItemTooltipEvent event) {
+      String locked = SkinLock.get(event.getItemStack());
+      if (locked != null) {
+         PortalGunSkin skin = ClientSkinManager.getInstance().getSkinDefinition(locked);
+         event.getToolTip().add(new TranslationTextComponent("tooltip.customizableportalgunskins.locked", skin == null ? locked : skin.name).withStyle(TextFormatting.GRAY));
       }
    }
 
@@ -150,13 +200,14 @@ public final class MoreClient {
          return;
       }
 
+      syncLock();
       boolean possible = minecraft.screen == null && !heldGun().isEmpty() && !minecraft.player.isSpectator();
       if (!possible) {
          placing = false;
       } else if (placing && !PLACE_KEY.isDown()) {
          placing = false;
          Target target = findTarget(minecraft.player, 1.0F);
-         MoreNetwork.CHANNEL.sendToServer(new MoreNetwork.PlaceGun(target.center, target.yaw, target.pitch, target.roll, ownSkin(), ownTint()));
+         MoreNetwork.CHANNEL.sendToServer(new MoreNetwork.PlaceGun(target.center, target.yaw, target.pitch, target.roll, ownLook()));
       } else if (!placing && PLACE_KEY.consumeClick()) {
          if (isAvailable()) {
             placing = true;
@@ -208,7 +259,7 @@ public final class MoreClient {
       matrices.pushPose();
       matrices.translate(target.center.x - camera.x, target.center.y - camera.y, target.center.z - camera.z);
       int light = WorldRenderer.getLightColor(minecraft.level, new BlockPos(target.center));
-      ShownGuns.draw(PREVIEW, gun, ownSkin(), ownTint(), target.yaw, target.pitch, target.roll, 1.0F, matrices, buffers, light);
+      ShownGuns.draw(ShownGun.preview(PREVIEW, gun, ownLook(), target.center, target.yaw, target.pitch, target.roll), matrices, buffers, light);
       matrices.popPose();
       buffers.endBatch();
    }

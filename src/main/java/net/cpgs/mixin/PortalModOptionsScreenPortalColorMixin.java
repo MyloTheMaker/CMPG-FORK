@@ -1,8 +1,5 @@
 package net.cpgs.mixin;
 
-import net.minecraft.util.text.TranslationTextComponent;
-import net.minecraft.util.text.ITextComponent;
-import net.cpgs.more.MoreSettings;
 import java.lang.reflect.Method;
 import net.cpgs.ui.PortalColorOverrideScreen;
 import net.minecraft.client.Minecraft;
@@ -41,18 +38,6 @@ public abstract class PortalModOptionsScreenPortalColorMixin extends Screen {
          this.cpgs$saveOptions();
          Minecraft.getInstance().setScreen(new PortalColorOverrideScreen(this));
       }));
-      this.addButton(new Button(this.width / 2 - 200, var7 + var5, 400, var3, cpgs$modeText(), button -> {
-         MoreSettings.save(!MoreSettings.isSaved());
-         button.setMessage(cpgs$modeText());
-      }, (button, matrices, mouseX, mouseY) -> this.renderTooltip(matrices, Minecraft.getInstance().font.split(new TranslationTextComponent("options.customizableportalgunskins.mode.about"), 260), mouseX, mouseY)));
-   }
-
-   @Unique
-   private static ITextComponent cpgs$modeText() {
-      String key = "options.customizableportalgunskins.mode." + (MoreSettings.isSaved() ? "more" : "client");
-      return MoreSettings.isSaved() == MoreSettings.ADDS_MORE
-         ? new TranslationTextComponent(key)
-         : new TranslationTextComponent(key).append(new TranslationTextComponent("options.customizableportalgunskins.mode.restart"));
    }
 
    @Unique

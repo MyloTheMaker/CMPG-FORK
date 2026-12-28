@@ -7,13 +7,9 @@
   "entity.customizableportalgunskins.placed_gun": "Portal Gun",
   "key.customizableportalgunskins.place": "Put Portal Gun Down (Hold)",
   "message.customizableportalgunskins.placing": "Scroll: turn   Shift: roll   Ctrl: tilt   Let go to put it down",
-  "message.customizableportalgunskins.server_without": "This server does not have Customizable Portal Gun Skins with \"Adds More\"",
+  "message.customizableportalgunskins.server_without": "This server does not have Customizable Portal Gun Skins, so guns can't be put down here",
   "message.customizableportalgunskins.gun_locked": "This portal gun is locked in place",
   "message.customizableportalgunskins.has_gun": "You already have a portal gun",
-  "options.customizableportalgunskins.mode.client": "Skin Mod: Just Client",
-  "options.customizableportalgunskins.mode.more": "Skin Mod: Adds More",
-  "options.customizableportalgunskins.mode.restart": " (after a restart)",
-  "options.customizableportalgunskins.mode.about": "Just Client only changes how guns look and works on every server.\n\nAdds More also adds gun stands, guns on the ground and skins locked to a gun. The server and all of its players need it, too.\n\nStands and placed guns are lost if you open their world with Just Client.",
   "screen.customizableportalgunskins.lock": "Lock to Gun",
   "screen.customizableportalgunskins.unlock": "Unlock Gun",
   "screen.customizableportalgunskins.stand": "Portal Gun Stand",
@@ -42,5 +38,11 @@
   "screen.customizableportalgunskins.copies.1": "Taking: Gun for Everyone",
   "screen.customizableportalgunskins.locked.0": "Can Be Taken: Yes",
   "screen.customizableportalgunskins.locked.1": "Can Be Taken: No",
-  "screen.customizableportalgunskins.fire": "Fire Now"
+  "screen.customizableportalgunskins.fire": "Fire Now",
+  "tooltip.customizableportalgunskins.locked": "Locked skin: %s",
+  "screen.customizableportalgunskins.mode.5": "Show: Watches Players",
+  "screen.customizableportalgunskins.closes.0": "Power Off: Portals Stay",
+  "screen.customizableportalgunskins.closes.1": "Power Off: Portals Close",
+  "screen.customizableportalgunskins.walk_up.0": "Pick Up: Right-Click",
+  "screen.customizableportalgunskins.walk_up.1": "Pick Up: Walk Up to It"
 }

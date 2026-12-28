@@ -70,7 +70,7 @@ public class LaunchTest {
    private int next;
    private long due;
    private boolean worldRequested;
-   private final long deadline = System.currentTimeMillis() + 300000L;
+   private final long deadline = System.currentTimeMillis() + 420000L;
 
    public LaunchTest() {
       Minecraft mc = Minecraft.getInstance();
@@ -330,6 +330,7 @@ public class LaunchTest {
       this.shot(400, "refresh_done");
       this.step(0, () -> check(SiteSkins.status().matches("[1-9][0-9]* new guns?"), "a gun should have been downloaded: " + SiteSkins.status()));
       this.step(0, () -> check(ClientSkinManager.getInstance().getSkinCatalog().size() > 200, "all skins should still be there"));
+      this.joinServerWithout(mc);
       this.step(500, () -> {
          System.out.println("[CPGS LAUNCH TEST] PASSED");
          mc.stop();
@@ -360,13 +361,21 @@ public class LaunchTest {
       this.shot(1500, "more_stand");
       this.step(0, () -> {
          check(!stand.get().getGun().isEmpty() && mc.player.getMainHandItem().isEmpty(), "the gun should be on the stand");
-         check(stand.get().getSkin().equals("innovations"), "the gun should keep the skin, not " + stand.get().getSkin());
+         check(stand.get().getLook().skin.equals("innovations"), "the gun should keep the skin, not " + stand.get().getLook().skin);
          mc.player.chat("/setblock " + (at[0].getX() + 1) + " " + at[0].getY() + " " + at[0].getZ() + " minecraft:redstone_block");
       });
       this.shot(700, "more_stand_fires");
       this.step(600, () -> {
          check(stand.get().getGun().getTag().getInt("LastPortal") == -1, "redstone should have fired the left portal");
          check(mc.level.getEntitiesOfClass(net.portalmod.common.sorted.portal.PortalEntity.class, mc.player.getBoundingBox().inflate(10.0)).stream().anyMatch(portal -> portal.getGunUUID().equals(net.portalmod.common.sorted.portalgun.PortalGun.getUUID(stand.get().getGun()).get())), "there should be a portal of the stand's gun");
+         net.minecraft.nbt.CompoundNBT settings = stand.get().getSettings();
+         settings.putBoolean("ClosesPortals", true);
+         net.cpgs.more.MoreNetwork.CHANNEL.sendToServer(new net.cpgs.more.MoreNetwork.EditStand(at[0], settings.copy(), false));
+         mc.player.chat("/setblock " + (at[0].getX() + 1) + " " + at[0].getY() + " " + at[0].getZ() + " minecraft:air");
+      });
+      this.step(1200, () -> {
+         check(mc.level.getEntitiesOfClass(net.portalmod.common.sorted.portal.PortalEntity.class, mc.player.getBoundingBox().inflate(10.0)).stream().noneMatch(portal -> portal.getGunUUID().equals(net.portalmod.common.sorted.portalgun.PortalGun.getUUID(stand.get().getGun()).get())), "the portal should close without power");
+         mc.player.chat("/setblock " + (at[0].getX() + 1) + " " + at[0].getY() + " " + at[0].getZ() + " minecraft:redstone_block");
          net.minecraft.nbt.CompoundNBT settings = stand.get().getSettings();
          settings.putInt("Mode", net.cpgs.more.GunStandTile.TURN);
          settings.putInt("Interval", 20);
@@ -412,7 +421,7 @@ public class LaunchTest {
                ItemStack gun = guns.get(0).getGun().copy();
                net.cpgs.more.SkinLock.clear(gun);
                net.portalmod.common.sorted.portalgun.PortalGun.onDuplicate(gun);
-               world.addFreshEntity(new net.cpgs.more.PlacedGunEntity(world, gun, "innovations", 0, center.add(i - 1.3, 0.7, 1.0), 90.0F, i == 1 ? 35.0F : 0.0F, i == 2 ? 180.0F : 0.0F, i == 1 ? 2.0F : 1.0F));
+               world.addFreshEntity(new net.cpgs.more.PlacedGunEntity(world, gun, new net.cpgs.more.GunLook("innovations", 0, 0, ""), center.add(i - 1.3, 0.7, 1.0), 90.0F, i == 1 ? 35.0F : 0.0F, i == 2 ? 180.0F : 0.0F, i == 1 ? 2.0F : 1.0F));
             }
          });
          net.cpgs.more.client.MoreClient.openPlacedGun(guns.get(0));
@@ -427,17 +436,49 @@ public class LaunchTest {
       });
       this.step(900, () -> {
          check(mc.level.getEntitiesOfClass(net.cpgs.more.PlacedGunEntity.class, mc.player.getBoundingBox().inflate(8.0)).isEmpty(), "all guns should have been picked up");
-         net.portalmod.client.screens.PortalModOptionsScreen options = new net.portalmod.client.screens.PortalModOptionsScreen(null);
-         mc.setScreen(options);
+         // A lamp on a stand, at midnight and with nothing in the hand.
+         mc.player.chat("/clear @p");
+         mc.player.chat("/time set midnight");
+         mc.player.chat("/setblock " + at[0].getX() + " " + at[0].getY() + " " + at[0].getZ() + " customizableportalgunskins:gun_stand");
+         mc.player.xRot = 25.0F;
+         ClientSkinManager.getInstance().onSkinSelected(LAMP, 0);
+         if (!GunToggles.isOn(LAMP, lamp())) {
+            GunToggles.flip(LAMP, lamp());
+         }
       });
-      this.shot(600, "more_options");
+      this.step(1500, () -> mc.player.chat("/give @p portalmod:portalgun"));
+      this.step(1200, () -> check(net.cpgs.more.client.MoreClient.useStand(at[0]), "the stand should be in use"));
+      this.shot(2500, "more_stand_light");
+      this.step(0, () -> {
+         check(mc.player.getMainHandItem().isEmpty() && stand.get().getLook().toggles != 0, "the gun should be on the stand with its toggles");
+         check(net.cpgs.light.GunLights.getPainted() > 20, "the stand should light up the blocks, not " + net.cpgs.light.GunLights.getPainted() + " faces");
+      });
+   }
+
+   /** A server with PortalMod only. The workflow starts it. */
+   private void joinServerWithout(Minecraft mc) {
+      this.step(300, () -> {
+         mc.level.disconnect();
+         mc.clearLevel(new net.minecraft.client.gui.screen.DirtMessageScreen(new net.minecraft.util.text.StringTextComponent("Leaving")));
+         mc.setScreen(new net.minecraft.client.gui.screen.ConnectingScreen(new MainMenuScreen(), mc, "127.0.0.1", 25565));
+      });
+      this.step(5000, () -> {
+         check(!mc.hasSingleplayerServer(), "this should be the server");
+         check(!net.cpgs.more.client.MoreClient.isAvailable(), "a server without the mod should turn things off");
+         check(!net.cpgs.more.client.MoreClient.useStand(mc.player.blockPosition()), "nothing should be sent to a server without the mod");
+         net.minecraft.util.NonNullList<ItemStack> items = net.minecraft.util.NonNullList.create();
+         net.portalmod.core.PortalModTab.INSTANCE.fillItemList(items);
+         check(items.size() > 20 && items.stream().noneMatch(item -> item.getItem() == net.cpgs.more.MoreContent.STAND_ITEM.get()), "the creative menu should leave the stand out");
+         mc.setScreen(SkinSelectorScreen.getInstance(null));
+      });
+      this.shot(700, "server_without");
       this.step(0, () -> mc.setScreen(null));
    }
 
    private void onRender(TickEvent.RenderTickEvent event) {
       Minecraft mc = Minecraft.getInstance();
       if (System.currentTimeMillis() > this.deadline) {
-         System.out.println("[CPGS LAUNCH TEST] FAILED, stuck in step " + this.next + " on screen " + mc.screen);
+         System.out.println("[CPGS LAUNCH TEST] FAILED, stuck in step " + this.next + " on screen " + mc.screen + (mc.screen == null ? "" : " " + mc.screen.getTitle().getString()));
          Runtime.getRuntime().halt(1);
       }
 

@@ -48,7 +48,8 @@ public class GunStandTile extends TileEntity implements ITickableTileEntity {
    public static final int TURN = 2;
    public static final int SPIN = 3;
    public static final int STILL = 4;
-   public static final int MODES = 5;
+   public static final int WATCH = 5;
+   public static final int MODES = 6;
    /** Which portal it fires. */
    public static final int LEFT = 0;
    public static final int RIGHT = 1;
@@ -57,8 +58,7 @@ public class GunStandTile extends TileEntity implements ITickableTileEntity {
    private static final int SHOT_EVENT = 1;
 
    private ItemStack gun = ItemStack.EMPTY;
-   private String skin = "";
-   private int tint;
+   private GunLook look = GunLook.NONE;
    private float yaw;
    private float pitch;
    private float height = 0.25F;
@@ -69,6 +69,11 @@ public class GunStandTile extends TileEntity implements ITickableTileEntity {
    private float turn = 90.0F;
    private boolean copies;
    private boolean locked;
+   /** Taken by walking up to it, and not only by a click. */
+   private boolean walkUp;
+   /** False until everybody has stepped away, so that nobody gets back what they just put there. */
+   private boolean armed;
+   private boolean closesPortals;
    /** True for a signal while the gun is there, false for a signal after somebody took it. */
    private boolean signalWithGun;
    private boolean taken;
@@ -77,6 +82,8 @@ public class GunStandTile extends TileEntity implements ITickableTileEntity {
    /** Client only: turning looks smooth. */
    private float shownYaw = Float.NaN;
    private float shownYawBefore;
+   private float shownPitch;
+   private float shownPitchBefore;
 
    public GunStandTile() {
       super(MoreContent.STAND_TILE.get());
@@ -86,20 +93,8 @@ public class GunStandTile extends TileEntity implements ITickableTileEntity {
       return this.gun;
    }
 
-   public String getSkin() {
-      return this.skin;
-   }
-
-   public int getTint() {
-      return this.tint;
-   }
-
-   public float getPitch() {
-      return this.pitch;
-   }
-
-   public float getHeight() {
-      return this.height;
+   public GunLook getLook() {
+      return this.look;
    }
 
    public float getSize() {
@@ -115,17 +110,21 @@ public class GunStandTile extends TileEntity implements ITickableTileEntity {
       return Float.isNaN(this.shownYaw) ? this.yaw : this.shownYawBefore + (this.shownYaw - this.shownYawBefore) * partialTicks;
    }
 
+   public float getShownPitch(float partialTicks) {
+      return Float.isNaN(this.shownYaw) ? this.pitch : this.shownPitchBefore + (this.shownPitch - this.shownPitchBefore) * partialTicks;
+   }
+
    // ------------------------------------------------------------------ the gun
 
-   /** @param skin what the player has selected, because servers do not know about custom skins */
-   public void put(PlayerEntity player, ItemStack stack, String skin, int tint) {
+   /** @param look what the player has selected, because servers do not know about custom skins */
+   public void put(ItemStack stack, GunLook look) {
       PortalGun.addUUID(stack);
       PortalGun.setHolding(stack, false);
       ((PortalGun)stack.getItem()).addDefaultNbt(stack.getOrCreateTag());
       this.gun = stack;
-      this.skin = SkinLock.isValid(skin) ? skin : "";
-      this.tint = tint;
+      this.look = look;
       this.taken = false;
+      this.armed = false;
       this.playSound(SoundInit.PORTALGUN_DROP.get());
       this.sync();
    }
@@ -141,7 +140,7 @@ public class GunStandTile extends TileEntity implements ITickableTileEntity {
       }
 
       if (this.copies) {
-         if (player.inventory.items.stream().anyMatch(stack -> stack.getItem() instanceof PortalGun)) {
+         if (hasGun(player)) {
             player.displayClientMessage(new TranslationTextComponent("message.customizableportalgunskins.has_gun"), true);
             return;
          }
@@ -159,6 +158,25 @@ public class GunStandTile extends TileEntity implements ITickableTileEntity {
       this.sync();
    }
 
+   private static boolean hasGun(PlayerEntity player) {
+      return player.getOffhandItem().getItem() instanceof PortalGun || player.inventory.items.stream().anyMatch(stack -> stack.getItem() instanceof PortalGun);
+   }
+
+   /** Like in Portal: whoever comes close gets the gun. */
+   private void giveToVisitor() {
+      List<PlayerEntity> close = this.level.getEntitiesOfClass(PlayerEntity.class, new AxisAlignedBB(this.worldPosition).inflate(0.6, 1.0, 0.6), player -> player.isAlive() && !player.isSpectator());
+      if (close.isEmpty()) {
+         this.armed = true;
+      } else if (this.armed) {
+         for (PlayerEntity player : close) {
+            if (!this.copies || !hasGun(player)) {
+               this.take(player);
+               return;
+            }
+         }
+      }
+   }
+
    // ------------------------------------------------------------------ redstone
 
    @Override
@@ -168,12 +186,7 @@ public class GunStandTile extends TileEntity implements ITickableTileEntity {
       }
 
       if (this.level.isClientSide) {
-         if (Float.isNaN(this.shownYaw)) {
-            this.shownYaw = this.yaw;
-         }
-
-         this.shownYawBefore = this.shownYaw;
-         this.shownYaw += this.mode == SPIN ? 1.5F : MathHelper.clamp(MathHelper.wrapDegrees(this.yaw - this.shownYaw), -7.5F, 7.5F);
+         this.turnShownGun();
          return;
       }
 
@@ -187,6 +200,15 @@ public class GunStandTile extends TileEntity implements ITickableTileEntity {
       boolean signal = this.signalWithGun ? !this.gun.isEmpty() : this.taken;
       if (powered != before || signal != state.getValue(GunStandBlock.SIGNAL)) {
          this.level.setBlock(this.worldPosition, state.setValue(GunStandBlock.POWERED, powered).setValue(GunStandBlock.SIGNAL, signal), 3);
+      }
+
+      if (before && !powered && this.closesPortals && PortalGun.fizzleGunItem(this.gun)) {
+         this.playSound(SoundInit.PORTALGUN_FIZZLE.get());
+         this.sync();
+      }
+
+      if (this.walkUp && !this.locked && !this.gun.isEmpty() && this.level.getGameTime() % 4L == 0L) {
+         this.giveToVisitor();
       }
 
       if (!powered || this.gun.isEmpty()) {
@@ -211,6 +233,30 @@ public class GunStandTile extends TileEntity implements ITickableTileEntity {
 
          this.timer = (this.timer + 1) % this.interval;
       }
+   }
+
+   private void turnShownGun() {
+      if (Float.isNaN(this.shownYaw)) {
+         this.shownYaw = this.yaw;
+         this.shownPitch = this.pitch;
+      }
+
+      float yaw = this.yaw;
+      float pitch = this.pitch;
+      if (this.mode == WATCH) {
+         Vector3d from = this.getGunPosition();
+         PlayerEntity player = this.level.getNearestPlayer(from.x, from.y, from.z, 16.0, false);
+         if (player != null) {
+            Vector3d way = player.getEyePosition(1.0F).subtract(from);
+            yaw = (float)Math.toDegrees(Math.atan2(-way.x, way.z));
+            pitch = (float)-Math.toDegrees(Math.atan2(way.y, Math.sqrt(way.x * way.x + way.z * way.z)));
+         }
+      }
+
+      this.shownYawBefore = this.shownYaw;
+      this.shownPitchBefore = this.shownPitch;
+      this.shownYaw += this.mode == SPIN ? 1.5F : MathHelper.clamp(MathHelper.wrapDegrees(yaw - this.shownYaw), -7.5F, 7.5F);
+      this.shownPitch += MathHelper.clamp(pitch - this.shownPitch, -7.5F, 7.5F);
    }
 
    /** PortalMod's own test elements listen to antline indicators next to them, so the stand does as well. */
@@ -322,6 +368,8 @@ public class GunStandTile extends TileEntity implements ITickableTileEntity {
       tag.putBoolean("Copies", this.copies);
       tag.putBoolean("Locked", this.locked);
       tag.putBoolean("SignalWithGun", this.signalWithGun);
+      tag.putBoolean("WalkUp", this.walkUp);
+      tag.putBoolean("ClosesPortals", this.closesPortals);
       return tag;
    }
 
@@ -337,6 +385,8 @@ public class GunStandTile extends TileEntity implements ITickableTileEntity {
       this.copies = tag.getBoolean("Copies");
       this.locked = tag.getBoolean("Locked");
       this.signalWithGun = tag.getBoolean("SignalWithGun");
+      this.walkUp = tag.getBoolean("WalkUp");
+      this.closesPortals = tag.getBoolean("ClosesPortals");
    }
 
    static float finite(float value, float otherwise) {
@@ -354,8 +404,7 @@ public class GunStandTile extends TileEntity implements ITickableTileEntity {
    public CompoundNBT save(CompoundNBT tag) {
       tag.put("Settings", this.getSettings());
       tag.put("Gun", this.gun.save(new CompoundNBT()));
-      tag.putString("Skin", this.skin);
-      tag.putInt("Tint", this.tint);
+      tag.put("Look", this.look.save());
       tag.putBoolean("Taken", this.taken);
       tag.putBoolean("LastWasLeft", this.lastWasLeft);
       return super.save(tag);
@@ -369,8 +418,8 @@ public class GunStandTile extends TileEntity implements ITickableTileEntity {
       }
 
       this.gun = ItemStack.of(tag.getCompound("Gun"));
-      this.skin = tag.getString("Skin");
-      this.tint = tag.getInt("Tint");
+      // Version 1.15.0 had no part of its own for this.
+      this.look = GunLook.load(tag.contains("Look") ? tag.getCompound("Look") : tag);
       this.taken = tag.getBoolean("Taken");
       this.lastWasLeft = tag.getBoolean("LastWasLeft");
    }

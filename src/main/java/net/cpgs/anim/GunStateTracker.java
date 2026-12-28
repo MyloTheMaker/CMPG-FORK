@@ -1,5 +1,6 @@
 package net.cpgs.anim;
 
+import net.cpgs.more.client.ShownGun;
 import net.cpgs.more.client.ShownGuns;
 import java.util.ArrayList;
 import java.util.HashMap;
@@ -164,6 +165,7 @@ public final class GunStateTracker {
       SHOTS.removeIf(shot -> now - shot.time > 8000L);
       checkInspectKey(minecraft, now);
       checkToggles(minecraft);
+      ShownGuns.tick(minecraft, now);
       GunLights.tick(minecraft, now);
    }
 
@@ -260,6 +262,18 @@ public final class GunStateTracker {
       }
 
       GunToggles.addTo(pose, CustomModelManager.getToggles(skin), skin, local ? null : player.getUUID(), now);
+      return pose;
+   }
+
+   /** How a gun looks that nobody holds. */
+   public static GunPose getPose(ShownGun gun, long now) {
+      Map<GunAction, GunAnimation> animations = CustomModelManager.getAnimations(gun.skin);
+      List<GunToggle> toggles = CustomModelManager.getToggles(gun.skin);
+      GunPose pose = new GunPose();
+      GunInputs.show(null, 1.0F, false, toggles, gun.skin, gun.id, now);
+      GunState.addOverlays(pose, animations, gun.gun.hasTag() ? gun.gun.getTag().getInt("LastPortal") : 0, now);
+      gun.state.peek(pose, animations, now);
+      GunToggles.addTo(pose, toggles, gun.skin, gun.id, now);
       return pose;
    }
 

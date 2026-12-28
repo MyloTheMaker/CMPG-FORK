@@ -253,10 +253,10 @@ public final class GunInputs {
       }
 
       SLIDERS.clear();
-      GunSliders.collect(CustomModelManager.getSliders(skin), skin, inputs == null ? null : owner, SLIDERS);
+      GunSliders.collect(CustomModelManager.getSliders(skin), skin, owner, SLIDERS);
       if (togglesUsed) {
          TOGGLES.clear();
-         if (inputs != null) {
+         if (inputs != null || owner != null) {
             GunToggles.collect(toggles, skin, owner, now, TOGGLES);
          }
       }

@@ -10,35 +10,34 @@ It adds animated custom portal guns and loads everything from this repository.
 
 Use the fork instead of the original mod, not next to it.
 
-## Just Client or Adds More
+## With or without the mod on the server
 
-*Options > PortalMod > Skin Mod* switches between two settings. A change needs a restart.
+Everything about how guns look works on every server, and nothing is needed there. Stands, guns on the ground and locking a skin need the mod on the server, too. If the server does not have it, the mod notices and turns only those off.
 
-- **Just Client** (normal): only changes how portal guns look. Works on every server, nothing is needed there.
-- **Adds More**: also adds what is described below. The server and all of its players need this mod with *Adds More*. On a server, write `mode=adds_more` into `config/customizableportalgunskins.properties`. With *Adds More* you can still join servers that do not have the mod.
-
-Opening a world with *Just Client* removes its gun stands and placed guns, so keep the setting for that world.
+If a server **does** have this mod, all of its players need it as well. The same goes for a world you open to LAN.
 
 ### Gun stands
 
-Crafted from 3 iron ingots, 2 redstone and 1 smooth stone, or from the PortalMod creative tab. Right-click with a portal gun (or PortalMod's interact key) to put it on, and again to take it. The gun shows the skin of the player who put it there, plays its animations and keeps its own portals and colors.
+Crafted from 3 iron ingots, 2 redstone and 1 smooth stone, or from the PortalMod creative tab. Right-click with a portal gun (or PortalMod's interact key) to put it on, and again to take it. The gun shows the skin of the player who put it there, plays its animations, sounds and particles, lights up the blocks around it, and keeps its toggles, sliders, portals and colors.
 
 Right-click with PortalMod's **wrench** for the settings:
 
-- **Power**: what redstone or an antline indicator next to the stand does. *Fire Once* fires one portal per signal, *Keep Firing* fires as long as there is power, *Turn and Fire* turns and fires again and again like the first stand in Portal. The two *Show* settings only show the gun.
+- **Power**: what redstone or an antline indicator next to the stand does. *Fire Once* fires one portal per signal, *Keep Firing* fires as long as there is power, *Turn and Fire* turns and fires again and again like the first stand in Portal. The *Show* settings only show the gun: *Spinning*, *Still*, or *Watches Players*, which aims at whoever is closest.
+- **Power Off**: whether the portals of the stand stay or close when the power goes off.
 - **Fires**: left portal, right portal, or both in turn.
 - **Signal**: the stand powers **antlines** and **comparators** next to it when the gun *was taken* or while it *is here*. Good for doors that open once somebody takes the gun.
 - **Taking**: *Gun for Everyone* gives each player without a portal gun their own copy and keeps the one on the stand.
+- **Pick Up**: with a right-click, or also by just walking up to it.
 - **Can Be Taken: No** locks the gun in place.
 - Direction, tilt, height, size, how far it turns and how often it fires.
 
 ### Guns on the ground
 
-Hold **G** with a portal gun: the gun shows where it will go. Scroll to turn it, Shift + scroll to roll, Ctrl + scroll to tilt, and let go to put it down. It lies on floors, hangs on walls and ceilings, and floats when nothing is in reach. Right-click to pick it up. The wrench opens sliders for its exact place, rotation and size, and can lock it in place.
+Hold **G** with a portal gun: the gun shows where it will go. Scroll to turn it, Shift + scroll to roll, Ctrl + scroll to tilt, and let go to put it down. It lies on floors, hangs on walls and ceilings, and floats when nothing is in reach. Right-click to pick it up. The wrench opens sliders for its exact place, rotation and size, and can lock it in place. It keeps everything a gun on a stand keeps, its light too.
 
 ### Locking a skin to a gun
 
-Hold a portal gun, pick a skin in the skin selector and press **Lock to Gun**. That gun now always has that skin, for everybody and no matter who holds it. *Unlock Gun* takes the lock off. Players who do not have the skin see the holder's own one.
+Hold a portal gun, pick a skin in the skin selector and press **Lock to Gun**. That gun now always has that skin, for everybody and no matter who holds it. Its toggles and sliders travel with it. *Unlock Gun* takes the lock off. Players who do not have the skin see the holder's own one.
 
 ## Animated guns
 

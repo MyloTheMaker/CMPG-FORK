@@ -1,5 +1,6 @@
 package net.cpgs.more.client;
 
+import net.cpgs.light.GunLights;
 import com.mojang.blaze3d.matrix.MatrixStack;
 import net.cpgs.more.GunStandTile;
 import net.minecraft.client.renderer.IRenderTypeBuffer;
@@ -21,7 +22,7 @@ public class GunStandRenderer extends TileEntityRenderer<GunStandTile> {
       matrices.pushPose();
       matrices.translate(0.5, 1.0 + (double)stand.getHeight(), 0.5);
       int above = WorldRenderer.getLightColor(stand.getLevel(), stand.getBlockPos().above());
-      ShownGuns.draw(stand, stand.getGun(), stand.getSkin(), stand.getTint(), stand.getShownYaw(partialTicks), stand.getPitch(), 0.0F, stand.getSize(), matrices, buffers, above);
+      ShownGuns.draw(ShownGun.of(stand, partialTicks), matrices, buffers, GunLights.brighten(stand.getBlockPos().above(), above));
       matrices.popPose();
    }
 }

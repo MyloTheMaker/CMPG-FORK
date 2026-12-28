@@ -360,6 +360,12 @@ public final class CustomModelManager {
       return model == null ? null : model.getPartOrigin(name);
    }
 
+   /** Where a point of a gun is, in blocks from where PortalMod draws the gun. Null is the front of the gun. */
+   public static double[] getPlaceOnGround(String skinId, float[] point) {
+      CustomPortalGunModel model = point == null ? null : loadedModel(skinId);
+      return model == null ? new double[]{0.08, 0.17, -0.5} : ThirdPersonModelFit.place(model, point);
+   }
+
    private static CustomPortalGunModel loadedModel(String skinId) {
       try {
          CustomModelEntry entry = isBlank(skinId) ? null : getEntry(skinId);

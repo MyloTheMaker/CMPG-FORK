@@ -49,6 +49,17 @@ public final class GunToggles {
       return mask;
    }
 
+   /** Sets all toggles of a gun, as if they had always been that way. */
+   public static void setMask(String skin, List<GunToggle> toggles, int mask) {
+      if (mask(skin, toggles) != mask) {
+         for (int i = 0; i < toggles.size(); i++) {
+            own(skin).put(toggles.get(i).id, new Switch((mask >> i & 1) != 0));
+         }
+
+         save();
+      }
+   }
+
    private static Map<String, Switch> own(String skin) {
       if (!loaded) {
          loaded = true;

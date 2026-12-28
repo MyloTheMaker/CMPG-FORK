@@ -17,7 +17,7 @@ public class PlacedGunRenderer extends EntityRenderer<PlacedGunEntity> {
    public void render(PlacedGunEntity gun, float yaw, float partialTicks, MatrixStack matrices, IRenderTypeBuffer buffers, int light) {
       matrices.pushPose();
       matrices.translate(0.0, (double)(PlacedGunEntity.HEIGHT * gun.getSize() / 2.0F), 0.0);
-      ShownGuns.draw(gun, gun.getGun(), gun.getSkin(), gun.getTint(), gun.getYaw(), gun.getPitch(), gun.getRoll(), gun.getSize(), matrices, buffers, light);
+      ShownGuns.draw(ShownGun.of(gun), matrices, buffers, light);
       matrices.popPose();
       super.render(gun, yaw, partialTicks, matrices, buffers, light);
    }

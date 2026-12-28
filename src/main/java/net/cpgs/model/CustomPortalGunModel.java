@@ -259,6 +259,10 @@ public final class CustomPortalGunModel {
       return new float[]{point[0] + 8.0F - this.getCenter(), point[1], point[2]};
    }
 
+   float getYAnchor() {
+      return this.blockbenchYAnchor;
+   }
+
    /** The pivot of a group, as if the model was built around 8, 8, 8, or null. */
    public float[] getPartOrigin(String name) {
       float[] origin = this.partOrigins.get(name);
@@ -378,7 +382,7 @@ public final class CustomPortalGunModel {
    }
 
    /** The middle of the gun from left to right. Models are built around 0 or around 8. */
-   private float getCenter() {
+   float getCenter() {
       float middle = this.blockbenchPreviewXAnchor;
       return Math.abs(middle) < 4.0F ? 0.0F : Math.abs(middle - 8.0F) < 4.0F ? 8.0F : middle;
    }
@@ -1309,7 +1313,7 @@ public final class CustomPortalGunModel {
       }
    }
 
-   private static float[] toRenderVertex(float[] var0, boolean var1, float var2, float var3, float var4) {
+   static float[] toRenderVertex(float[] var0, boolean var1, float var2, float var3, float var4) {
       return new float[]{(var0[0] - var3) / 16.0F, (var1 ? var2 - var0[1] : var0[1] + 16.0F) / 16.0F, (var0[2] - var4) / 16.0F};
    }
 

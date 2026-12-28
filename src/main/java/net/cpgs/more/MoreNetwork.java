@@ -30,7 +30,7 @@ import net.portalmod.core.util.ModUtil;
  */
 public final class MoreNetwork {
    private static final double REACH = 8.0;
-   /** Accepts servers without the mod, so that "adds more" does not lock anybody out of other servers. */
+   /** Accepts servers without the mod, where everything that is not only on the client turns off. */
    public static final SimpleChannel CHANNEL = NetworkRegistry.newSimpleChannel(
       new ResourceLocation(CustomizablePortalGunSkins.MOD_ID, "more"), () -> "1", version -> true, version -> true
    );
@@ -82,23 +82,20 @@ public final class MoreNetwork {
    /** Puts the held gun on a stand, or takes the one that is there. */
    public static final class UseStand {
       private final BlockPos pos;
-      private final String skin;
-      private final int tint;
+      private final GunLook look;
 
-      public UseStand(BlockPos pos, String skin, int tint) {
+      public UseStand(BlockPos pos, GunLook look) {
          this.pos = pos;
-         this.skin = skin;
-         this.tint = tint;
+         this.look = look;
       }
 
       UseStand(PacketBuffer buffer) {
-         this(buffer.readBlockPos(), buffer.readUtf(SkinLock.MAX_LENGTH), buffer.readInt());
+         this(buffer.readBlockPos(), GunLook.read(buffer));
       }
 
       void write(PacketBuffer buffer) {
          buffer.writeBlockPos(this.pos);
-         buffer.writeUtf(this.skin, SkinLock.MAX_LENGTH);
-         buffer.writeInt(this.tint);
+         this.look.write(buffer);
       }
 
       void run(ServerPlayerEntity player) {
@@ -111,7 +108,7 @@ public final class MoreNetwork {
          if (!stand.getGun().isEmpty()) {
             stand.take(player);
          } else if (held.getItem() instanceof PortalGun) {
-            stand.put(player, held.split(1), this.skin, this.tint);
+            stand.put(held.split(1), this.look);
          }
       }
    }
@@ -144,16 +141,14 @@ public final class MoreNetwork {
       private final float yaw;
       private final float pitch;
       private final float roll;
-      private final String skin;
-      private final int tint;
+      private final GunLook look;
 
-      public PlaceGun(Vector3d center, float yaw, float pitch, float roll, String skin, int tint) {
+      public PlaceGun(Vector3d center, float yaw, float pitch, float roll, GunLook look) {
          this.center = center;
          this.yaw = yaw;
          this.pitch = pitch;
          this.roll = roll;
-         this.skin = skin;
-         this.tint = tint;
+         this.look = look;
       }
 
       PlaceGun(PacketBuffer buffer) {
@@ -162,8 +157,7 @@ public final class MoreNetwork {
             buffer.readFloat(),
             buffer.readFloat(),
             buffer.readFloat(),
-            buffer.readUtf(SkinLock.MAX_LENGTH),
-            buffer.readInt()
+            GunLook.read(buffer)
          );
       }
 
@@ -174,8 +168,7 @@ public final class MoreNetwork {
          buffer.writeFloat(this.yaw);
          buffer.writeFloat(this.pitch);
          buffer.writeFloat(this.roll);
-         buffer.writeUtf(this.skin, SkinLock.MAX_LENGTH);
-         buffer.writeInt(this.tint);
+         this.look.write(buffer);
       }
 
       void run(ServerPlayerEntity player) {
@@ -187,7 +180,7 @@ public final class MoreNetwork {
          ItemStack gun = held.split(1);
          PortalGun.addUUID(gun);
          PortalGun.setHolding(gun, false);
-         PlacedGunEntity entity = new PlacedGunEntity(player.level, gun, this.skin, this.tint, this.center, this.yaw, this.pitch, this.roll, 1.0F);
+         PlacedGunEntity entity = new PlacedGunEntity(player.level, gun, this.look, this.center, this.yaw, this.pitch, this.roll, 1.0F);
          if (player.level.addFreshEntity(entity)) {
             player.level.playSound(null, this.center.x, this.center.y, this.center.z, SoundInit.PORTALGUN_DROP.get(), SoundCategory.PLAYERS, 0.7F, ModUtil.randomSoundPitch());
          } else {
@@ -198,21 +191,18 @@ public final class MoreNetwork {
 
    /** An empty skin takes the lock off again. */
    public static final class LockSkin {
-      private final String skin;
-      private final int tint;
+      private final GunLook look;
 
-      public LockSkin(String skin, int tint) {
-         this.skin = skin;
-         this.tint = tint;
+      public LockSkin(GunLook look) {
+         this.look = look;
       }
 
       LockSkin(PacketBuffer buffer) {
-         this(buffer.readUtf(SkinLock.MAX_LENGTH), buffer.readInt());
+         this(GunLook.read(buffer));
       }
 
       void write(PacketBuffer buffer) {
-         buffer.writeUtf(this.skin, SkinLock.MAX_LENGTH);
-         buffer.writeInt(this.tint);
+         this.look.write(buffer);
       }
 
       void run(ServerPlayerEntity player) {
@@ -221,10 +211,10 @@ public final class MoreNetwork {
             return;
          }
 
-         if (this.skin.isEmpty()) {
+         if (this.look.skin.isEmpty()) {
             SkinLock.clear(held);
          } else {
-            SkinLock.set(held, this.skin, this.tint);
+            SkinLock.set(held, this.look);
          }
       }
    }

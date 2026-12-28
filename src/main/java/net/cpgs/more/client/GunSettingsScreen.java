@@ -54,8 +54,10 @@ public class GunSettingsScreen extends Screen {
          this.row = 0;
          this.choice(right, "Mode", "mode", GunStandTile.MODES);
          this.choice(right, "Side", "side", 3);
+         this.flag(right, "ClosesPortals", "closes");
          this.flag(right, "SignalWithGun", "signal");
          this.flag(right, "Copies", "copies");
+         this.flag(right, "WalkUp", "walk_up");
          this.flag(right, "Locked", "locked");
          this.addButton(new Button(right, this.nextRow(), WIDTH, 20, new TranslationTextComponent(KEY + "fire"), button -> this.send(true)));
       } else {
@@ -75,7 +77,7 @@ public class GunSettingsScreen extends Screen {
    }
 
    private int nextRow() {
-      return 28 + 23 * this.row++;
+      return 26 + 22 * this.row++;
    }
 
    private static IFormattableTextComponent label(String name, String value) {

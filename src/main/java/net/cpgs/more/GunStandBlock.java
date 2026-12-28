@@ -123,7 +123,7 @@ public class GunStandBlock extends Block implements AntlineActivator, InteractKe
       super.onRemove(state, level, pos, next, moved);
    }
 
-   /** Not a loot table, because the game would complain about one for a block that "just client" does not have. */
+   /** The stand itself. The gun on it falls out in {@link #onRemove}. */
    @Override
    public List<ItemStack> getDrops(BlockState state, LootContext.Builder builder) {
       return Collections.singletonList(new ItemStack(this));

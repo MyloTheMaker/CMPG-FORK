@@ -66,8 +66,25 @@ public final class GunSliders {
       return text.toString();
    }
 
+   /** Sets the sliders to what {@link #encode} said. */
+   public static void decode(String skin, List<String> sliders, String text) {
+      if (!text.isEmpty() && !text.equals(encode(skin, sliders))) {
+         float[] values = values(text);
+
+         for (int i = 0; i < Math.min(values.length, sliders.size()); i++) {
+            set(skin, sliders.get(i), values[i]);
+         }
+
+         save();
+      }
+   }
+
    /** Called from the network. */
    public static void onRemote(UUID player, String skin, String text) {
+      REMOTE.put(player, new Remote(skin, values(text)));
+   }
+
+   private static float[] values(String text) {
       float[] values = new float[Math.min(MOST, text.length() / 2)];
 
       try {
@@ -75,10 +92,10 @@ public final class GunSliders {
             values[i] = (float)Integer.parseInt(text.substring(i * 2, i * 2 + 2), 16) / 255.0F;
          }
       } catch (NumberFormatException exception) {
-         return;
+         return new float[0];
       }
 
-      REMOTE.put(player, new Remote(skin, values));
+      return values;
    }
 
    public static void forget(UUID player) {

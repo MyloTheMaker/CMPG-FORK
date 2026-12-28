@@ -1,5 +1,11 @@
 package net.cpgs.light;
 
+import net.portalmod.common.sorted.portalgun.PortalGun;
+import net.minecraft.nbt.CompoundNBT;
+import java.util.function.Supplier;
+import java.util.function.Function;
+import java.util.Collections;
+import net.cpgs.more.client.ShownGun;
 import net.cpgs.more.client.ShownGuns;
 import java.io.File;
 import java.io.FileInputStream;
@@ -128,10 +134,10 @@ public final class GunLights {
          double strength = MathHelper.lerp((double)partial, light.oldLevel, light.level) / 15.0;
          double distance = lamp.distanceTo(eye);
          double far = MathHelper.clamp((VISIBLE - distance) / 16.0, 0.0, 1.0);
-         Vector3d ray = light.spot > 0.0 ? light.player.getViewVector(partial) : null;
-         if (ray != null && light.player == minecraft.player) {
+         Vector3d ray = light.spot > 0.0 ? light.source.getLook(partial) : null;
+         if (ray != null && light.source.player == minecraft.player) {
             // Turning the head is smoother than a tick, so the spot has to be as well.
-            Vector3d from = light.player.getEyePosition(partial);
+            Vector3d from = light.source.player.getEyePosition(partial);
             lamp = from.add(ray.scale(lamp.distanceTo(from)));
          }
 
@@ -165,6 +171,10 @@ public final class GunLights {
                found.addAll(lightsOf(player, player == minecraft.player, now));
             }
          }
+
+         for (ShownGun gun : ShownGuns.getNear()) {
+            found.addAll(lightsOf(gun, now));
+         }
       }
 
       int most = mode() == Mode.FAST ? MOST_FAST : MOST;
@@ -197,12 +207,31 @@ public final class GunLights {
    }
 
    private static List<Light> lightsOf(AbstractClientPlayerEntity player, boolean local, long now) {
-      List<Light> result = new ArrayList<>();
       if (!GunStateTracker.isHoldingGun(player)) {
-         return result;
+         return Collections.emptyList();
       }
 
       String skin = ShownGuns.getSkin(player, local);
+      Integer portal = PORTALS.get(local ? null : player.getUUID());
+      Source source = new Source(player.getUUID().toString(), player, player.getEyePosition(1.0F), player.getViewVector(1.0F));
+      return lightsOf(source, skin, portal, () -> GunStateTracker.getPose(player, local, skin, now), place -> GunEffectPlayer.position(place, player, local));
+   }
+
+   private static List<Light> lightsOf(ShownGun gun, long now) {
+      CompoundNBT tag = gun.gun.getTag();
+      int last = tag == null ? 0 : tag.getInt("LastPortal");
+      Integer portal = PORTALS.get(gun.id);
+      if (portal == null && last != 0) {
+         // Nobody has looked at it yet.
+         Colour color = last < 0 ? PortalGun.getLeftColour(tag) : PortalGun.getRightColour(tag);
+         portal = color.getIntR() << 16 | color.getIntG() << 8 | color.getIntB();
+      }
+
+      return lightsOf(new Source(gun.id.toString(), null, gun.center, gun.getLook()), gun.skin, portal, () -> GunStateTracker.getPose(gun, now), gun::getPosition);
+   }
+
+   private static List<Light> lightsOf(Source source, String skin, Integer portal, Supplier<GunPose> findPose, Function<float[], Vector3d> findPlace) {
+      List<Light> result = new ArrayList<>();
       List<SpecialPart> parts = CustomModelManager.getSpecialParts(skin);
       GunPose pose = null;
 
@@ -213,7 +242,7 @@ public final class GunLights {
          }
 
          if (pose == null) {
-            pose = GunStateTracker.getPose(player, local, skin, now);
+            pose = findPose.get();
          }
 
          double strength = Math.min(15.0, (double)part.amount) * (double)part.getStrength(pose);
@@ -221,23 +250,23 @@ public final class GunLights {
             continue;
          }
 
-         String key = player.getUUID() + "/" + i;
-         Vector3d lamp = GunEffectPlayer.position(part.getPlace(pose), player, local);
-         int color = part.paint(color(part, parts, PORTALS.get(local ? null : player.getUUID())), pose);
+         String key = source.key + "/" + i;
+         Vector3d lamp = findPlace.apply(part.getPlace(pose));
+         int color = part.paint(color(part, parts, portal), pose);
          if (part.kind == SpecialPart.Kind.LIGHT) {
-            result.add(new Light(key, player, lamp, strength, color, 0.0));
+            result.add(new Light(key, source, lamp, strength, color, 0.0));
          } else {
             // A little light at the lamp, and the rest where the beam ends.
-            result.add(new Light(key, player, lamp, strength * 0.35, color, 0.0));
-            Vector3d eye = player.getEyePosition(1.0F);
-            Vector3d look = player.getViewVector(1.0F);
-            BlockRayTraceResult hit = player.level.clip(
-               new RayTraceContext(eye, eye.add(look.scale(SPOT_REACH)), RayTraceContext.BlockMode.VISUAL, RayTraceContext.FluidMode.NONE, player)
+            result.add(new Light(key, source, lamp, strength * 0.35, color, 0.0));
+            Vector3d eye = source.eye;
+            Vector3d look = source.look;
+            BlockRayTraceResult hit = level.clip(
+               new RayTraceContext(eye, eye.add(look.scale(SPOT_REACH)), RayTraceContext.BlockMode.VISUAL, RayTraceContext.FluidMode.NONE, source.player)
             );
             double distance = hit.getLocation().distanceTo(eye);
             if (hit.getType() != RayTraceResult.Type.MISS) {
                double end = strength * MathHelper.clamp(1.35 - distance / SPOT_REACH, 0.35, 1.0);
-               result.add(new Light(key + "end", player, eye.add(look.scale(Math.max(0.0, distance - 0.7))), end, color, 1.9 + distance * 0.16));
+               result.add(new Light(key + "end", source, eye.add(look.scale(Math.max(0.0, distance - 0.7))), end, color, 1.9 + distance * 0.16));
             }
          }
       }
@@ -266,9 +295,29 @@ public final class GunLights {
       return portal == null || alone && part.kind == SpecialPart.Kind.SPOTLIGHT ? WARM_WHITE : portal;
    }
 
+   /** What a lamp belongs to: a player, or a gun that nobody holds. */
+   private static final class Source {
+      final String key;
+      /** Null for a gun that nobody holds. */
+      final AbstractClientPlayerEntity player;
+      final Vector3d eye;
+      final Vector3d look;
+
+      Source(String key, AbstractClientPlayerEntity player, Vector3d eye, Vector3d look) {
+         this.key = key;
+         this.player = player;
+         this.eye = eye;
+         this.look = look;
+      }
+
+      Vector3d getLook(float partial) {
+         return this.player == null ? this.look : this.player.getViewVector(partial);
+      }
+   }
+
    private static final class Light {
       final String key;
-      final AbstractClientPlayerEntity player;
+      final Source source;
       final double x;
       final double y;
       final double z;
@@ -282,9 +331,9 @@ public final class GunLights {
       int oldColor;
       PaintedLight mesh;
 
-      Light(String key, AbstractClientPlayerEntity player, Vector3d position, double level, int color, double spot) {
+      Light(String key, Source source, Vector3d position, double level, int color, double spot) {
          this.key = key;
-         this.player = player;
+         this.source = source;
          this.x = position.x;
          this.y = position.y;
          this.z = position.z;
@@ -324,7 +373,7 @@ public final class GunLights {
       /** The block the light starts in. The gun can be inside a wall, the player's head can not. */
       BlockPos start(ClientWorld world) {
          BlockPos pos = new BlockPos(this.x, this.y, this.z);
-         return world.getBlockState(pos).isSolidRender(world, pos) ? new BlockPos(this.player.getEyePosition(1.0F)) : pos;
+         return world.getBlockState(pos).isSolidRender(world, pos) ? new BlockPos(this.source.eye) : pos;
       }
 
       boolean isOutdated(ClientWorld world) {

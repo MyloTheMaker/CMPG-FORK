@@ -41,6 +41,17 @@ final class ThirdPersonModelFit {
       }
    }
 
+   /** Where {@link #apply} puts a point, which is given as if the model was built around 8, 8, 8. */
+   static double[] place(CustomPortalGunModel model, float[] point) {
+      Fit fit = getFit(model);
+      float[] vertex = CustomPortalGunModel.toRenderVertex(new float[]{point[0] - 8.0F + model.getCenter(), point[1], point[2]}, true, model.getYAnchor(), 8.0F, 4.0F);
+      double x = -0.0821 + (double)((vertex[0] - fit.centerX) * fit.scale);
+      double y = 1.3266 + (double)((vertex[1] - fit.centerY) * fit.scale);
+      double z = -0.03125 + (double)((vertex[2] - fit.centerZ) * fit.scale);
+      // PortalMod draws its guns upside down.
+      return new double[]{-x, 1.5 - y, z};
+   }
+
    private static ThirdPersonModelFit.Fit getFit(CustomPortalGunModel var0) {
       ThirdPersonModelFit.Fit var1 = CACHE.get(var0);
       if (var1 != null) {
