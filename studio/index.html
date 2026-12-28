@@ -409,7 +409,7 @@ async function loadGlows() {
   glows = new Map();
   for (const [i, t] of (P.model.textures ?? []).entries()) if (isGlow(t) && (i === 0 || t.source?.startsWith('data:image'))) {
     let map = texture; if (i > 0) { const img = new Image(); img.src = t.source; try { await img.decode(); } catch { continue; } map = new THREE.Texture(img); map.magFilter = map.minFilter = THREE.NearestFilter; map.generateMipmaps = false; map.colorSpace = THREE.SRGBColorSpace; map.needsUpdate = true; }
-    const cover = !usesTexture(i), more = cover ? {transparent: true, polygonOffset: true, polygonOffsetFactor: -1, polygonOffsetUnits: -1} : {}, m = () => new THREE.MeshBasicMaterial({map, alphaTest: .1, side: THREE.DoubleSide, ...more});
+    const cover = !usesTexture(i), more = cover ? {transparent: true, polygonOffset: true, polygonOffsetFactor: -1, polygonOffsetUnits: -1} : {transparent: true}, m = () => new THREE.MeshBasicMaterial({map, alphaTest: .1, side: THREE.DoubleSide, ...more});
     glows.set(i, {map: i > 0 ? map : null, cover, plain: m(), light: m()});
   }
   tintGlow();
