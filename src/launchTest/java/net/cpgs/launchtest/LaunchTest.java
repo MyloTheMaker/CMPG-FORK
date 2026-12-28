@@ -254,6 +254,7 @@ public class LaunchTest {
       });
       this.shot(1800, "light_on");
       this.step(0, () -> {
+         check(net.cpgs.light.GunLights.getPainted() > 20, "the light should be painted on the blocks, not on " + net.cpgs.light.GunLights.getPainted() + " faces");
          check(lightAhead() > 150, "the spotlight should light up the floor, not " + lightAhead());
          check(net.minecraftforge.common.MinecraftForge.EVENT_BUS.post(new net.minecraftforge.client.event.ClientChatEvent("/gunlights off")), "the command should not reach the server");
       });

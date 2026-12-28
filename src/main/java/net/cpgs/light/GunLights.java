@@ -6,15 +6,15 @@ import java.io.FileOutputStream;
 import java.io.IOException;
 import java.io.InputStream;
 import java.io.OutputStream;
+import com.mojang.blaze3d.vertex.IVertexBuilder;
 import java.util.ArrayList;
+import java.util.Comparator;
 import java.util.HashMap;
-import java.util.HashSet;
-import java.util.Iterator;
 import java.util.List;
 import java.util.Locale;
 import java.util.Map;
 import java.util.Properties;
-import java.util.Set;
+import java.util.UUID;
 import net.cpgs.anim.GunEffectPlayer;
 import net.cpgs.anim.GunPose;
 import net.cpgs.anim.GunStateTracker;
@@ -22,6 +22,7 @@ import net.cpgs.model.CustomModelManager;
 import net.cpgs.model.SpecialPart;
 import net.minecraft.client.Minecraft;
 import net.minecraft.client.entity.player.AbstractClientPlayerEntity;
+import net.minecraft.client.renderer.IRenderTypeBuffer;
 import net.minecraft.client.world.ClientWorld;
 import net.minecraft.util.Util;
 import net.minecraft.util.math.BlockPos;
@@ -33,26 +34,36 @@ import net.minecraft.util.math.vector.Vector3d;
 import net.minecraft.util.text.StringTextComponent;
 import net.minecraftforge.api.distmarker.Dist;
 import net.minecraftforge.client.event.ClientChatEvent;
+import net.minecraftforge.client.event.RenderWorldLastEvent;
 import net.minecraftforge.eventbus.api.SubscribeEvent;
 import net.minecraftforge.fml.common.Mod;
 import net.portalmod.common.sorted.portalgun.skins.ClientSkinManager;
+import net.portalmod.core.util.Colour;
 
 /**
- * Light from guns. The light in the world itself is never changed: while the game draws blocks and entities, it is only
- * told that it is brighter around a lamp. Every game works that out from the guns and toggles it sees, so all players
- * with this mod see the same light, and the server needs nothing.
+ * Light from guns. All of it is painted: the blocks around a lamp are drawn once more on top of themselves, in the colour
+ * of the lamp. No light in the world changes and no chunk is built again, so it costs very little. Every game works it out
+ * from the guns and toggles it sees, so all players with this mod see the same light, and the server needs nothing.
  */
 @Mod.EventBusSubscriber(modid = "customizableportalgunskins", value = Dist.CLIENT)
 public final class GunLights {
-   /** A lamp of full strength reaches this far, in blocks. That never touches more than 8 chunk sections. */
+   /** A lamp of full strength reaches this far, in blocks. */
    private static final double REACH = 8.0;
    private static final double SPOT_REACH = 32.0;
    private static final double VISIBLE = 72.0;
+   /** So many lamps are painted at once, the nearest ones. */
+   private static final int MOST = 12;
+   private static final int MOST_FAST = 4;
+   /** In ticks. Finds blocks that were placed or broken. */
+   private static final long CHECK_AGAIN = 12L;
+   private static final int WARM_WHITE = 0xFFF2D8;
    private static final String COMMAND = "/gunlights";
 
    private static final Map<String, Light> LIGHTS = new HashMap<>();
-   /** Read by the threads that build chunks, so it is replaced and never changed. */
-   private static volatile Light[] shown = new Light[0];
+   /** The colour of the portal each player's gun showed last. The player at this computer has the key null. */
+   private static final Map<UUID, Integer> PORTALS = new HashMap<>();
+   private static Light[] shown = new Light[0];
+   private static int painted;
    private static ClientWorld level;
    private static long ticks;
    private static Mode mode;
@@ -66,7 +77,12 @@ public final class GunLights {
       return shown.length == 0;
    }
 
-   /** Makes the light of a block or entity at least as bright as the lamps around it. */
+   /** How many faces were painted in the last frame. */
+   public static int getPainted() {
+      return painted;
+   }
+
+   /** Makes an entity, particle or chest at least as bright as the lamps around it. These do not take the colour. */
    public static int brighten(double x, double y, double z, int packedLight) {
       double best = 0.0;
 
@@ -85,12 +101,55 @@ public final class GunLights {
       return block > (packedLight & 65535) ? packedLight & -65536 | block : packedLight;
    }
 
+   /** Told by the gun while it is drawn. */
+   public static void setPortalColor(UUID player, Colour color) {
+      PORTALS.put(player, color.getIntR() << 16 | color.getIntG() << 8 | color.getIntB());
+   }
+
+   @SubscribeEvent
+   public static void onRenderWorldLast(RenderWorldLastEvent event) {
+      painted = 0;
+      Minecraft minecraft = Minecraft.getInstance();
+      if (shown.length == 0 || minecraft.level == null || minecraft.player == null || minecraft.level != level) {
+         return;
+      }
+
+      float partial = minecraft.isPaused() ? 1.0F : event.getPartialTicks();
+      Vector3d eye = minecraft.gameRenderer.getMainCamera().getPosition();
+      IRenderTypeBuffer.Impl buffers = minecraft.renderBuffers().bufferSource();
+      IVertexBuilder builder = buffers.getBuffer(LightPainter.TYPE);
+
+      for (Light light : shown) {
+         if (light.mesh == null) {
+            continue;
+         }
+
+         Vector3d lamp = light.at(partial);
+         double strength = MathHelper.lerp((double)partial, light.oldLevel, light.level) / 15.0;
+         double distance = lamp.distanceTo(eye);
+         double far = MathHelper.clamp((VISIBLE - distance) / 16.0, 0.0, 1.0);
+         Vector3d ray = light.spot > 0.0 ? light.player.getViewVector(partial) : null;
+         if (ray != null && light.player == minecraft.player) {
+            // Turning the head is smoother than a tick, so the spot has to be as well.
+            Vector3d from = light.player.getEyePosition(partial);
+            lamp = from.add(ray.scale(lamp.distanceTo(from)));
+         }
+
+         painted += LightPainter.draw(
+            builder, event.getMatrixStack().last().pose(), light.mesh, eye, lamp, light.reach, (float)(strength * far * 1.15), light.color, ray, light.spot, mode() == Mode.FAST || distance > 20.0 ? 1 : 2
+         );
+      }
+
+      buffers.endBatch(LightPainter.TYPE);
+   }
+
    // ------------------------------------------------------------------ finding the lamps
 
    public static void tick(Minecraft minecraft, long now) {
       if (minecraft.level != level) {
          level = minecraft.level;
          LIGHTS.clear();
+         PORTALS.clear();
          shown = new Light[0];
       }
 
@@ -99,40 +158,42 @@ public final class GunLights {
          return;
       }
 
-      Set<String> present = new HashSet<>();
-      boolean changed = false;
+      List<Light> found = new ArrayList<>();
       if (mode() != Mode.OFF) {
          for (AbstractClientPlayerEntity player : minecraft.level.players()) {
-            double distance = player.distanceTo(minecraft.player);
-            if (distance < VISIBLE && player.isAlive() && !player.isSpectator()) {
-               for (Light light : lightsOf(player, player == minecraft.player, now)) {
-                  present.add(light.key);
-                  Light old = LIGHTS.get(light.key);
-                  int wait = mode() == Mode.FAST ? 8 : distance > 24.0 ? 6 : 2;
-                  if (old == null || old.differs(light) && (ticks - old.since >= (long)wait || old.isFar(light))) {
-                     light.since = ticks;
-                     LIGHTS.put(light.key, light);
-                     redraw(minecraft, old);
-                     redraw(minecraft, light);
-                     changed = true;
-                  }
-               }
+            if (player.distanceTo(minecraft.player) < VISIBLE && player.isAlive() && !player.isSpectator()) {
+               found.addAll(lightsOf(player, player == minecraft.player, now));
             }
          }
       }
 
-      for (Iterator<Light> lights = LIGHTS.values().iterator(); lights.hasNext(); ) {
-         Light light = lights.next();
-         if (!present.contains(light.key)) {
-            lights.remove();
-            redraw(minecraft, light);
-            changed = true;
-         }
+      int most = mode() == Mode.FAST ? MOST_FAST : MOST;
+      if (found.size() > most) {
+         Vector3d eye = minecraft.player.getEyePosition(1.0F);
+         found.sort(Comparator.comparingDouble(light -> eye.distanceToSqr(light.x, light.y, light.z)));
+         found = found.subList(0, most);
       }
 
-      if (changed) {
-         shown = LIGHTS.values().toArray(new Light[0]);
+      Map<String, Light> before = new HashMap<>(LIGHTS);
+      LIGHTS.clear();
+      // Never much work in a single tick: a lamp can wait one or two.
+      int build = 3;
+
+      for (Light light : found) {
+         Light old = before.get(light.key);
+         if (old != null) {
+            light.follow(old);
+         }
+
+         if (light.isOutdated(minecraft.level) && build > 0) {
+            build--;
+            light.mesh = new PaintedLight(minecraft.level, light.start(minecraft.level), light.reach, ticks);
+         }
+
+         LIGHTS.put(light.key, light);
       }
+
+      shown = LIGHTS.values().toArray(new Light[0]);
    }
 
    private static List<Light> lightsOf(AbstractClientPlayerEntity player, boolean local, long now) {
@@ -162,11 +223,12 @@ public final class GunLights {
 
          String key = player.getUUID() + "/" + i;
          Vector3d lamp = GunEffectPlayer.position(part.getPlace(pose), player, local);
+         int color = color(part, parts, PORTALS.get(local ? null : player.getUUID()));
          if (part.kind == SpecialPart.Kind.LIGHT) {
-            result.add(new Light(key, lamp, strength));
+            result.add(new Light(key, player, lamp, strength, color, 0.0));
          } else {
             // A little light at the lamp, and the rest where the beam ends.
-            result.add(new Light(key, lamp, strength * 0.45));
+            result.add(new Light(key, player, lamp, strength * 0.35, color, 0.0));
             Vector3d eye = player.getEyePosition(1.0F);
             Vector3d look = player.getViewVector(1.0F);
             BlockRayTraceResult hit = player.level.clip(
@@ -175,11 +237,7 @@ public final class GunLights {
             double distance = hit.getLocation().distanceTo(eye);
             if (hit.getType() != RayTraceResult.Type.MISS) {
                double end = strength * MathHelper.clamp(1.35 - distance / SPOT_REACH, 0.35, 1.0);
-               result.add(new Light(key + "end", eye.add(look.scale(Math.max(0.0, distance - 0.7))), end));
-            }
-
-            if (distance > 7.0) {
-               result.add(new Light(key + "middle", eye.add(look.scale(distance * 0.5)), strength * 0.55));
+               result.add(new Light(key + "end", player, eye.add(look.scale(Math.max(0.0, distance - 0.7))), end, color, 1.9 + distance * 0.16));
             }
          }
       }
@@ -187,53 +245,76 @@ public final class GunLights {
       return result;
    }
 
-   /** The game keeps finished chunks, so those around a lamp have to be built again. */
-   private static void redraw(Minecraft minecraft, Light light) {
-      if (light == null) {
-         return;
+   /** A lamp without a colour takes that of the halo or beam with the same name, and otherwise that of the portal. */
+   private static int color(SpecialPart part, List<SpecialPart> parts, Integer portal) {
+      if (part.color >= 0) {
+         return part.color;
       }
 
-      for (int x = section(light.x - light.reach); x <= section(light.x + light.reach); x++) {
-         for (int y = Math.max(0, section(light.y - light.reach)); y <= Math.min(15, section(light.y + light.reach)); y++) {
-            for (int z = section(light.z - light.reach); z <= section(light.z + light.reach); z++) {
-               minecraft.levelRenderer.setSectionDirty(x, y, z);
+      boolean alone = true;
+
+      for (SpecialPart other : parts) {
+         if ((other.kind == SpecialPart.Kind.HALO || other.kind == SpecialPart.Kind.BEAM) && !part.name.isEmpty() && part.name.equals(other.name)) {
+            if (other.color >= 0) {
+               return other.color;
             }
+
+            alone = false;
          }
       }
-   }
 
-   private static int section(double position) {
-      return MathHelper.floor(position) >> 4;
+      return portal == null || alone && part.kind == SpecialPart.Kind.SPOTLIGHT ? WARM_WHITE : portal;
    }
 
    private static final class Light {
       final String key;
+      final AbstractClientPlayerEntity player;
       final double x;
       final double y;
       final double z;
       final double level;
       final double reach;
-      long since;
+      final int color;
+      /** How wide the spot of a spotlight is, or 0 for a lamp that shines everywhere. */
+      final double spot;
+      Vector3d old;
+      double oldLevel;
+      PaintedLight mesh;
 
-      Light(String key, Vector3d position, double level) {
+      Light(String key, AbstractClientPlayerEntity player, Vector3d position, double level, int color, double spot) {
          this.key = key;
+         this.player = player;
          this.x = position.x;
          this.y = position.y;
          this.z = position.z;
          this.level = level;
-         this.reach = REACH * level / 15.0 + 0.5 * (1.0 - level / 15.0);
+         this.reach = Math.max(spot, REACH * level / 15.0 + 0.5 * (1.0 - level / 15.0));
+         this.color = color;
+         this.spot = spot;
+         this.old = position;
       }
 
-      boolean differs(Light other) {
-         return Math.abs(this.level - other.level) > 0.4 || this.distance(other) > 0.12;
+      /** Goes on from where it was a tick ago. */
+      void follow(Light before) {
+         this.mesh = before.mesh;
+         this.oldLevel = before.level;
+         if (this.old.distanceToSqr(before.x, before.y, before.z) < 9.0) {
+            this.old = new Vector3d(before.x, before.y, before.z);
+         }
       }
 
-      boolean isFar(Light other) {
-         return Math.abs(this.level - other.level) > 5.0;
+      Vector3d at(float partial) {
+         return new Vector3d(MathHelper.lerp((double)partial, this.old.x, this.x), MathHelper.lerp((double)partial, this.old.y, this.y), MathHelper.lerp((double)partial, this.old.z, this.z));
       }
 
-      private double distance(Light other) {
-         return Math.sqrt((this.x - other.x) * (this.x - other.x) + (this.y - other.y) * (this.y - other.y) + (this.z - other.z) * (this.z - other.z));
+      /** The block the light starts in. The gun can be inside a wall, the player's head can not. */
+      BlockPos start(ClientWorld world) {
+         BlockPos pos = new BlockPos(this.x, this.y, this.z);
+         return world.getBlockState(pos).isSolidRender(world, pos) ? new BlockPos(this.player.getEyePosition(1.0F)) : pos;
+      }
+
+      boolean isOutdated(ClientWorld world) {
+         return this.mesh == null || ticks - this.mesh.built >= CHECK_AGAIN || this.reach > this.mesh.reach + 0.6 || !this.mesh.middle.equals(this.start(world));
       }
    }
 
@@ -276,7 +357,7 @@ public final class GunLights {
       event.setCanceled(true);
       Minecraft minecraft = Minecraft.getInstance();
       minecraft.gui.getChat().addRecentChat(event.getMessage());
-      String text = "Gun lights are " + mode().name().toLowerCase(Locale.ROOT) + ". Use " + COMMAND + " on, fast or off. Fast updates them less often.";
+      String text = "Gun lights are " + mode().name().toLowerCase(Locale.ROOT) + ". Use " + COMMAND + " on, fast or off. Fast shows fewer and simpler ones.";
       if (words.length > 1) {
          try {
             mode = Mode.valueOf(words[1].toUpperCase(Locale.ROOT));

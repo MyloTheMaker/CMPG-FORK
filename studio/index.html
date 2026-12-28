@@ -357,7 +357,7 @@ function cubeMesh(el, origin, part) {
 
 /** The mod knows the same names, see SpecialPart.java. */
 const SPECIAL = {
-  light: ['Light', 'Lights up the world around it, up to 15. Everyone with the mod sees it.', 12, 15, 'How bright'],
+  light: ['Light', 'Lights up the world around it, in the color of the portal or its own. Everyone with the mod sees it.', 12, 15, 'How bright'],
   spotlight: ['Spotlight', 'Lights up the spot the player looks at. For torches and lasers.', 14, 15, 'How bright'],
   halo: ['Glow', 'A soft shine around a lamp. It has the color of the portal, or its own.', 10, 40, 'Size in pixels'],
   beam: ['Light beam', 'A beam you can see, going forward from its pivot. Turn it by hand to point it elsewhere.', 40, 120, 'Length in pixels'],
@@ -375,7 +375,7 @@ const skin = new THREE.MeshLambertMaterial({color: 0xc98f6b}), shirt = new THREE
 /** What a special group looks like here. The game does the real thing. */
 function preview(n) {
   const {kind, amount, color} = n.special, own = color ? new THREE.Color('#' + color) : null, shine = (map, opacity) => ({map, opacity, transparent: true, blending: THREE.AdditiveBlending, depthWrite: false, color: own ?? lightMaterial.color});
-  if (kind === 'light' || kind === 'spotlight') { const l = new THREE.PointLight(0xffe9c8, 1, 90, 1); l.userData.full = amount * 6; return l; }
+  if (kind === 'light' || kind === 'spotlight') { const l = new THREE.PointLight(0xffffff, 1, 90, 1), word = m => m.name.trim().toLowerCase().split('.').slice(m.special?.color ? 3 : 2).join('.'), twins = order.filter(o => /^(halo|beam)\./i.test(o.name.trim())).map(o => ({name: o.name, special: specialOf(o.name)})).filter(o => o.special && word(o) && word(o) === word(n)), twin = twins.find(o => o.special.color); l.userData.full = amount * 6; l.userData.own = own ?? (twin ? new THREE.Color('#' + twin.special.color) : kind === 'spotlight' && !twins.length ? new THREE.Color(0xfff2d8) : null); return l; }
   if (kind === 'halo') { const o = new THREE.Sprite(new THREE.SpriteMaterial(shine(haloTexture, .8))); o.scale.setScalar(amount || 1e-3); return o; }
   if (kind === 'beam') {
     const pos = [], uv = [], idx = [], near = amount * .03, far = amount * .23;
@@ -388,7 +388,7 @@ function preview(n) {
 /** Lamps follow the size of their group, hands are only there while something moves them. */
 function showSpecials(layers) {
   for (const n of order) if (n.special && n.show) {
-    if (n.show.isPointLight) { const v = n.obj.getWorldScale(new THREE.Vector3()); n.show.intensity = n.show.userData.full * clamp((v.x + v.y + v.z) / 3, 0, 1); }
+    if (n.show.isPointLight) { const v = n.obj.getWorldScale(new THREE.Vector3()); n.show.intensity = n.show.userData.full * clamp((v.x + v.y + v.z) / 3, 0, 1); n.show.color.copy(n.show.userData.own ?? lightMaterial.color); }
     else if (n.special.kind.startsWith('hand')) n.show.visible = layers.some(([tracks, , off]) => tracks[n.uuid] && !off) || (n.uuid === sel && !busy);
     else if (!n.special.color) n.show.material.color.copy(lightMaterial.color);
   }
@@ -779,7 +779,7 @@ function drawRight() {
     const rename = (a, c) => { groupData(findNode(n.uuid)).name = [kind, a, ...(c ? [c] : []), label2].join('.'); commit(true); };
     out.push(make('strong', {textContent: label}), make('small', {textContent: text + (most ? ' Animate its size: 0 is off, 1 is on.' : '')}));
     if (most) { const i = make('input', {id: 'spAmount', type: 'number', min: 1, max: most, value: amount, onchange: () => rename(clamp(Math.round(+i.value) || 1, 1, most), color)}); out.push(make('label', {textContent: what}, i)); }
-    if (kind === 'halo' || kind === 'beam') { const c = make('input', {id: 'spColor', type: 'color', value: '#' + (color || 'ffe0a0'), onchange: () => rename(amount, c.value.slice(1))}), own = make('input', {id: 'spOwn', type: 'checkbox', checked: !!color, onchange: () => rename(amount, own.checked ? c.value.slice(1) : '')}); out.push(make('label', {className: 'check'}, own, 'Own color instead of the portal’s'), ...(color ? [make('label', {textContent: 'Color'}, c)] : [])); }
+    if (most) { const c = make('input', {id: 'spColor', type: 'color', value: '#' + (color || 'ffe0a0'), onchange: () => rename(amount, c.value.slice(1))}), own = make('input', {id: 'spOwn', type: 'checkbox', checked: !!color, onchange: () => rename(amount, own.checked ? c.value.slice(1) : '')}); out.push(make('label', {className: 'check'}, own, 'Own color instead of the portal’s'), ...(color ? [make('label', {textContent: 'Color'}, c)] : [])); }
   }
   out.push(pickList('job', 'Job', JOBS, p.job ?? '', v => { setP({job: v, axis: '', flip: false}); if (v === 'loose' && !p.move?.type) setM({type: 'spring', stiff: .5, wobble: .5, amount: 1}); note(v && v !== 'loose' ? 'Press “Animate for me” to use the new job.' : 'Job changed.'); }), make('small', {textContent: JOBS[p.job ?? ''][1]}));
   if (['claw', 'spinner', 'gear', 'front', 'reach', 'trigger'].includes(p.job)) out.push(pickList('jobAxis', 'Direction', AX, p.axis ?? '', v => setP({axis: v})), make('label', {className: 'check'}, make('input', {id: 'flip', type: 'checkbox', checked: !!p.flip, onchange: e => setP({flip: e.target.checked})}), 'Other way round'));

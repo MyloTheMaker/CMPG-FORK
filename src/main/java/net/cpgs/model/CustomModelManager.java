@@ -135,6 +135,7 @@ public final class CustomModelManager {
                      }
 
                      if (var11.hasGlass() || !var11.getSpecialParts().isEmpty()) {
+                        GunRenderContext.showPortalColor(var3);
                         flush(var2);
                         var11.renderSpecialParts(var1, var2, var12, var8, var9, var3 == null ? Colour.WHITE : var3, var6, var7, var14, var15, pose);
                      }

@@ -72,11 +72,11 @@ like every other group. The animator adds them with "Add light or hands".
 
 | Group | What it does |
 | --- | --- |
-| `light.12.lamp` | lights up the world around it. 12 is how bright, up to 15 |
+| `light.12.lamp` | lights up the world around it, in the color of the portal. 12 is how bright, up to 15 |
 | `spotlight.14.torch` | lights up the spot the player looks at |
 | `halo.10.core` | a soft shine, 10 pixels wide |
 | `beam.40.torch` | a beam you can see, 40 pixels long, towards the front of the gun |
-| `halo.10.ffcc88.core` | the same in your own color. Without one, halos and beams have the color of the portal |
+| `light.12.ff3020.lamp` | the same in your own color. This works for lights, spotlights, halos and beams. Without one they have the color of the portal |
 | `hand_right`, `hand_left` | the player's own arm with their skin, in first person. The pivot is the middle of the fist and the arm points to the front |
 | `camera` | its rotation tilts the view of the player holding the gun, up to 20 degrees. Aiming stays the same |
 
@@ -84,8 +84,9 @@ like every other group. The animator adds them with "Add light or hands".
 - A hand only shows while an animation that moves it is playing. Start and end that animation with the hand out of view.
 - End the name with a word of your own, as above. Blockbench changes numbers at the end of a name when there are two of the same.
 - Cubes named `glass` can have half see-through pixels.
-- The light is worked out on every player's own computer, so everyone with this mod sees it, on any server. It does not stop at walls, keeps no monsters away and melts no ice.
-- `/gunlights off` turns the lights off for yourself, `/gunlights fast` updates them less often on slow computers, `/gunlights on` is normal.
+- The light is worked out on every player's own computer, so everyone with this mod sees it, on any server. It is painted onto the blocks, so no chunk has to be built again. It stops at walls, but keeps no monsters away and melts no ice. Players and mobs get brighter, but not colored.
+- A light without a color takes the color of a halo or beam that ends with the same name, such as `light.12.lamp` and `halo.9.ffd890.lamp`. A spotlight without either is warm white.
+- `/gunlights off` turns the lights off for yourself, `/gunlights fast` shows fewer and simpler ones on slow computers, `/gunlights on` is normal.
 
 ### Glow, sounds and particles
 

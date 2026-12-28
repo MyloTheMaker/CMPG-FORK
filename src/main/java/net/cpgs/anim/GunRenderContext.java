@@ -3,6 +3,7 @@ package net.cpgs.anim;
 import java.util.List;
 import java.util.Map;
 import java.util.UUID;
+import net.cpgs.light.GunLights;
 import net.minecraft.client.Minecraft;
 import net.minecraft.client.renderer.model.ItemCameraTransforms.TransformType;
 import net.minecraft.entity.player.PlayerEntity;
@@ -11,6 +12,7 @@ import net.portalmod.client.animation.Animation;
 import net.portalmod.common.sorted.portalgun.PortalGun;
 import net.portalmod.common.sorted.portalgun.PortalGunISTER;
 import net.portalmod.core.init.AnimationInit;
+import net.portalmod.core.util.Colour;
 
 /** Knows which gun PortalMod is drawing at the moment, and whose it is. Render thread only. */
 public final class GunRenderContext {
@@ -58,6 +60,13 @@ public final class GunRenderContext {
       lastPortal = 0;
       firstPerson = false;
       firstPersonAnimations = null;
+   }
+
+   /** The light of a gun has the colour of its portal. */
+   public static void showPortalColor(Colour color) {
+      if (state != null && color != null) {
+         GunLights.setPortalColor(owner, color);
+      }
    }
 
    public static GunPose getPose(Map<GunAction, GunAnimation> animations, List<GunToggle> toggles, String skin) {
