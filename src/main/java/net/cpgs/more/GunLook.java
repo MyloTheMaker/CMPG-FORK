@@ -1,10 +1,12 @@
 package net.cpgs.more;
 
+import java.util.regex.Pattern;
 import net.minecraft.nbt.CompoundNBT;
 import net.minecraft.network.PacketBuffer;
 
 /** How a gun looks without its owner: the skin, its color, and which toggles and sliders are on. */
 public final class GunLook {
+   private static final Pattern SLIDER_TEXT = Pattern.compile("([0-9a-f]{2}){0,16}");
    public static final GunLook NONE = new GunLook("", 0, 0, "");
    private static final int SLIDERS = 32;
    public final String skin;
@@ -18,7 +20,7 @@ public final class GunLook {
       this.skin = SkinLock.isValid(skin) ? skin : "";
       this.tint = tint;
       this.toggles = toggles;
-      this.sliders = sliders == null || !sliders.matches("([0-9a-f]{2}){0,16}") ? "" : sliders;
+      this.sliders = sliders == null || !SLIDER_TEXT.matcher(sliders).matches() ? "" : sliders;
    }
 
    public static GunLook load(CompoundNBT tag) {

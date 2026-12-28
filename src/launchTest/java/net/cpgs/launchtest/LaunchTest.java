@@ -330,6 +330,7 @@ public class LaunchTest {
       this.shot(400, "refresh_done");
       this.step(0, () -> check(SiteSkins.status().matches("[1-9][0-9]* new guns?"), "a gun should have been downloaded: " + SiteSkins.status()));
       this.step(0, () -> check(ClientSkinManager.getInstance().getSkinCatalog().size() > 200, "all skins should still be there"));
+      this.twoGunsInSinglePlayer(mc);
       this.joinServerWithout(mc);
       this.step(500, () -> {
          System.out.println("[CPGS LAUNCH TEST] PASSED");
@@ -455,6 +456,17 @@ public class LaunchTest {
       });
    }
 
+   private void twoGunsInSinglePlayer(Minecraft mc) {
+      this.step(300, () -> {
+         mc.player.chat("/clear @p");
+         mc.player.chat("/time set noon");
+         mc.player.chat("/give @p portalmod:portalgun");
+         mc.player.chat("/give @p portalmod:portalgun");
+      });
+      this.twoLockedGuns(mc);
+      this.shot(300, "two_locked_guns");
+   }
+
    /** A server with PortalMod only. The workflow starts it. */
    private void joinServerWithout(Minecraft mc) {
       // Later in the queue, because leaving a world draws frames, and every frame would run this step again.
@@ -475,11 +487,37 @@ public class LaunchTest {
          check(!net.cpgs.more.client.MoreClient.useStand(mc.player.blockPosition()), "nothing should be sent to a server without the mod");
          net.minecraft.util.NonNullList<ItemStack> items = net.minecraft.util.NonNullList.create();
          net.portalmod.core.PortalModTab.INSTANCE.fillItemList(items);
-         check(items.size() > 20 && items.stream().noneMatch(item -> item.getItem() == net.cpgs.more.MoreContent.STAND_ITEM.get()), "the creative menu should leave the stand out");
-         mc.setScreen(SkinSelectorScreen.getInstance(null));
+         check(items.size() > 20 && items.stream().noneMatch(item -> item.getItem().getDescriptionId().contains("gun_stand")), "the creative menu should leave the stand out");
+         mc.gameMode.handleCreativeModeItemAdd(new ItemStack(net.portalmod.core.init.ItemInit.PORTALGUN.get()), 36);
+         mc.gameMode.handleCreativeModeItemAdd(new ItemStack(net.portalmod.core.init.ItemInit.PORTALGUN.get()), 37);
       });
-      this.shot(700, "server_without");
-      this.step(0, () -> mc.setScreen(null));
+      this.twoLockedGuns(mc);
+      this.shot(300, "server_without");
+   }
+
+   /** Two guns in one hotbar, each with its own skin, whatever is selected. */
+   private void twoLockedGuns(Minecraft mc) {
+      this.step(1500, () -> {
+         ClientSkinManager.getInstance().onSkinSelected(TEMPLATE, 0);
+         mc.player.inventory.selected = 0;
+      });
+      this.step(800, () -> {
+         // In the menu, where the game of a single player stands still.
+         mc.setScreen(SkinSelectorScreen.getInstance(null));
+         net.cpgs.more.client.MoreClient.toggleLock("glow_test", 0);
+         check(net.cpgs.more.client.MoreClient.isLocked(), "the lock should show right away");
+         mc.setScreen(null);
+      });
+      this.step(1500, () -> mc.player.inventory.selected = 1);
+      this.step(800, () -> {
+         check(!net.cpgs.more.client.MoreClient.isLocked(), "the second gun should not be locked");
+         net.cpgs.more.client.MoreClient.toggleLock("innovations", 0);
+      });
+      this.step(7000, () -> {
+         check(net.cpgs.more.client.ShownGuns.getOwnSkin().equals("innovations"), "the second gun should have its own skin, not " + net.cpgs.more.client.ShownGuns.getOwnSkin());
+         mc.player.inventory.selected = 0;
+         check(net.cpgs.more.client.ShownGuns.getOwnSkin().equals("glow_test"), "the first gun should keep its skin, not " + net.cpgs.more.client.ShownGuns.getOwnSkin());
+      });
    }
 
    private void onRender(TickEvent.RenderTickEvent event) {

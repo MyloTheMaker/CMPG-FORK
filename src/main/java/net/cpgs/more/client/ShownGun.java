@@ -10,7 +10,6 @@ import net.cpgs.model.CustomModelManager;
 import net.cpgs.more.GunLook;
 import net.cpgs.more.GunStandTile;
 import net.cpgs.more.PlacedGunEntity;
-import net.cpgs.more.SkinLock;
 import net.minecraft.item.ItemStack;
 import net.minecraft.util.math.vector.Quaternion;
 import net.minecraft.util.math.vector.Vector3d;
@@ -36,7 +35,7 @@ public final class ShownGun {
    public final float size;
 
    private ShownGun(Object place, UUID id, ItemStack gun, GunLook look, Vector3d center, float yaw, float pitch, float roll, float size) {
-      GunLook locked = SkinLock.getLook(gun);
+      GunLook locked = GunLocks.get(gun);
       GunLook used = locked != null && ShownGuns.canShow(locked.skin) ? locked : look;
       this.id = id;
       this.gun = gun;

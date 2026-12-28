@@ -13,7 +13,6 @@ import net.cpgs.more.GunLook;
 import net.cpgs.more.GunStandBlock;
 import net.cpgs.more.GunStandTile;
 import net.cpgs.more.PlacedGunEntity;
-import net.cpgs.more.SkinLock;
 import net.cpgs.relay.RelaySkinSync;
 import net.minecraft.client.Minecraft;
 import net.minecraft.client.renderer.IRenderTypeBuffer;
@@ -51,14 +50,14 @@ public final class ShownGuns {
       return getSkin(Minecraft.getInstance().player, true);
    }
 
-   private static ItemStack heldGun(PlayerEntity player) {
+   static ItemStack heldGun(PlayerEntity player) {
       ItemStack main = player.getMainHandItem();
       return main.getItem() instanceof PortalGun ? main : player.getOffhandItem();
    }
 
    /** Null when there is none, or when this computer does not have that skin. */
    public static GunLook getLockedLook(ItemStack gun) {
-      GunLook locked = SkinLock.getLook(gun);
+      GunLook locked = GunLocks.get(gun);
       return locked != null && canShow(locked.skin) ? locked : null;
    }
 
@@ -81,7 +80,7 @@ public final class ShownGuns {
          return 0;
       }
 
-      GunLook locked = drawn != null ? null : SkinLock.getLook(gun);
+      GunLook locked = drawn != null ? null : GunLocks.get(gun);
       return drawn != null ? drawn.tint : locked == null ? 0 : locked.tint;
    }
 

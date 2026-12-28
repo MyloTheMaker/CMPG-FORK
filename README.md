@@ -12,7 +12,7 @@ Use the fork instead of the original mod, not next to it.
 
 ## With or without the mod on the server
 
-Everything about how guns look works on every server, and nothing is needed there. Stands, guns on the ground and locking a skin need the mod on the server, too. If the server does not have it, the mod notices and turns only those off.
+Everything about how guns look works on every server, and nothing is needed there. Stands and guns on the ground need the mod on the server, too. If the server does not have it, the mod notices and turns only those off.
 
 If a server **does** have this mod, all of its players need it as well. The same goes for a world you open to LAN.
 
@@ -37,7 +37,7 @@ Hold **G** with a portal gun: the gun shows where it will go. Scroll to turn it,
 
 ### Locking a skin to a gun
 
-Hold a portal gun, pick a skin in the skin selector and press **Lock to Gun**. That gun now always has that skin, for everybody and no matter who holds it. Its toggles and sliders travel with it. *Unlock Gun* takes the lock off. Players who do not have the skin see the holder's own one.
+Hold a portal gun, pick a skin in the skin selector and press **Lock to Gun**. That gun keeps the skin, whatever you select later, so every gun you carry can have its own. Others see the skin of the gun in your hand. If the server has this mod, the skin stays on the gun no matter who holds it. Its toggles and sliders travel with it. *Unlock Gun* takes the lock off. Players who do not have the skin see the holder's own one.
 
 ## Animated guns
 

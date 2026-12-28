@@ -50,6 +50,8 @@ public final class RelaySkinSync {
    private static volatile Set<String> connectedRooms;
    private static volatile long lastConnectAttempt;
    private static volatile String localSkin;
+   private static volatile String lockedSkin;
+   private static volatile int lockedTint;
    private static volatile int localTint;
    private static volatile UUID cachedHeldGunUuid;
    private static volatile long cachedHeldGunUuidAt;
@@ -75,6 +77,16 @@ public final class RelaySkinSync {
             ensureConnected();
             sendLocalSelection();
          }
+      }
+   }
+
+   /** Called every tick with the look locked to the gun in the hand, or null. Others see that one instead of the selected skin. */
+   public static void setLocalLock(String skin, int tint) {
+      if (!Objects.equals(skin, lockedSkin) || tint != lockedTint) {
+         lockedSkin = skin;
+         lockedTint = tint;
+         ensureConnected();
+         sendLocalSelection();
       }
    }
 
@@ -1170,6 +1182,13 @@ public final class RelaySkinSync {
    }
 
    private static void readCurrentSelection() {
+      String locked = lockedSkin;
+      if (locked != null) {
+         localSkin = locked;
+         localTint = lockedTint;
+         return;
+      }
+
       try {
          Class var0 = Class.forName("net.portalmod.common.sorted.portalgun.skins.ClientSkinManager");
          Object var1 = var0.getDeclaredMethod("getInstance").invoke(null);

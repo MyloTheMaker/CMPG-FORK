@@ -7,6 +7,7 @@ import net.cpgs.model.CustomModelManager;
 import net.cpgs.anim.GunSliders;
 import net.cpgs.anim.GunToggles;
 import net.cpgs.more.GunLook;
+import net.cpgs.relay.RelaySkinSync;
 import java.util.UUID;
 import com.mojang.blaze3d.matrix.MatrixStack;
 import net.cpgs.more.GunStandBlock;
@@ -146,27 +147,30 @@ public final class MoreClient {
    // ------------------------------------------------------------------ locking a skin
 
    public static boolean canLock() {
-      return isAvailable() && !heldGun().isEmpty();
+      return PortalGun.getUUID(heldGun()).isPresent();
    }
 
    /** Whether a skin is locked to the gun in the hand. */
    public static boolean isLocked() {
-      return SkinLock.get(heldGun()) != null;
+      return GunLocks.get(heldGun()) != null;
    }
 
    /** Locks this skin to the gun in the hand, or takes the lock off. */
    public static void toggleLock(String skin, int tint) {
       if (canLock() && SkinLock.isValid(skin)) {
-         MoreNetwork.CHANNEL.sendToServer(new MoreNetwork.LockSkin(isLocked() ? GunLook.NONE : look(skin, tint)));
+         GunLocks.set(heldGun(), isLocked() ? GunLook.NONE : look(skin, tint));
       }
    }
 
    /**
-    * A locked gun carries its own toggles and sliders. Whoever takes it in the hand gets them, and tells the server when
-    * they change them, so that everybody sees the same.
+    * A locked gun carries its own toggles and sliders. Whoever takes it in the hand gets them, and it
+    * remembers when they change them.
     */
    private static void syncLock() {
       ItemStack gun = heldGun();
+      GunLocks.tick(gun);
+      GunLook shown = ShownGuns.getLockedLook(ShownGuns.heldGun(Minecraft.getInstance().player));
+      RelaySkinSync.setLocalLock(shown == null ? null : shown.skin, shown == null ? 0 : shown.tint);
       GunLook look = ShownGuns.getLockedLook(gun);
       UUID id = look == null ? null : PortalGun.getUUID(gun).orElse(null);
       if (id == null) {
@@ -175,18 +179,19 @@ public final class MoreClient {
          lockedGun = id;
          GunToggles.setMask(look.skin, CustomModelManager.getToggles(look.skin), look.toggles);
          GunSliders.decode(look.skin, CustomModelManager.getSliders(look.skin), look.sliders);
-      } else if (++sinceSync >= 5 && isAvailable()) {
+      } else if (++sinceSync >= 5) {
          sinceSync = 0;
          GunLook now = look(look.skin, look.tint);
          if (!now.isSame(look)) {
-            MoreNetwork.CHANNEL.sendToServer(new MoreNetwork.LockSkin(now));
+            GunLocks.set(gun, now);
          }
       }
    }
 
    private static void onTooltip(ItemTooltipEvent event) {
-      String locked = SkinLock.get(event.getItemStack());
-      if (locked != null) {
+      GunLook look = event.getItemStack().getItem() instanceof PortalGun ? GunLocks.get(event.getItemStack()) : null;
+      if (look != null) {
+         String locked = look.skin;
          PortalGunSkin skin = ClientSkinManager.getInstance().getSkinDefinition(locked);
          event.getToolTip().add(new TranslationTextComponent("tooltip.customizableportalgunskins.locked", skin == null ? locked : skin.name).withStyle(TextFormatting.GRAY));
       }

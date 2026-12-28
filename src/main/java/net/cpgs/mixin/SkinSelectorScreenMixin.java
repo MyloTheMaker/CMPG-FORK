@@ -158,7 +158,7 @@ public abstract class SkinSelectorScreenMixin extends Screen {
       this.cpgs$templateButton = new Button(var2 + 240, var9, 88, 16, new StringTextComponent("Gun Template"), var1x -> this.cpgs$downloadTemplate());
       this.addButton(this.cpgs$templateButton);
       this.cpgs$lockButton = null;
-      if (MoreClient.isAvailable()) {
+      if (Minecraft.getInstance().player != null) {
          this.cpgs$lockButton = new Button(var2 + 240, var3 + 113, 88, 20, new TranslationTextComponent("screen.customizableportalgunskins.lock"), var1x -> {
             if (this.selectedSkin != null && this.selectedSkin.getSkin() != null) {
                MoreClient.toggleLock(this.selectedSkin.getSkin().skin_id, this.cpgs$selectedTint());
