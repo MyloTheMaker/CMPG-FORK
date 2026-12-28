@@ -76,6 +76,13 @@ public final class GunToggle {
       return this.change == null ? 0.0F : this.change.getLength();
    }
 
+   /** Tells which bone is a hand, see {@link GunAnimation#setHand}. */
+   public void setHand(String bone) {
+      if (this.getChange() != null) {
+         this.getChange().setHand(bone);
+      }
+   }
+
    GunAnimation getChange() {
       return this.change;
    }

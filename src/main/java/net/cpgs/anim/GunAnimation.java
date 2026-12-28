@@ -22,12 +22,18 @@ public final class GunAnimation {
    private final String loop;
    private final List<Track> tracks;
    private final List<GunEffect> effects;
+   /** Hands are only somewhere while this is playing. A toggle that is done would push them around otherwise. */
+   private final java.util.Set<String> hands = new java.util.HashSet<>();
 
    private GunAnimation(float length, String loop, List<Track> tracks, List<GunEffect> effects) {
       this.length = length;
       this.loop = loop;
       this.tracks = tracks;
       this.effects = effects;
+   }
+
+   void setHand(String bone) {
+      this.hands.add(bone);
    }
 
    public float getLength() {
@@ -182,6 +188,10 @@ public final class GunAnimation {
    /** @param presence whether the parts it moves count as being animated */
    void addTo(GunPose pose, float time, float weight, float presence) {
       for (Track track : this.tracks) {
+         if (presence <= 0.0F && this.hands.contains(track.bone)) {
+            continue;
+         }
+
          GunPose.Bone bone = pose.getOrCreate(track.bone);
          bone.presence = Math.max(bone.presence, presence);
 

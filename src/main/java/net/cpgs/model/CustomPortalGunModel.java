@@ -465,6 +465,12 @@ public final class CustomPortalGunModel {
             SpecialPart part = SpecialPart.read(string(group, "name", ""), readVector(group, "origin", new float[]{0.0F, 0.0F, 0.0F}), chain);
             if (part != null) {
                part.model = this;
+               if (part.kind == SpecialPart.Kind.HAND_RIGHT || part.kind == SpecialPart.Kind.HAND_LEFT) {
+                  for (GunToggle toggle : this.toggles) {
+                     toggle.setHand(part.getUuid());
+                  }
+               }
+
                this.specialParts.add(part);
             }
 

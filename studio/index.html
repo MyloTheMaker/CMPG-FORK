@@ -446,8 +446,8 @@ function pose(layers) {
   const o = [0, 0, 0];
   for (const n of order) {
     const r = [0, 0, 0], p = [0, 0, 0], s = [1, 1, 1];
-    for (const [tracks, t] of layers) {
-      const T = tracks[n.uuid]; if (!T) continue;
+    for (const [tracks, t, off] of layers) {
+      const T = tracks[n.uuid]; if (!T || off && n.special?.kind.startsWith('hand')) continue;
       if (T.rotation) { sample(T.rotation, t, o); r[0] += o[0]; r[1] += o[1]; r[2] += o[2]; }
       if (T.position) { sample(T.position, t, o); p[0] += o[0]; p[1] += o[1]; p[2] += o[2]; }
       if (T.scale) { sample(T.scale, t, o); s[0] *= o[0]; s[1] *= o[1]; s[2] *= o[2]; }
@@ -1092,7 +1092,7 @@ let shooter, busy = false;
 function camAt(yaw, pitch, dist, c) { return new THREE.Vector3(Math.sin(yaw) * Math.cos(pitch), Math.sin(pitch), Math.cos(yaw) * Math.cos(pitch)).multiplyScalar(dist).add(c); }
 /** Pictures from every side, on a transparent background. Left and right as seen by the player holding the gun. */
 async function pictures(size = 1024) {
-  shooter.setSize(size, size, false); pose(switchedOff()); root.updateMatrixWorld(true);
+  shooter.setSize(size, size, false); pose([...switchedOff(), ...(P.anims.overlay ? [[baked('overlay'), 0]] : [])]); root.updateMatrixWorld(true);
   const c = bounds.getCenter(new THREE.Vector3()), s = bounds.getSize(new THREE.Vector3()), r = s.length(), out = {};
   const views = {front: [[0, 0, -1], s.x, s.y], back: [[0, 0, 1], s.x, s.y], left: [[-1, 0, 0], s.z, s.y], right: [[1, 0, 0], s.z, s.y], top: [[0, 1, 0], s.x, s.z], bottom: [[0, -1, 0], s.x, s.z], corner: [[-.75, .45, -.9], r * .78, r * .78], corner_back: [[.75, .45, .9], r * .78, r * .78]};
   for (const [name, [d, w, h]] of Object.entries(views)) {
