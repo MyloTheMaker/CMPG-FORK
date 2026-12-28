@@ -516,7 +516,8 @@ public class LaunchTest {
       this.steps.add(new Step(0, null) {
          @Override
          boolean run() {
-            return !mc.hasSingleplayerServer() && mc.getConnection() != null;
+            // The connection of the old world is still there while that is being saved.
+            return !mc.hasSingleplayerServer() && mc.getConnection() != null && !mc.getConnection().getConnection().isMemoryConnection();
          }
       });
       this.step(5000, () -> {
