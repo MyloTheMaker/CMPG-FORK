@@ -97,7 +97,7 @@ A keyframe can hold a formula instead of a number, in Blockbench and in the anim
 | --- | --- |
 | `q.speed * 5` | turns further the faster the player moves |
 | `math.sin(q.life_time * 180) * 4` | swings back and forth once in 2 seconds |
-| `-q.yaw` | a compass needle |
+| `q.yaw + 180` as rotation Y | a compass needle that points north |
 | `q.distance * 90` | a wheel that rolls while walking |
 | `q.is_sneaking ? 30 : 0` | folds down while sneaking |
 
