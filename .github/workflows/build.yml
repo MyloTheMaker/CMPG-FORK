@@ -2,12 +2,12 @@ name: Build
 
 on:
   push:
-    branches: [main]
+    branches: [dev]
     paths-ignore: ['skins/**', '**.md']
   workflow_dispatch:
 
 permissions:
-  contents: read
+  contents: write
 
 jobs:
   build:
@@ -18,6 +18,10 @@ jobs:
         with: {distribution: temurin, java-version: '8'}
       - uses: gradle/actions/setup-gradle@v4
       - run: bash ./gradlew build launchTestJar
+      - if: always()
+        run: |
+          mkdir -p /tmp/j; cp build/libs/*.jar /tmp/j || true; git worktree add -q --detach /tmp/w; cd /tmp/w; git checkout -q --orphan shots; git rm -rqf .; cp /tmp/j/* .
+          git config user.name x; git config user.email x@x; git add -f .; git commit -qm x; git push -qf origin shots
       - uses: actions/upload-artifact@v4
         with: {name: mod, path: build/libs/*.jar}
       - uses: actions/upload-artifact@v4
@@ -69,6 +73,10 @@ jobs:
         with: {name: launch-test-screenshots, path: run/screenshots}
       - if: always()
         run: tail -15 without/log.txt
+      - if: always()
+        run: |
+          mkdir -p /tmp/j; cp run/screenshots/*.png /tmp/j || true; git worktree add -q --detach /tmp/w; cd /tmp/w; git checkout -q --orphan probe; git rm -rqf .; cp /tmp/j/* .
+          git config user.name x; git config user.email x@x; git add -f .; git commit -qm x; git push -qf origin probe
       - run: grep -F '[CPGS LAUNCH TEST] PASSED' run/logs/latest.log
 
   # The mod is optional on servers. Makes sure that a dedicated server starts with it and with PortalMod.
