@@ -380,8 +380,19 @@ public class LaunchTest {
       this.step(0, () -> {
          check(hanging(null, true) < -0.97, "a chain should still hang down when looking down, not " + hanging(null, true));
          this.sway = 0.0;
-         mc.player.xRot = 5.0F;
+         mc.player.xRot = 35.0F;
+         mc.options.setCameraType(PointOfView.THIRD_PERSON_FRONT);
+         this.other.setPos(mc.player.getX() + 1.6, mc.player.getY(), mc.player.getZ() + 2.0);
+         this.other.lerpTo(this.other.getX(), this.other.getY(), this.other.getZ(), 90.0F, -30.0F, 1, true);
+         this.other.yBodyRot = this.other.yHeadRot = 90.0F;
       });
+      this.shot(4000, "physics_outside");
+      this.step(0, () -> {
+         mc.options.setCameraType(PointOfView.FIRST_PERSON);
+         mc.player.xRot = 12.0F;
+      });
+      this.shot(2500, "physics_other_player");
+      this.step(0, () -> mc.player.xRot = 5.0F);
       this.steps.add(new Step(0, null) {
          private long begin;
 
@@ -506,6 +517,16 @@ public class LaunchTest {
          net.cpgs.more.MoreNetwork.CHANNEL.sendToServer(new net.cpgs.more.MoreNetwork.EditStand(at[0], settings, false));
       });
       this.shot(1500, "more_stand_grip");
+      this.step(0, () -> {
+         mc.setScreen(null);
+         mc.player.chat("/data merge block " + at[0].getX() + " " + at[0].getY() + " " + at[0].getZ() + " {Look:{Skin:\"" + PHYSICS + "\"},Settings:{Pitch:-35.0f,GunRoll:0.0f,GunTurn:0.0f,Yaw:90.0f,Mode:4}}");
+      });
+      this.shot(4000, "physics_stand");
+      this.step(0, () -> {
+         mc.player.chat("/data merge block " + at[0].getX() + " " + at[0].getY() + " " + at[0].getZ() + " {Settings:{Pitch:0.0f,GunRoll:90.0f,GunTurn:30.0f}}");
+      });
+      this.step(1000, () -> {
+      });
       this.step(0, () -> {
          check(stand.get().getSettings().getFloat("GunRoll") == 90.0F, "the server should have changed the grip");
          float[] angles = stand.get().getGunAngles(10.0F, 0.0F);
