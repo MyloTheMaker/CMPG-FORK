@@ -1564,6 +1564,16 @@
     "texture": "textures/portalgun_mossy.png"
   },
   {
+    "skin_id": "5nk5iivw5i",
+    "name": "Music Box",
+    "description": "Hold B and pick a song. Every pin on the cylinder plucks its real note.",
+    "framerate": 0,
+    "tintable": false,
+    "texture": "textures/5nk5iivw5i.png",
+    "model": "models/5nk5iivw5i.bbmodel",
+    "animations": "models/5nk5iivw5i_animations.json"
+  },
+  {
     "skin_id": "b4ac0ceb4_basicgun__1_",
     "name": "my gun",
     "description": "made to match my skin Potato151410",
