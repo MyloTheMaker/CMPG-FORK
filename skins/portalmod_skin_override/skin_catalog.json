@@ -2036,16 +2036,6 @@
     "texture": "textures/prospekt.png"
   },
   {
-    "skin_id": "7nayozb53s",
-    "name": "prototype portalgun animation test",
-    "description": "trying to figure out how the animator works",
-    "framerate": 0,
-    "tintable": false,
-    "texture": "textures/7nayozb53s.png",
-    "model": "models/7nayozb53s.bbmodel",
-    "animations": "models/7nayozb53s_animations.json"
-  },
-  {
     "skin_id": "green_1",
     "name": "Pure Green Portalgun",
     "description": "100% green portalgun the finale but not the end by maybejahmess",
